@@ -1,0 +1,23 @@
+services:
+  postgres:
+    image: postgis/postgis:16-3.4-alpine
+    container_name: pashumitra-postgis
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-pashumitra}
+      POSTGRES_USER: ${POSTGRES_USER:-pashumitra}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-replace_with_local_dev_password}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pashumitra_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-pashumitra} -d ${POSTGRES_DB:-pashumitra}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  pashumitra_pgdata:
+    name: pashumitra_pgdata

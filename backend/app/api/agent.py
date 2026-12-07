@@ -1,0 +1,124 @@
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session
+
+from app.agents import (
+    AgentApprovalError,
+    AgentCaseNotFoundError,
+    AgentDuplicateActionError,
+    AgentRunNotFoundError,
+    AgentSafetyError,
+    AgentTransitionError,
+    get_agent_run,
+    record_action_outcome,
+    start_agent_run,
+    submit_approval,
+)
+from app.db.session import get_db
+from app.models.agent_run import AgentRun
+from app.schemas.agent import (
+    AgentApprovalRequest,
+    AgentOutcomeRequest,
+    AgentRunResponse,
+    AgentStartRequest,
+)
+
+router = APIRouter(prefix="/api/v1/agent", tags=["agent"])
+
+
+def _to_response(run: AgentRun) -> AgentRunResponse:
+    return AgentRunResponse(
+        run_id=run.run_id,
+        case_id=run.case_id,
+        animal_id=run.animal_id,
+        current_state=run.current_state,
+        objective=run.objective,
+        planned_action=run.planned_action,
+        executed_action_ids=run.executed_action_ids,
+        action_history=run.action_history,
+        approval_required=run.approval_required,
+        approval_status=run.approval_status,
+        approved_action_id=run.approved_action_id,
+        retry_count=run.retry_count,
+        retry_limit=run.retry_limit,
+        external_response_status=run.external_response_status,
+        last_error=run.last_error,
+        created_at=run.created_at,
+        updated_at=run.updated_at,
+    )
+
+
+@router.post(
+    "/runs",
+    response_model=AgentRunResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def start_run(
+    request: AgentStartRequest,
+    db: Session = Depends(get_db),
+) -> AgentRunResponse:
+    try:
+        run = start_agent_run(db, request)
+        return _to_response(run)
+    except AgentCaseNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)
+        ) from exc
+    except AgentSafetyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
+        ) from exc
+
+
+@router.get("/runs/{run_id}", response_model=AgentRunResponse)
+def inspect_run(
+    run_id: UUID,
+    db: Session = Depends(get_db),
+) -> AgentRunResponse:
+    try:
+        return _to_response(get_agent_run(db, run_id))
+    except AgentRunNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)
+        ) from exc
+
+
+@router.post("/runs/{run_id}/approval", response_model=AgentRunResponse)
+def approve_run_action(
+    run_id: UUID,
+    request: AgentApprovalRequest,
+    db: Session = Depends(get_db),
+) -> AgentRunResponse:
+    try:
+        return _to_response(submit_approval(db, run_id, request))
+    except AgentRunNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)
+        ) from exc
+    except (AgentApprovalError, AgentTransitionError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=str(exc)
+        ) from exc
+
+
+@router.post("/runs/{run_id}/outcome", response_model=AgentRunResponse)
+def record_run_outcome(
+    run_id: UUID,
+    request: AgentOutcomeRequest,
+    db: Session = Depends(get_db),
+) -> AgentRunResponse:
+    try:
+        return _to_response(record_action_outcome(db, run_id, request))
+    except AgentRunNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)
+        ) from exc
+    except (
+        AgentApprovalError,
+        AgentDuplicateActionError,
+        AgentTransitionError,
+    ) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=str(exc)
+        ) from exc

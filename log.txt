@@ -1,0 +1,648 @@
+================================================================================
+PashuMitra Project Log
+================================================================================
+
+[2026-12-07 10:37 IST] TASK 1: PYTHON ENVIRONMENT SETUP
+--------------------------------------------------------------------------------
+Operating System : macOS 27.2.1 (Build 26B131)
+Base Python      : /Users/apple/.local/bin/python3.11 (Python 3.11.15)
+Environment Name : pashumitra
+Creation Path    : /Users/apple/Documents/hackathons/TECH4BHARAT/PashuMitra/pashumitra/
+
+Commands Executed:
+1. ls -la && which -a python3 python3.11
+   - Confirmed log.txt and README.md did not exist.
+   - Located existing Python 3.11 at /Users/apple/.local/bin/python3.11.
+2. sw_vers && /Users/apple/.local/bin/python3.11 --version && /Users/apple/.local/bin/python3.11 -c "import venv, ensurepip; print('venv & ensurepip OK')"
+   - Verified macOS 27.2.1 (Build 26B131), Python 3.11.15, and venv/ensurepip support.
+3. /Users/apple/.local/bin/python3.11 -m venv pashumitra
+   - Created virtual environment at ./pashumitra/.
+4. source ./pashumitra/bin/activate && python --version && which python && python -c "import sys; print(sys.executable)" && python -m pip install --upgrade pip && pip --version && pip list
+   - Verified Python version: Python 3.11.15
+   - Verified executable path: /Users/apple/Documents/hackathons/TECH4BHARAT/PashuMitra/pashumitra/bin/python
+   - Upgraded pip from 24.0 to 26.3
+   - Installed packages: pip 26.3, setuptools 79.0.1 (no extra packages installed)
+
+Files Created:
+- .gitignore (excludes pashumitra/, __pycache__/, *.py[cod], .env, .env.*, .DS_Store)
+- README.md (instructs contributors and coding agents to read log.txt before modifying the project)
+- log.txt (this file)
+
+Errors:
+- None.
+================================================================================
+
+[2026-12-07 10:43 IST] DAY 1, TASK 2: REPOSITORY INSPECTION AND PROJECT STRUCTURE
+--------------------------------------------------------------------------------
+Inspection Findings:
+- Existing root files: .git/, .gitignore, README.md, log.txt, pashumitra/
+- docs/ did not exist prior to this task; created docs/ and docs/02-repository-structure.md.
+- No frontend, backend, database, AI-agent, or dependency manifest files exist yet.
+- Python virtual environment pashumitra verified intact: Python 3.11.15 with pip 26.3 and setuptools 79.0.1.
+
+Git Status & Hygiene:
+- Branch: main (0 commits yet)
+- Remote origin: https://github.com/janvishegde/PashuMitra.git
+- Tracked files: none (git ls-files returned empty)
+- Untracked files prior to Task 2: .gitignore, README.md, log.txt
+- .gitignore excludes: pashumitra/, __pycache__/, *.py[cod], .env, .env.*, .DS_Store
+- No secrets or unnecessary generated files are tracked.
+
+Proposed Structure (PROPOSED - Pending Team Approval):
+- Root folders: frontend/, backend/, shared/ (optional), tests/, docs/
+- Frontend: public/, src/ (components, pages, connectivity, offline, sync, services, schemas, sw)
+- Backend: app/ (main.py, core, api, services, models, schemas, db/migrations, agents), pyproject.toml, .env.example
+- Tests: unit/, integration/, e2e/
+- Docs: 01-environment-setup.md through 13-architecture-decisions.md
+
+Files Created / Modified:
+- Created: docs/02-repository-structure.md (proposed repository and documentation structure)
+- Modified: log.txt (appended Day 1, Task 2 entry)
+
+Commands Executed:
+1. ls -la && (ls -la docs 2>/dev/null || echo "docs/ does not exist") && git status && git branch -a && (git log -n 5 --oneline 2>/dev/null || echo "No commits yet") && ./pashumitra/bin/python --version && ./pashumitra/bin/pip list
+2. git ls-files && git remote -v
+
+Issues / Risks Discovered:
+- No commits exist on main yet (initial commit pending team approval).
+- .gitignore does not yet include frontend/Node or test/DB artifacts (e.g., node_modules/, dist/, *.db, .pytest_cache/); will need updates once stacks are chosen.
+
+Next Recommended Task:
+- Review and approve the proposed repository structure in docs/02-repository-structure.md, confirm tech stack/architecture decisions (docs/03-architecture.md), and decide on the initial Git commit.
+================================================================================
+
+[2026-12-07 13:58 IST] DAY 1, TASK 3: SYSTEM ARCHITECTURE PLANNING AND TECHNICAL DESIGN
+--------------------------------------------------------------------------------
+Architecture Sections Documented (docs/03-system-architecture.md):
+- Project architecture overview (KNOW, WATCH, ACT stages; voice-first, offline-first)
+- Three-layer architecture (On-Device/Phone, Cloud/Server, External Stakeholders with SIMULATED MVP notice)
+- Offline-first data flow (10-step lifecycle + 6 failure scenarios & consistency guarantees)
+- Agent architecture (Understand -> Plan -> Act -> Check -> Continue, case memory, vet retry, non-bypassable approval gates, safety boundaries)
+- Database and geospatial responsibilities (PostgreSQL + PostGIS)
+- Person A / B / C integration boundaries & ownership (contracts marked pending team agreement)
+- Source-specified vs. proposed technology decisions (marked PROPOSED - PENDING TEAM APPROVAL)
+- Assumptions, risks, unresolved questions, and references
+
+Source Documents Consulted:
+- log.txt (Task 1 & Task 2 entries)
+- README.md
+- docs/02-repository-structure.md
+- PashuMitra Project Idea, 5-Day Team Execution Plan, and Team Lakshya Agent Workflow specifications (provided in task brief; no external reference files present in repo root)
+
+Diagrams Created (Mermaid in docs/03-system-architecture.md):
+1. High-level system architecture (flowchart TB)
+2. Offline-first data flow (sequenceDiagram)
+3. Agent state machine (stateDiagram-v2)
+4. Person A/B/C module integration diagram (flowchart LR)
+
+Proposed Technical Decisions (docs/decisions/architecture-decisions.md):
+- Source-specified (ADR-001 to ADR-006): Python 3.11, PostgreSQL + PostGIS, installable voice-first offline-first PWA, on-device quantised vision model, existing local-language STT service, SIMULATED MVP external integrations.
+- Proposed / Pending Approval (ADR-007 to ADR-012): React + Vite + TypeScript (vite-plugin-pwa), FastAPI, IndexedDB (idb/Dexie.js), REST batch outbox with idempotency keys, explicit Python state machine for agent orchestration, shared data contracts freeze.
+
+Pending Team Approvals:
+- Sign-off on ADR-007 through ADR-012.
+- Agreement on shared data schemas (docs/06-shared-data-schemas.md) across Person A, B, and C.
+- Confirmation of offline fallback for local-language STT and sync conflict resolution policy.
+
+Files Created / Modified:
+- Created: docs/03-system-architecture.md
+- Created: docs/decisions/architecture-decisions.md
+- Modified: log.txt (appended Day 1, Task 3 entry)
+
+Commands Executed:
+1. find . -maxdepth 3 -not -path '*/.git*' -not -path './pashumitra*' | sort
+2. Documentation validation (file existence, line counts, Mermaid fence check, git status -s)
+
+Tests / Validation Performed:
+- Verified docs/03-system-architecture.md and docs/decisions/architecture-decisions.md exist and are properly formatted.
+- Verified no application code, packages, or database tables were created.
+
+Known Issues:
+- External reference documents were not stored in the repository; specifications were taken from the task brief.
+- Shared data schemas remain pending team agreement.
+
+Next Task:
+- Await team review of Day 1, Task 3 architecture & ADRs, then proceed to Day 1, Task 4 when explicitly instructed.
+================================================================================
+
+[2026-12-07 14:13 IST] DAY 1, TASK 4: BUILD THE PWA SHELL — BLOCKED PENDING APPROVAL
+--------------------------------------------------------------------------------
+Status:
+- Paused before scaffolding frontend/ to respect pending architecture decisions.
+
+Blocking Pending Decisions:
+1. ADR-007 (docs/decisions/architecture-decisions.md): Frontend stack choice
+   (React + Vite + TypeScript with vite-plugin-pwa) is currently marked
+   "Proposed - Pending approval".
+2. docs/02-repository-structure.md: Root frontend/ folder structure is currently
+   marked "PROPOSED - Pending team review and approval".
+3. .gitignore update: Adding Node/frontend build exclusions (node_modules/,
+   dist/) once the frontend stack is approved.
+
+Environment Check:
+- Node.js v25.9.0 and npm 11.12.1 verified at /opt/homebrew/bin/.
+
+Next Step:
+- Awaiting explicit approval of ADR-007 and the frontend/ structure before
+  implementing the PWA shell.
+================================================================================
+
+[2026-12-07 14:17 IST] DAY 1, TASK 4: BUILD THE PWA SHELL
+--------------------------------------------------------------------------------
+Objective:
+- Create the initial installable PashuMitra PWA shell in frontend/ following
+  approved ADR-007 (React + Vite + TypeScript + vite-plugin-pwa) and the
+  approved frontend/ layout in docs/02-repository-structure.md.
+
+Decisions & Documentation Updated:
+- docs/decisions/architecture-decisions.md: Marked ADR-007 as Approved (2026-12-07).
+- docs/02-repository-structure.md: Marked frontend/ structure as Approved (2026-12-07).
+- .gitignore: Added node_modules/, dist/, dist-ssr/, *.local.
+- docs/04-pwa-shell.md: Created frontend PWA shell documentation.
+- README.md: Added frontend setup and run commands.
+
+Frontend Files Created / Modified:
+- frontend/index.html (PWA title, theme-color, mobile-web-app-capable metadata)
+- frontend/vite.config.ts (VitePWA manifest + Workbox generateSW config)
+- frontend/src/vite-env.d.ts (vite/client and vite-plugin-pwa/client types)
+- frontend/src/sw/register.ts (registerSW via virtual:pwa-register)
+- frontend/src/components/AppHeader.tsx (PashuMitra header, no connectivity badge)
+- frontend/src/components/BottomNav.tsx (Home, KNOW, WATCH, ACT placeholders)
+- frontend/src/pages/HomePage.tsx (Landing view introducing KNOW/WATCH/ACT)
+- frontend/src/pages/PlaceholderPage.tsx ("Coming Soon" placeholder screen)
+- frontend/src/App.tsx, frontend/src/main.tsx, frontend/src/index.css, frontend/src/App.css
+
+Dependencies Added (frontend/package.json):
+- Dependencies: react ^19.3.1, react-dom ^19.3.1 (UI framework per ADR-007)
+- DevDependencies: vite ^8.4.0, @vitejs/plugin-react ^6.3.0, typescript ~7.0.2,
+  @types/node ^26.6.6, @types/react ^19.3.0, @types/react-dom ^19.3.0,
+  oxlint ^1.94.0 (scaffolded by create-vite), vite-plugin-pwa ^2.0.0 (PWA manifest & SW)
+
+Commands Executed:
+1. npx --yes create-vite@latest frontend --template react-ts --no-interactive && cd frontend && npm install && npm install -D vite-plugin-pwa
+2. cd frontend && npm run lint && npm run build
+3. cd frontend && npm run dev -- --host 127.0.0.1 --port 4173 (started & stopped)
+
+Build / Validation Results:
+- npm run lint (oxlint): 0 warnings, 0 errors (9 files).
+- npm run build (tsc -b && vite build): Passed in 95ms.
+  - Generated dist/manifest.webmanifest, dist/sw.js, dist/workbox-9c191d2f.js.
+  - Precached 7 entries (244.31 KiB).
+  - Verified dist/index.html references /manifest.webmanifest.
+- npm run dev: Ready in 135ms at http://127.0.0.1:4173/.
+
+Manual Checks Still Pending:
+- Browser DevTools inspection of manifest, service worker activation, and
+  mobile viewport (360px) via `npm run preview`.
+
+Known Issues / Notes:
+- No PashuMitra branding icon assets exist yet, so manifest icons were omitted
+  rather than invented; custom 192x192 and 512x512 icons will be needed for
+  full Android Chrome install prompt eligibility.
+
+Next Task:
+- Await review; proceed to Day 1, Task 5 (Connectivity Badge) when instructed.
+================================================================================
+
+[2026-12-07 14:21 IST] DAY 1, TASK 5: CONNECTIVITY BADGE
+--------------------------------------------------------------------------------
+Objective:
+- Add an accessible Online/Offline connectivity badge to the PashuMitra PWA
+  header using navigator.onLine and browser online/offline events.
+
+Files Created / Modified:
+- Created: frontend/src/connectivity/useOnlineStatus.ts (useOnlineStatus hook)
+- Created: frontend/src/components/ConnectivityBadge.tsx (status pill)
+- Modified: frontend/src/components/AppHeader.tsx (integrated ConnectivityBadge)
+- Modified: frontend/src/App.css (flex header + Online/Offline badge styles)
+- Created: docs/05-connectivity-indicator.md
+- Modified: log.txt (this entry)
+
+Commands Executed:
+1. cd frontend && npm run lint && npm run build
+
+Lint / Build Results:
+- npm run lint (oxlint): 0 warnings, 0 errors (11 files).
+- npm run build (tsc -b && vite build): Passed in 90ms; PWA v2.0.0 generated
+  dist/manifest.webmanifest, dist/sw.js, dist/workbox-9c191d2f.js (7 entries,
+  245.64 KiB precached).
+
+Browser Verification:
+- Not performed in this step; manual Chrome DevTools Offline toggle check
+  documented in docs/05-connectivity-indicator.md.
+
+Known Limitations:
+- navigator.onLine only reports browser-level network interface state and does
+  not guarantee PashuMitra backend or internet reachability.
+
+Next Task:
+- Await review; proceed to next scheduled task when explicitly instructed.
+================================================================================
+
+[2026-12-07 14:26 IST] DAY 1, TASK 6: SHARED DATA SCHEMAS (DRAFT FOR TEAM AGREEMENT)
+--------------------------------------------------------------------------------
+Files Inspected:
+- log.txt, README.md, docs/02-repository-structure.md,
+  docs/03-system-architecture.md, docs/decisions/architecture-decisions.md,
+  docs/04-pwa-shell.md, docs/05-connectivity-indicator.md
+- Repository file tree (confirmed no schemas, models, or API contracts exist yet)
+
+Files Created / Modified:
+- Created: docs/06-shared-data-schemas.md (Draft shared contracts — NOT approved)
+- Modified: docs/decisions/architecture-decisions.md (ADR-012 updated to reference
+  draft; status remains Pending approval)
+- Modified: log.txt (this entry)
+
+Entities Documented (Draft):
+1. Animal (identity, species, gov_tag_id, Person B match confidence/confirmation,
+   pending muzzle embedding storage decision, vaccination record references)
+2. Case (clean separation of farmer_observations vs Person C triage/RAG/refusal
+   fields, NO diagnosis/prescription fields, family approval gate, action_history)
+3. Queue Item (action_id, idempotency_key, action_type, entity_type/id, payload,
+   sync_status, retry_count, last_error, mid-sync disconnect resilience)
+4. Vet (vet_id, role, fictional/simulated contact, WGS84 lat/lon for PostGIS,
+   is_available, is_simulated)
+
+Important Proposed Conventions:
+- Client-generated UUID v4 identifiers, ISO 8601 UTC timestamps, explicit null
+  for known-empty optional fields, flat UUID references, schema_version field,
+  and structured per-item validation errors.
+
+Decisions Still Pending:
+- Muzzle/face embedding storage location (local IndexedDB only vs synced).
+- Primary key strategy (client UUID directly vs client_id + server ID).
+- Strict null vs omitted-key policy and schema_version placement.
+- Exact error code enum and Person B/C field confirmations.
+
+Validation Performed:
+- Verified docs/06-shared-data-schemas.md structure, balanced JSON code fences,
+  presence of all 4 entities, illustrative examples, and unchecked team review
+  checklist. Confirmed no code, packages, or DB tables were created.
+
+Team Approvals Still Required:
+- Person A, Person B, and Person C must review and sign off on
+  docs/06-shared-data-schemas.md and ADR-012 before implementation.
+================================================================================
+
+[2026-12-07 14:42 IST] DAY 2, TASK 1: IMPLEMENTATION BASELINE AND READINESS AUDIT
+--------------------------------------------------------------------------------
+Files Inspected:
+- log.txt, README.md, .gitignore
+- docs/02-repository-structure.md, docs/03-system-architecture.md,
+  docs/04-pwa-shell.md, docs/05-connectivity-indicator.md,
+  docs/06-shared-data-schemas.md, docs/decisions/architecture-decisions.md
+- frontend/ (package.json, src/, vite.config.ts, index.html)
+- Python venv ./pashumitra/ and host DB tools
+
+Repository & Environment State:
+- Frontend: React 19.3.1 + Vite 8.4.0 + TypeScript ~7.0.2 + vite-plugin-pwa 2.0.0
+  + oxlint 1.94.0 (PWA shell and Online/Offline connectivity badge implemented).
+- Python: ./pashumitra/ (Python 3.11.15, pip 26.3, setuptools 79.0.1 only).
+- Backend / Tests: backend/ and tests/ do not exist yet.
+- Database tools: psql/postgres/pg_isready not on PATH; brew and Docker.app
+  (/Applications/Docker.app/Contents/Resources/bin/docker) are available.
+- Git: Branch main, 0 commits, all files untracked (.gitignore, README.md, docs/,
+  frontend/, log.txt).
+
+Readiness Findings:
+- Ready independently: PostgreSQL + PostGIS setup (ADR-002 source-specified;
+  Docker available; confirm backend/ folder approval first).
+- Ready with provisional interfaces: Sync engine foundation, Animal & Vet seed
+  data (once backend/ & ADR-008/010 approved).
+- Blocked pending team decision: Frontend local storage (ADR-009), Offline
+  action queue (ADR-009, ADR-010), Agent/backend integration (ADR-008,
+  ADR-011, backend/ structure).
+- Blocked pending Person B/C input: Animal ID integration, Triage/RAG
+  integration, final ADR-012 schema freeze.
+
+Proposed Day 2 Task Sequence (docs/07-day2-implementation-plan.md):
+1. Decision sign-off & baseline commit (ADR-008..011, backend/, tests/)
+2. Frontend local storage (IndexedDB)
+3. Offline action queue
+4. PostgreSQL + PostGIS & FastAPI backend skeleton + simulated Vet seed data
+5. Sync engine foundation (client + server)
+6. Agent state machine skeleton (with provisional B/C adapters)
+
+Files Created / Modified:
+- Created: docs/07-day2-implementation-plan.md
+- Modified: log.txt (this entry)
+
+Validation Performed:
+- Verified docs/07-day2-implementation-plan.md created and complete.
+- Verified no application code, packages, or database tables were modified.
+- Verified git status -s shows only expected files.
+
+Next Task:
+- Await review of Day 2 implementation plan and approval of ADR-008..011 and
+  backend/tests directory creation before starting Day 2 implementation.
+================================================================================
+
+[2026-12-07 15:00 IST] DAY 2, TASK 2: TECHNICAL DECISIONS AND TEAM HANDOFF DOCUMENTS
+--------------------------------------------------------------------------------
+Files Inspected:
+- log.txt, README.md, docs/02-repository-structure.md,
+  docs/03-system-architecture.md, docs/04-pwa-shell.md,
+  docs/05-connectivity-indicator.md, docs/06-shared-data-schemas.md,
+  docs/07-day2-implementation-plan.md, docs/decisions/architecture-decisions.md
+
+Decisions Documented (docs/decisions/architecture-decisions.md):
+- Reorganized ADRs into 4 explicit categories:
+  1. Source-specified requirements (ADR-001 to ADR-006)
+  2. Person A implementation decisions (ADR-007 Approved; ADR-008 FastAPI,
+     ADR-009 IndexedDB via Dexie.js, ADR-010 REST batch sync with UUID
+     idempotency keys, ADR-011 explicit deterministic Python state machine,
+     ADR-013 frontend/backend/integration testing — all Proposed by Person A)
+  3. Decisions awaiting joint team agreement (ADR-012 shared schemas)
+  4. Decisions requiring Person B or Person C confirmation
+
+Handoff Documents Created:
+- docs/team-handoff/person-b-animal-identification.md
+- docs/team-handoff/person-c-triage-rag.md
+- docs/team-handoff/shared-integration-agreement.md
+
+Provisional Interfaces & Team Confirmations Required:
+- Person A will code against typed provisional adapters matching
+  docs/06-shared-data-schemas.md (still marked DRAFT).
+- Person B must confirm: vision model/quantisation, confidence thresholds,
+  muzzle_embedding_ref storage, STT/TTS provider & offline fallback.
+- Person C must confirm: triage_urgency categories, red-flag rules, RAG
+  citations & refusal taxonomy, reminder intervals, evaluation metrics.
+- Joint agreement required: ADR-012 schema freeze, PK strategy, null policy,
+  schema_version placement, shared test fixtures.
+
+Validation Performed:
+- Verified all 3 handoff documents exist and are non-empty.
+- Verified docs/06-shared-data-schemas.md remains marked DRAFT.
+- Verified frontend/ remains unchanged and no packages/code were added.
+
+Remaining Blockers:
+- Joint sign-off on ADR-012 and Person B/C interface confirmations (Person A
+  can proceed independently with provisional adapters once implementation tasks
+  are authorized).
+================================================================================
+
+[2026-12-07 15:07 IST] DAY 2, TASK 3: INDEXEDDB LOCAL STORAGE FOUNDATION
+--------------------------------------------------------------------------------
+Objective:
+- Implement persistent browser-side storage using IndexedDB + Dexie.js
+  (ADR-009) with typed repositories for animals, cases, vets, and sync_queue.
+
+Dependencies Added (frontend/package.json):
+- dependencies: dexie (^4.x)
+- devDependencies: vitest, fake-indexeddb (per ADR-013)
+
+Files Created / Modified:
+- Modified: frontend/package.json, frontend/package-lock.json (added dexie,
+  vitest, fake-indexeddb, and "test": "vitest run" script)
+- Created: frontend/src/offline/types.ts (provisional interfaces, UUID/UTC helpers,
+  LocalStorageError)
+- Created: frontend/src/offline/db.ts (PashuMitraDB v1, stores & indexes,
+  ensureDbOpen)
+- Created: frontend/src/offline/repositoryBase.ts (shared CRUD + error handling)
+- Created: frontend/src/offline/repositories.ts (animal, case, vet, syncQueue)
+- Created: frontend/src/offline/index.ts (barrel export)
+- Created: frontend/src/offline/offlineStorage.test.ts (7 unit tests)
+- Created: docs/08-local-storage.md
+- Modified: log.txt (this entry)
+
+Commands Executed:
+1. cd frontend && npm install dexie && npm install -D vitest fake-indexeddb
+2. cd frontend && npm test && npm run lint && npm run build
+
+Test / Lint / Build Results:
+- npm test (vitest run): 1 test file, 7 tests passed (24ms) using fake-indexeddb.
+- npm run lint (oxlint): 0 warnings, 0 errors (17 files).
+- npm run build (tsc -b && vite build): Passed in 89ms.
+
+Known Issues / Pending Decisions:
+- Tested in fake-indexeddb; live mobile browser persistence not yet manually
+  verified.
+- Shared schemas (docs/06-shared-data-schemas.md / ADR-012) remain DRAFT;
+  SyncQueueItemRecord includes updated_at for local state tracking.
+- Sync queue execution/upload is deferred to Task 4.
+
+Next Task:
+- Await review; proceed to Day 2, Task 4 (Offline Action Queue) when instructed.
+================================================================================
+
+[2026-12-07 15:10 IST] DAY 2, TASK 4: PERSISTENT OFFLINE ACTION QUEUE
+--------------------------------------------------------------------------------
+Objective:
+- Implement a persistent offline action queue on top of PashuMitraDB
+  (sync_queue store) with lifecycle transitions, UUID idempotency enforcement,
+  and Dexie transaction safety (no network sync yet).
+
+Database Migration:
+- None required. PashuMitraDB remains at version 1 (sync_queue already defines
+  &idempotency_key, sync_status, and created_at indexes).
+
+Files Created / Modified:
+- Modified: frontend/src/offline/types.ts (aligned SyncStatus to
+  pending|syncing|completed|failed|dead_letter; added DUPLICATE_IDEMPOTENCY_KEY
+  and INVALID_TRANSITION error codes)
+- Created: frontend/src/offline/queue/queueService.ts (queue lifecycle &
+  transactional operations)
+- Created: frontend/src/offline/queue/index.ts (barrel export)
+- Modified: frontend/src/offline/index.ts (re-exported ./queue)
+- Created: frontend/src/offline/queue/queueService.test.ts (11 tests covering
+  all 13 required scenarios)
+- Created: docs/09-offline-action-queue.md
+- Modified: log.txt (this entry)
+
+Dependencies Added:
+- None.
+
+Commands Executed:
+1. cd frontend && npm test && npm run lint && npm run build
+
+Test / Lint / Build Results:
+- npm test (vitest run): 2 test files, 18 tests passed (offlineStorage: 7,
+  queueService: 11) using fake-indexeddb.
+- npm run lint (oxlint): 0 warnings, 0 errors (20 files).
+- npm run build (tsc -b && vite build): Passed in 72ms.
+
+Known Limitations:
+- Tested in fake-indexeddb; live mobile browser persistence not yet tested.
+- Network sync engine, automatic retry scheduling, and backend integration
+  are deferred to subsequent tasks.
+
+Next Task:
+- Await review before starting sync engine or backend integration.
+================================================================================
+
+[2026-12-07 15:16 IST] DAY 2, TASK 5: POSTGRESQL + POSTGIS AND FASTAPI BACKEND FOUNDATION
+--------------------------------------------------------------------------------
+Objective:
+- Create the Python 3.11 FastAPI backend skeleton, Docker Compose PostGIS
+  environment, provisional SQLAlchemy models, initial Alembic migration,
+  idempotent simulated vet seeder, and health endpoints.
+
+Dependencies Installed (./pashumitra/ via backend/pyproject.toml):
+- fastapi, uvicorn[standard], sqlalchemy (2.x), alembic, psycopg[binary],
+  geoalchemy2, pydantic-settings, pytest, httpx.
+
+Files Created / Modified:
+- Modified: .gitignore (added .pytest_cache/, .ruff_cache/, .coverage, htmlcov/,
+  *.egg-info/, *.db, *.sqlite3)
+- Modified: README.md (added backend setup, Docker, Alembic, seed, and test cmds)
+- Created: backend/pyproject.toml, backend/.env.example, backend/docker-compose.yml,
+  backend/alembic.ini
+- Created: backend/app/main.py, app/core/config.py, app/api/health.py,
+  app/schemas/health.py, app/db/base.py, app/db/session.py,
+  app/models/{animal,case,vet}.py, app/services/seed_vets.py
+- Created: backend/app/db/migrations/{env.py,script.py.mako,versions/20261207_0001_initial_postgis_and_provisional_tables.py}
+- Created: backend/tests/{conftest.py,test_foundation.py}
+- Created: docs/10-backend-database-foundation.md
+- Modified: log.txt (this entry)
+
+Commands Executed:
+1. ./pashumitra/bin/pip install -e "./backend[dev]"
+2. cd backend && ../pashumitra/bin/pytest -v && ../pashumitra/bin/alembic heads && docker compose config -q
+3. cd frontend && npm test && npm run lint && npm run build
+
+Test & Validation Results:
+- pytest: 7 passed (0.14s) — health endpoints, isolated Settings, model/schema
+  imports, Alembic config loading, simulated vet seeds.
+- alembic heads: 20261207_0001 (head).
+- docker compose config -q: Valid.
+- Frontend regression: 2 test files (18 tests) passed, oxlint 0 warnings/0 errors,
+  vite build passed (85ms).
+- Live DB checks NOT run: Docker daemon was not running on host, so live
+  PostgreSQL startup, alembic upgrade head, and seed_vets execution remain
+  pending Docker startup.
+
+Known Issues / Pending Decisions:
+- Start Docker Desktop to run `docker compose up -d`, `alembic upgrade head`,
+  and `python -m app.services.seed_vets` against live PostGIS.
+- Shared schemas (docs/06-shared-data-schemas.md / ADR-012) remain DRAFT.
+
+Next Task:
+- Await review before starting sync engine or agent implementation.
+================================================================================
+
+[2026-12-07 15:20 IST] DAY 2, TASK 6: OFFLINE-TO-ONLINE SYNC ENGINE FOUNDATION
+--------------------------------------------------------------------------------
+Objective:
+- Implement the manual frontend sync runner (frontend/src/offline/sync/) and
+  FastAPI batch sync endpoint (POST /api/v1/sync/batch) with server-side
+  idempotency persistence and per-item partial-success reconciliation.
+
+Files Created / Modified:
+- Created: backend/app/models/sync_idempotency.py (SyncIdempotencyRecord)
+- Modified: backend/app/models/__init__.py
+- Created: backend/app/db/migrations/versions/20261207_0002_add_sync_idempotency_keys.py
+- Created: backend/app/schemas/sync.py (MAX_SYNC_BATCH_SIZE=50, request/response)
+- Created: backend/app/services/sync_service.py (animal.upsert, case.upsert,
+  begin_nested savepoints, idempotency deduplication)
+- Created: backend/app/api/sync.py (POST /api/v1/sync/batch)
+- Modified: backend/app/main.py (mounted sync router)
+- Created: backend/tests/test_sync.py (8 sync tests)
+- Modified: backend/tests/test_foundation.py (updated Alembic revision count)
+- Created: frontend/src/offline/sync/{syncService.ts,index.ts,syncService.test.ts}
+- Modified: frontend/src/offline/index.ts (re-exported ./sync)
+- Created: docs/11-sync-engine.md
+- Modified: log.txt (this entry)
+
+Commands Executed:
+1. cd backend && ../pashumitra/bin/pytest -v && ../pashumitra/bin/alembic heads && docker compose config -q
+2. cd frontend && npm test && npm run lint && npm run build
+
+Validation & Test Results:
+- Backend pytest: 15 passed (0.17s) using isolated SQLite for sync tests.
+- Alembic heads: 20261207_0002 (head); docker compose config -q: valid.
+- Frontend tests: 3 test files, 26 tests passed (syncService: 8 tests).
+- Frontend lint & build: oxlint 0 warnings/0 errors (23 files); vite build 90ms.
+- Docker / Live PostgreSQL: Docker daemon NOT running on host, so live
+  PostgreSQL container startup, migrations, and Postgres sync tests were not run.
+
+Known Limitations / Pending Decisions:
+- Live PostgreSQL sync integration pending Docker Desktop startup.
+- Shared schemas (docs/06-shared-data-schemas.md / ADR-012) remain DRAFT.
+
+Next Task:
+- Await review before starting Day 3 / agent orchestration work.
+================================================================================
+
+[2026-12-07 15:35 IST] DAY 2, TASK 7: SYNC RELIABILITY REVIEW
+--------------------------------------------------------------------------------
+Objective:
+- Audit sync reliability (idempotency payload conflicts, crash recovery,
+  response reconciliation, lifecycle contracts, transactions/migrations,
+  Docker/PostgreSQL, and security) and fix identified defects.
+
+Defects Fixed:
+1. Idempotency payload conflict: Added request_hash (SHA-256) to
+   SyncIdempotencyRecord + migration 20261207_0003; conflicting payloads with
+   same idempotency_key now return permanent_error (IDEMPOTENCY_CONFLICT).
+2. Queue crash recovery & stale-attempt guard: Added
+   recoverInterruptedSyncingItems(), getRetryableQueueItems(), and
+   expectedRetryCount (STALE_ATTEMPT) guard in queueService.ts & syncService.ts.
+3. Duplicate response item IDs: syncService.ts now flags duplicate response IDs
+   as failed rather than silently overwriting.
+4. Contract alignment: Added 'animal.upsert' | 'case.upsert' to QueueActionType.
+
+Files Created / Modified:
+- Modified: backend/app/models/sync_idempotency.py (added request_hash)
+- Created: backend/app/db/migrations/versions/20261207_0003_add_request_hash_to_idempotency.py
+- Modified: backend/app/services/sync_service.py (canonical hash & conflict check)
+- Modified: backend/tests/{test_foundation.py,test_sync.py}
+- Modified: frontend/src/offline/types.ts
+- Modified: frontend/src/offline/queue/{queueService.ts,index.ts,queueService.test.ts}
+- Modified: frontend/src/offline/sync/{syncService.ts,syncService.test.ts}
+- Created: docs/12-sync-reliability-review.md
+- Modified: log.txt (this entry)
+
+Test & Validation Results:
+- Backend pytest: 17 passed (0.22s).
+- Alembic heads: 20261207_0003 (head).
+- Frontend tests: 3 test files, 29 tests passed.
+- Frontend lint & build: oxlint 0 warnings/0 errors (23 files); vite build 74ms.
+- Docker / Live PostgreSQL: NOT RUNNING on host; live Postgres migrations,
+  concurrency, and integration remain pending Docker Desktop startup.
+- Security note: Payload whitelisting verified; auth/household authorization is
+  not yet implemented.
+
+Next Task:
+- Await review before starting Day 3 / agent state machine work.
+================================================================================
+
+[2026-12-07 15:46 IST] DAY 3, TASK 1: DETERMINISTIC AGENT STATE MACHINE FOUNDATION
+--------------------------------------------------------------------------------
+Objective:
+- Implement the deterministic agent state machine (UNDERSTAND -> PLAN -> ACT ->
+  CHECK -> CONTINUE/WAIT/ESCALATE), persistent agent_runs table, safety and
+  action-specific approval gates, retry limits, and minimal inspection/run APIs.
+
+Files Created / Modified:
+- Created: backend/app/agents/{state_machine.py,orchestrator.py,__init__.py}
+- Created: backend/app/models/agent_run.py (AgentRun)
+- Modified: backend/app/models/__init__.py
+- Created: backend/app/db/migrations/versions/20261207_0004_add_agent_runs.py
+- Created: backend/app/schemas/agent.py
+- Created: backend/app/api/agent.py
+- Modified: backend/app/main.py (mounted agent_router)
+- Created: backend/tests/test_agent.py (10 tests)
+- Modified: backend/tests/test_foundation.py (updated Alembic revision count)
+- Created: docs/13-agent-state-machine.md
+- Modified: log.txt (this entry)
+
+Commands Executed:
+1. cd backend && ../pashumitra/bin/pytest -v && ../pashumitra/bin/alembic heads && docker compose config -q
+2. cd frontend && npm test && npm run lint && npm run build
+
+Test & Validation Results:
+- Backend pytest: 27 passed (0.39s), including 10 agent state-machine tests.
+- Alembic heads: 20261207_0004 (head).
+- Docker Compose: config valid; Docker daemon NOT running so live PostgreSQL
+  migrations remain pending Docker Desktop startup.
+- Frontend regression: 3 test files (29 tests) passed, oxlint 0 warnings/0
+  errors, vite build passed (74ms).
+
+Known Limitations / Pending Team Decisions:
+- Live PostgreSQL verification pending Docker Desktop startup.
+- Person B (Animal ID/Voice) and Person C (Triage/RAG) integrations and
+  ADR-012 shared schemas remain pending team confirmation.
+
+Next Task:
+- Await review before starting the next Day 3 task.
+================================================================================

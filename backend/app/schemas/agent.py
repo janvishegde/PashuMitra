@@ -1,0 +1,50 @@
+from datetime import datetime
+from typing import Any, Literal
+from uuid import UUID
+
+from pydantic import BaseModel, Field
+
+
+class AgentStartRequest(BaseModel):
+    case_id: UUID
+    objective: str = Field(min_length=1, max_length=500)
+    requested_action_type: str = Field(min_length=1, max_length=80)
+    urgent_warning_signs: bool = False
+    clarification_needed: bool = False
+    involves_money: bool = False
+    involves_legal_commitment: bool = False
+    involves_personal_data: bool = False
+    retry_limit: int = Field(default=2, ge=0, le=5)
+
+
+class AgentApprovalRequest(BaseModel):
+    action_id: str = Field(min_length=1, max_length=64)
+    approved: bool
+    reason: str | None = Field(default=None, max_length=300)
+
+
+class AgentOutcomeRequest(BaseModel):
+    action_id: str = Field(min_length=1, max_length=64)
+    outcome: Literal["success", "failure"]
+    retryable: bool = False
+    error_message: str | None = Field(default=None, max_length=500)
+
+
+class AgentRunResponse(BaseModel):
+    run_id: UUID
+    case_id: UUID
+    animal_id: UUID
+    current_state: str
+    objective: str
+    planned_action: dict[str, Any] | None
+    executed_action_ids: list[str]
+    action_history: list[dict[str, Any]]
+    approval_required: bool
+    approval_status: str
+    approved_action_id: str | None
+    retry_count: int
+    retry_limit: int
+    external_response_status: str
+    last_error: str | None
+    created_at: datetime
+    updated_at: datetime

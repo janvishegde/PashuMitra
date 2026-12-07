@@ -1,0 +1,152 @@
+/**
+ * Provisional TypeScript interfaces for PashuMitra local IndexedDB storage.
+ * Aligned with docs/06-shared-data-schemas.md (DRAFT - pending team agreement).
+ */
+
+export type AnimalSpecies = 'cattle' | 'buffalo' | 'goat' | 'sheep' | 'other'
+export type AnimalIdMethod = 'muzzle_match' | 'manual_tag' | 'new_enrolment'
+
+export interface AnimalRecord {
+  animal_id: string
+  household_id: string
+  species: AnimalSpecies | string
+  name_or_label?: string
+  gov_tag_id?: string | null
+  // Optional Person B identification metadata (provisional)
+  id_method?: AnimalIdMethod | string
+  id_confidence?: number | null
+  needs_user_confirmation?: boolean
+  muzzle_embedding_ref?: string | null
+  vaccination_record_ids?: string[]
+  created_at: string
+  updated_at: string
+}
+
+export type CaseStatus =
+  | 'open'
+  | 'triage_complete'
+  | 'awaiting_approval'
+  | 'vet_contacted'
+  | 'escalated_retry'
+  | 'resolved'
+  | 'closed'
+
+export type FamilyApprovalStatus =
+  | 'not_required'
+  | 'pending'
+  | 'approved'
+  | 'denied'
+
+export interface CaseActionHistoryEntry {
+  phase: string
+  action: string
+  outcome: string
+  timestamp: string
+  is_simulated: boolean
+}
+
+export interface CaseRecord {
+  case_id: string
+  animal_id: string
+  status: CaseStatus | string
+  // Farmer-reported observations kept separate from model-generated outputs
+  farmer_observations: string
+  observed_red_flags?: string[]
+  // Optional Person C triage & RAG outputs (provisional; no diagnosis/prescription)
+  triage_urgency?: string | null
+  triage_escalation_required?: boolean
+  rag_guidance_text?: string | null
+  rag_citations?: string[]
+  rag_refusal_reason?: string | null
+  // Vet coordination & family approval gate
+  case_summary?: string | null
+  assigned_vet_id?: string | null
+  family_approval_status: FamilyApprovalStatus | string
+  family_approval_at?: string | null
+  action_history?: CaseActionHistoryEntry[]
+  latitude?: number | null
+  longitude?: number | null
+  created_at: string
+  updated_at: string
+}
+
+export type VetRole = 'veterinarian' | 'paravet'
+
+export interface VetRecord {
+  vet_id: string
+  name: string
+  role: VetRole | string
+  contact_phone: string
+  latitude: number
+  longitude: number
+  service_area_label?: string
+  is_available: boolean
+  is_simulated: boolean
+}
+
+export type SyncStatus =
+  | 'pending'
+  | 'syncing'
+  | 'completed'
+  | 'failed'
+  | 'dead_letter'
+
+export type QueueActionType =
+  | 'animal.upsert'
+  | 'case.upsert'
+  | 'create_animal'
+  | 'update_animal'
+  | 'create_case'
+  | 'record_approval'
+  | 'paravet_batch_sync'
+
+export type QueueEntityType = 'animal' | 'case' | 'approval' | 'batch'
+
+export interface SyncQueueItemRecord {
+  queue_item_id: string
+  idempotency_key: string
+  action_type: QueueActionType | string
+  entity_type: QueueEntityType | string
+  entity_id: string
+  payload: Record<string, unknown>
+  sync_status: SyncStatus | string
+  retry_count: number
+  last_error?: string | null
+  created_at: string
+  updated_at: string
+  last_attempt_at?: string | null
+}
+
+export type StorageErrorCode =
+  | 'DB_INIT_FAILED'
+  | 'NOT_FOUND'
+  | 'VALIDATION_ERROR'
+  | 'DUPLICATE_IDEMPOTENCY_KEY'
+  | 'INVALID_TRANSITION'
+  | 'STALE_ATTEMPT'
+  | 'OPERATION_FAILED'
+
+export class LocalStorageError extends Error {
+  readonly code: StorageErrorCode
+
+  constructor(code: StorageErrorCode, message: string, cause?: unknown) {
+    super(message, cause !== undefined ? { cause } : undefined)
+    this.name = 'LocalStorageError'
+    this.code = code
+  }
+}
+
+export function generateUuid(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (char) => {
+    const rand = Math.floor(Math.random() * 16)
+    const value = char === 'x' ? rand : (rand & 0x3) | 0x8
+    return value.toString(16)
+  })
+}
+
+export function nowIsoUtc(): string {
+  return new Date().toISOString()
+}

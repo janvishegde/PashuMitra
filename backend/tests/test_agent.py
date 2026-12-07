@@ -1,0 +1,323 @@
+from pathlib import Path
+from typing import Generator
+import uuid
+
+from fastapi.testclient import TestClient
+import pytest
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session, sessionmaker
+
+from app.agents import (
+    AgentState,
+    AgentTransitionError,
+    validate_transition,
+)
+from app.db.session import get_db
+from app.main import create_app
+from app.models.agent_run import AgentRun
+from app.models.animal import Animal
+from app.models.case import Case
+
+
+@pytest.fixture()
+def agent_env(tmp_path: Path):
+    db_file = tmp_path / "test_agent.db"
+    engine = create_engine(
+        f"sqlite:///{db_file}",
+        connect_args={"check_same_thread": False},
+    )
+    for tbl in (Animal.__table__, Case.__table__, AgentRun.__table__):
+        tbl.create(bind=engine)
+
+    TestingSessionLocal = sessionmaker(
+        bind=engine, autoflush=False, autocommit=False, expire_on_commit=False
+    )
+
+    def override_get_db() -> Generator[Session, None, None]:
+        db = TestingSessionLocal()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    app = create_app()
+    app.dependency_overrides[get_db] = override_get_db
+    client = TestClient(app)
+
+    animal_id = uuid.uuid4()
+    case_id = uuid.uuid4()
+    with TestingSessionLocal() as db:
+        db.add(
+            Animal(
+                animal_id=animal_id,
+                household_id=uuid.uuid4(),
+                species="cattle",
+                name_or_label="Gauri",
+            )
+        )
+        db.flush()
+        db.add(
+            Case(
+                case_id=case_id,
+                animal_id=animal_id,
+                status="open",
+                farmer_observations="Refusing feed since morning",
+                family_approval_status="not_required",
+            )
+        )
+        db.commit()
+
+    yield client, TestingSessionLocal, str(case_id), str(animal_id)
+
+    app.dependency_overrides.clear()
+    engine.dispose()
+
+
+def test_valid_state_transitions() -> None:
+    assert validate_transition(AgentState.UNDERSTAND, AgentState.PLAN) == AgentState.PLAN
+    assert (
+        validate_transition(AgentState.PLAN, AgentState.WAITING_FOR_APPROVAL)
+        == AgentState.WAITING_FOR_APPROVAL
+    )
+    assert (
+        validate_transition(AgentState.WAITING_FOR_APPROVAL, AgentState.ACT)
+        == AgentState.ACT
+    )
+    assert validate_transition(AgentState.ACT, AgentState.CHECK) == AgentState.CHECK
+    assert validate_transition(AgentState.CHECK, AgentState.COMPLETED) == AgentState.COMPLETED
+
+
+def test_invalid_state_transitions_and_terminal_states() -> None:
+    with pytest.raises(AgentTransitionError):
+        validate_transition(AgentState.UNDERSTAND, AgentState.ACT)
+
+    for terminal in (
+        AgentState.COMPLETED,
+        AgentState.ESCALATED,
+        AgentState.FAILED,
+    ):
+        with pytest.raises(AgentTransitionError):
+            validate_transition(terminal, AgentState.PLAN)
+
+
+def test_start_run_for_existing_case_and_persist_retrieve(agent_env) -> None:
+    client, _, case_id, animal_id = agent_env
+    res = client.post(
+        "/api/v1/agent/runs",
+        json={
+            "case_id": case_id,
+            "objective": "Prepare case summary for review",
+            "requested_action_type": "prepare_case_summary",
+        },
+    )
+    assert res.status_code == 201
+    data = res.json()
+    assert data["case_id"] == case_id
+    assert data["animal_id"] == animal_id
+    assert data["current_state"] == "ACT"
+    assert data["planned_action"]["is_simulated"] is True
+
+    fetched = client.get(f"/api/v1/agent/runs/{data['run_id']}")
+    assert fetched.status_code == 200
+    assert fetched.json()["run_id"] == data["run_id"]
+
+
+def test_missing_case_returns_404(agent_env) -> None:
+    client, _, _, _ = agent_env
+    res = client.post(
+        "/api/v1/agent/runs",
+        json={
+            "case_id": str(uuid.uuid4()),
+            "objective": "Check missing case",
+            "requested_action_type": "prepare_case_summary",
+        },
+    )
+    assert res.status_code == 404
+
+
+def test_approval_required_action_and_unapproved_execution_blocked(
+    agent_env,
+) -> None:
+    client, _, case_id, _ = agent_env
+    res = client.post(
+        "/api/v1/agent/runs",
+        json={
+            "case_id": case_id,
+            "objective": "Draft and submit insurance claim",
+            "requested_action_type": "insurance_claim_submit",
+            "involves_money": True,
+            "involves_legal_commitment": True,
+        },
+    )
+    assert res.status_code == 201
+    run = res.json()
+    assert run["current_state"] == "WAITING_FOR_APPROVAL"
+    assert run["approval_required"] is True
+    assert run["approval_status"] == "pending"
+
+    action_id = run["planned_action"]["action_id"]
+
+    # Unapproved action cannot execute
+    blocked = client.post(
+        f"/api/v1/agent/runs/{run['run_id']}/outcome",
+        json={"action_id": action_id, "outcome": "success"},
+    )
+    assert blocked.status_code == 409
+
+    # Approval with wrong action_id is rejected
+    wrong_approval = client.post(
+        f"/api/v1/agent/runs/{run['run_id']}/approval",
+        json={"action_id": "unrelated-action-id", "approved": True},
+    )
+    assert wrong_approval.status_code == 409
+
+    # Approval for specific action_id authorizes ACT
+    approved = client.post(
+        f"/api/v1/agent/runs/{run['run_id']}/approval",
+        json={"action_id": action_id, "approved": True},
+    )
+    assert approved.status_code == 200
+    assert approved.json()["current_state"] == "ACT"
+    assert approved.json()["approved_action_id"] == action_id
+
+
+def test_rejection_of_approval_moves_to_failed(agent_env) -> None:
+    client, _, case_id, _ = agent_env
+    res = client.post(
+        "/api/v1/agent/runs",
+        json={
+            "case_id": case_id,
+            "objective": "Share farmer phone number with external party",
+            "requested_action_type": "personal_data_share",
+            "involves_personal_data": True,
+        },
+    )
+    run = res.json()
+    action_id = run["planned_action"]["action_id"]
+
+    rejected = client.post(
+        f"/api/v1/agent/runs/{run['run_id']}/approval",
+        json={
+            "action_id": action_id,
+            "approved": False,
+            "reason": "Family declined sharing",
+        },
+    )
+    assert rejected.status_code == 200
+    data = rejected.json()
+    assert data["current_state"] == "FAILED"
+    assert data["approval_status"] == "rejected"
+    assert data["executed_action_ids"] == []
+
+
+def test_urgent_warning_signs_trigger_veterinary_escalation(agent_env) -> None:
+    client, _, case_id, _ = agent_env
+    res = client.post(
+        "/api/v1/agent/runs",
+        json={
+            "case_id": case_id,
+            "objective": "Animal collapsed with severe breathing distress",
+            "requested_action_type": "triage_check",
+            "urgent_warning_signs": True,
+        },
+    )
+    assert res.status_code == 201
+    data = res.json()
+    assert data["current_state"] == "ESCALATED"
+    assert data["planned_action"]["action_type"] == "vet_escalation_prepare"
+    assert data["planned_action"]["is_simulated"] is True
+
+
+def test_prohibited_diagnosis_and_prescription_rejected(agent_env) -> None:
+    client, _, case_id, _ = agent_env
+    for bad_type, bad_obj in (
+        ("diagnose_disease", "Diagnose the illness"),
+        ("prescribe_medicine", "Prescribe antibiotics and dosage"),
+    ):
+        res = client.post(
+            "/api/v1/agent/runs",
+            json={
+                "case_id": case_id,
+                "objective": bad_obj,
+                "requested_action_type": bad_type,
+            },
+        )
+        assert res.status_code == 400
+        assert "never diagnose or prescribe" in res.json()["detail"].lower()
+
+
+def test_successful_action_completion_and_duplicate_prevention(agent_env) -> None:
+    client, _, case_id, _ = agent_env
+    res = client.post(
+        "/api/v1/agent/runs",
+        json={
+            "case_id": case_id,
+            "objective": "Prepare case summary",
+            "requested_action_type": "prepare_case_summary",
+        },
+    )
+    run = res.json()
+    action_id = run["planned_action"]["action_id"]
+
+    done = client.post(
+        f"/api/v1/agent/runs/{run['run_id']}/outcome",
+        json={"action_id": action_id, "outcome": "success"},
+    )
+    assert done.status_code == 200
+    assert done.json()["current_state"] == "COMPLETED"
+    assert action_id in done.json()["executed_action_ids"]
+
+    # Duplicate / retry of completed action is rejected
+    dup = client.post(
+        f"/api/v1/agent/runs/{run['run_id']}/outcome",
+        json={"action_id": action_id, "outcome": "success"},
+    )
+    assert dup.status_code == 409
+
+
+def test_retryable_failure_preserves_action_id_and_escalates_at_limit(
+    agent_env,
+) -> None:
+    client, _, case_id, _ = agent_env
+    res = client.post(
+        "/api/v1/agent/runs",
+        json={
+            "case_id": case_id,
+            "objective": "Prepare vet dispatch",
+            "requested_action_type": "vet_dispatch_simulated",
+            "retry_limit": 1,
+        },
+    )
+    run = res.json()
+    action_id = run["planned_action"]["action_id"]
+
+    # First retryable failure -> retries with same action_id
+    r1 = client.post(
+        f"/api/v1/agent/runs/{run['run_id']}/outcome",
+        json={
+            "action_id": action_id,
+            "outcome": "failure",
+            "retryable": True,
+            "error_message": "Vet no-response timeout (SIMULATED)",
+        },
+    )
+    assert r1.status_code == 200
+    d1 = r1.json()
+    assert d1["current_state"] == "ACT"
+    assert d1["retry_count"] == 1
+    assert d1["planned_action"]["action_id"] == action_id
+
+    # Second retryable failure -> retry limit reached -> ESCALATED
+    r2 = client.post(
+        f"/api/v1/agent/runs/{run['run_id']}/outcome",
+        json={
+            "action_id": action_id,
+            "outcome": "failure",
+            "retryable": True,
+            "error_message": "Retry limit exceeded",
+        },
+    )
+    assert r2.status_code == 200
+    d2 = r2.json()
+    assert d2["current_state"] == "ESCALATED"
+    assert d2["retry_count"] == 1
