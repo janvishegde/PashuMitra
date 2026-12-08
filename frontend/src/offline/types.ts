@@ -147,6 +147,8 @@ export interface PhotoRecord {
   image: Blob
   /** True only if the owner agreed to keep this photo (MV-3.1). */
   consent_given: boolean
+  /** Vector from the embedder, if one was available when the photo was saved. */
+  embedding?: number[] | null
   created_at: string
 }
 

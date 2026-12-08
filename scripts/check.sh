@@ -6,6 +6,8 @@ cd "$(dirname "$0")/.."
 
 step() { printf '\n==> %s\n' "$1"; }
 
+step "Model files (needed for the frontend build; fetched once)"
+[ -f frontend/src/assets/ort/ort-wasm-simd-threaded.wasm ] || bash scripts/fetch_model.sh
 step "Backend: ruff"
 (cd backend && ../pashumitra/bin/ruff check .)
 step "Backend: mypy"

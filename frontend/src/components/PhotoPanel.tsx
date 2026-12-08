@@ -4,6 +4,8 @@ import { useI18n } from '../i18n/useI18n'
 import type { StringKey } from '../i18n/i18n'
 import { db } from '../offline/db'
 import type { AnimalRecord } from '../offline/types'
+import { identifyWithEmbedder, type IdentificationDecision } from '../identification/identification'
+import { onnxEmbedder } from '../identification/onnxEmbedder'
 import { PhotoError, photoService } from '../photos/photoService'
 
 /** Saves reference photos on the phone. Matching needs a model that does not exist yet. */
@@ -14,6 +16,7 @@ export function PhotoPanel() {
   const [consent, setConsent] = useState(false)
   const [msg, setMsg] = useState<StringKey | null>(null)
   const [count, setCount] = useState(0)
+  const [decision, setDecision] = useState<IdentificationDecision | null>(null)
 
   useEffect(() => {
     const sub = liveQuery(() => db.animals.toArray()).subscribe({ next: setAnimals, error: () => {} })
@@ -31,12 +34,22 @@ export function PhotoPanel() {
     e.target.value = ''
     if (!file) return
     try {
-      await photoService.add(selected, file, consent)
+      const embedding = consent ? await onnxEmbedder.embed(file) : null
+      await photoService.add(selected, file, consent, embedding)
       setMsg('photo.saved')
     } catch (err) {
       setMsg(err instanceof PhotoError ? (`photo.err.${err.code}` as StringKey) : 'photo.err.notImage')
     }
   }
+
+  async function onIdentify(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    // The photo is only compared in memory; it is not saved.
+    setDecision(await identifyWithEmbedder(onnxEmbedder, file, await photoService.references()))
+  }
+  const nameOf = (id: string) => animals.find((a) => a.animal_id === id)?.name_or_label || id.slice(0, 6)
 
   return (
     <section aria-labelledby="photo-heading">
@@ -56,6 +69,18 @@ export function PhotoPanel() {
       </label>
       {msg ? <p role="status">{t(msg)}</p> : null}
       <p>{t('photo.count')}: {count}</p>
+      <label>
+        Who is this? (draft, unvalidated){' '}
+        <input type="file" accept="image/*" capture="environment" onChange={(e) => void onIdentify(e)} />
+      </label>
+      {decision ? (
+        <p role="status">
+          {decision.kind === 'match' ? `Possible match: ${nameOf(decision.animal_id)} (${decision.score.toFixed(2)}). Please confirm.` : null}
+          {decision.kind === 'confirm' ? `Maybe: ${decision.candidates.map((c) => `${nameOf(c.animal_id)} ${c.score.toFixed(2)}`).join(', ')}. Please choose.` : null}
+          {decision.kind === 'unknown' ? 'No animal looks close enough. Add it as new or use the ear tag.' : null}
+          {decision.kind === 'unavailable' ? decision.reason : null}
+        </p>
+      ) : null}
     </section>
   )
 }

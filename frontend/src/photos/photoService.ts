@@ -14,7 +14,7 @@ export class PhotoError extends Error {
 /** Reference photos live only in this phone's storage. Nothing here queues a sync. */
 export function createPhotoService(database: PashuMitraDB = defaultDb) {
   return {
-    async add(animalId: string, image: Blob, consentGiven: boolean): Promise<PhotoRecord> {
+    async add(animalId: string, image: Blob, consentGiven: boolean, embedding: number[] | null = null): Promise<PhotoRecord> {
       if (!animalId) throw new PhotoError('noAnimal')
       if (!consentGiven) throw new PhotoError('noConsent')
       if (!image.type.startsWith('image/')) throw new PhotoError('notImage')
@@ -25,10 +25,16 @@ export function createPhotoService(database: PashuMitraDB = defaultDb) {
         animal_id: animalId,
         image,
         consent_given: true,
+        embedding,
         created_at: new Date().toISOString(),
       }
       await database.photos.put(rec)
       return rec
+    },
+    async references(): Promise<Array<{ animal_id: string; vector: number[] }>> {
+      await ensureDbOpen(database)
+      const all = await database.photos.toArray()
+      return all.flatMap((p) => (p.embedding ? [{ animal_id: p.animal_id, vector: p.embedding }] : []))
     },
     async count(animalId: string): Promise<number> {
       await ensureDbOpen(database)
