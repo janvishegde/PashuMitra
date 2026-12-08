@@ -35,7 +35,7 @@ export function createApiClient(options: ApiClientOptions = {}) {
     options.fetchFn ?? ((input, init) => fetch(input, init))
 
   async function request<T>(
-    method: 'GET' | 'POST',
+    method: 'GET' | 'POST' | 'PUT',
     path: string,
     body?: unknown,
   ): Promise<T> {
@@ -84,6 +84,9 @@ export function createApiClient(options: ApiClientOptions = {}) {
     },
     postJson<T>(path: string, body: unknown): Promise<T> {
       return request<T>('POST', path, body)
+    },
+    putJson<T>(path: string, body: unknown): Promise<T> {
+      return request<T>('PUT', path, body)
     },
     /** True only if the backend itself answers; navigator.onLine cannot tell. */
     async isBackendReachable(): Promise<boolean> {

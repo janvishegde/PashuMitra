@@ -44,3 +44,9 @@ Consent API, case summary and cooperative counts exist and are tested with SQLit
 
 ## End-to-end tests
 Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: saving an animal while offline. It runs without the backend and is not part of `scripts/check.sh` yet. No sync-after-reconnect, reminders, or conflict scenarios exist. Browsers installed to the user cache; no real phone testing (MV-2.2).
+
+## Final batch (consent screen, notification centre, accessibility basics)
+- Consent panel (home page) needs sign-in as owner and network; it reads the household from the first local animal. Not tried in a browser against the backend.
+- Notification centre lists overdue/due-soon reminders inside the app only; no phone/push notifications (MV-5.4).
+- Accessibility: skip link, reduced-motion CSS and focus outlines only. No axe tests, no contrast or screen-reader audit (MV-10.2).
+- NOT built, with reasons: paravet mode (household switching and batch entry need a role decision, MV-11.2); outbreak map (cases have no stored location, and no map/tile decision); photo capture and identification (needs consented photos, a model and thresholds, MV-3.1/3.3).

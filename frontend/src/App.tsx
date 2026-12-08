@@ -13,6 +13,7 @@ export function App() {
 
   return (
     <div className="app-shell">
+      <a className="skip-link" href="#main-content">Skip to content</a>
       <AppHeader onLogoClick={() => setActiveSection('home')} />
 
       <main className="app-content" id="main-content">

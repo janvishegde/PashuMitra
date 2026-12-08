@@ -1,3 +1,5 @@
+import { ConsentPanel } from '../components/ConsentPanel'
+import { NotificationCentre } from '../components/NotificationCentre'
 import { SettingsPanel } from '../components/SettingsPanel'
 import type { NavSection } from '../components/AppHeader'
 
@@ -63,7 +65,9 @@ export function HomePage({ onSelectSection }: HomePageProps) {
           ))}
         </div>
       </div>
+      <NotificationCentre />
       <SettingsPanel />
+      <ConsentPanel />
     </section>
   )
 }

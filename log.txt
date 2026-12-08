@@ -1077,3 +1077,5 @@ Backend 194 passed + 9 skipped + 1 xfail. NOT built: reminders, vaccination/bree
 [2026-12-09] scripts/eval_report.py (triage fixtures only; rest NOT RUN), scripts/demo.sh (written, not run), RELEASE-READINESS-REPORT.md. Playwright not started: needs browser download approval.
 
 [2026-12-09] Playwright added (@playwright/test devDependency, Chromium headless shell ~100MB, approved by user). One offline e2e passes. Not in check.sh.
+
+[2026-12-09] Final batch: ConsentPanel, NotificationCentre, skip link + reduced motion, apiClient.putJson, en/kn strings (unreviewed). Not built: paravet mode, outbreak map, photo/identification. Frontend 185 tests, tsc/oxlint clean, e2e 1 pass.
