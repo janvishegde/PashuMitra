@@ -30,6 +30,9 @@ class Approval(Base):
     approved: Mapped[bool] = mapped_column(Boolean, nullable=False)
     approver_label: Mapped[str] = mapped_column(String(80), nullable=False)
     approver_verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    approver_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), nullable=True
+    )
     reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     decided_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utc_now

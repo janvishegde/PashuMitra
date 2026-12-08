@@ -25,6 +25,14 @@ class Settings(BaseSettings):
     llm_model: str = ""
     llm_timeout_seconds: float = 20.0
 
+    # Authentication (ADR-020). "mock" never sends an SMS: in development the code is returned
+    # in the API response. Real SMS needs a provider, credentials and budget the owner has not
+    # approved. "mock" is refused when app_env is "production".
+    otp_provider: str = "mock"
+    otp_ttl_seconds: int = 300
+    otp_max_attempts: int = 5
+    session_ttl_seconds: int = 60 * 60 * 24 * 14
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

@@ -8,12 +8,19 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.agents.orchestrator import AGENT_SUBJECT
+from app.api.auth import optional_user
 from app.db.session import get_db
 from app.models.agent_run import AgentRun
+from app.models.auth import User
 from app.models.case import Case
 from app.models.claim import Claim
 from app.services import claims as claim_service
-from app.services.approvals import list_decisions
+from app.services.approvals import (
+    NotHouseholdOwnerError,
+    household_of_case,
+    list_decisions,
+    require_household_owner,
+)
 
 router = APIRouter(prefix="/api/v1", tags=["approvals", "claims"])
 
@@ -153,16 +160,27 @@ def edit_claim(claim_id: UUID, body: ClaimEdit, db: Session = Depends(get_db)) -
 
 
 @router.post("/claims/{claim_id}/approval", response_model=ClaimOut)
-def decide_claim(claim_id: UUID, body: ClaimDecision, db: Session = Depends(get_db)) -> ClaimOut:
+def decide_claim(
+    claim_id: UUID,
+    body: ClaimDecision,
+    db: Session = Depends(get_db),
+    user: User | None = Depends(optional_user),
+) -> ClaimOut:
     try:
+        if user is not None:
+            existing = claim_service.get_claim(db, claim_id)
+            require_household_owner(db, user, household_of_case(db, existing.case_id))
         claim = claim_service.decide(
             db,
             claim_id,
             approved=body.approved,
             approver_label=body.approver_label,
             reason=body.reason,
+            verified_user=user,
         )
         return _claim_out(claim)
+    except NotHouseholdOwnerError as exc:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, str(exc)) from exc
     except claim_service.ClaimError as exc:
         raise _fail(exc) from exc
 

@@ -17,14 +17,21 @@ from app.agents import (
     start_agent_run,
     submit_approval,
 )
+from app.api.auth import optional_user
 from app.db.session import get_db
 from app.models.agent_run import AgentRun
+from app.models.auth import User
 from app.schemas.agent import (
     AgentApprovalRequest,
     AgentExternalResponseRequest,
     AgentOutcomeRequest,
     AgentRunResponse,
     AgentStartRequest,
+)
+from app.services.approvals import (
+    NotHouseholdOwnerError,
+    household_of_case,
+    require_household_owner,
 )
 
 router = APIRouter(prefix="/api/v1/agent", tags=["agent"])
@@ -96,9 +103,16 @@ def approve_run_action(
     run_id: UUID,
     request: AgentApprovalRequest,
     db: Session = Depends(get_db),
+    user: User | None = Depends(optional_user),
 ) -> AgentRunResponse:
     try:
-        return _to_response(submit_approval(db, run_id, request))
+        if user is not None:
+            # Signed in: only the household owner may approve, and the record is marked verified.
+            run = get_agent_run(db, run_id)
+            require_household_owner(db, user, household_of_case(db, run.case_id))
+        return _to_response(submit_approval(db, run_id, request, verified_user=user))
+    except NotHouseholdOwnerError as exc:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
     except AgentRunNotFoundError as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)

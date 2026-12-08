@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.agents.state_machine import TERMINAL_STATES, AgentState, validate_transition
 from app.models.agent_run import AgentRun
+from app.models.auth import User
 from app.models.case import Case
 from app.schemas.agent import (
     AgentApprovalRequest,
@@ -291,7 +292,10 @@ def get_agent_run(session: Session, run_id: UUID) -> AgentRun:
 
 
 def submit_approval(
-    session: Session, run_id: UUID, req: AgentApprovalRequest
+    session: Session,
+    run_id: UUID,
+    req: AgentApprovalRequest,
+    verified_user: "User | None" = None,
 ) -> AgentRun:
     """Record explicit family approval or rejection tied to a specific action_id."""
     run = get_agent_run(session, run_id)
@@ -318,6 +322,7 @@ def submit_approval(
         approved=req.approved,
         approver_label=req.approver_label,
         reason=req.reason,
+        verified_user=verified_user,
     )
 
     if not req.approved:

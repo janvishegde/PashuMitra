@@ -1,6 +1,7 @@
 from app.models.agent_run import AgentRun
 from app.models.animal import Animal
 from app.models.approval import Approval
+from app.models.auth import AuthSession, HouseholdMember, OtpChallenge, User
 from app.models.case import Case
 from app.models.claim import Claim
 from app.models.knowledge import KnowledgeChunk, KnowledgeSource
@@ -10,6 +11,10 @@ from app.models.vet import Vet
 
 __all__ = [
     "AgentRun",
+    "AuthSession",
+    "HouseholdMember",
+    "OtpChallenge",
+    "User",
     "Animal",
     "Approval",
     "Case",

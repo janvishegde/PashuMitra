@@ -2,6 +2,7 @@ from fastapi import FastAPI
 
 from app.api.agent import router as agent_router
 from app.api.approvals import router as approvals_router
+from app.api.auth import router as auth_router
 from app.api.health import router as health_router
 from app.api.knowledge import router as knowledge_router
 from app.api.sync import router as sync_router
@@ -25,6 +26,7 @@ def create_app() -> FastAPI:
     application.include_router(vets_router)
     application.include_router(approvals_router)
     application.include_router(knowledge_router)
+    application.include_router(auth_router)
     return application
 
 

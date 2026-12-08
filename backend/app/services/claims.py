@@ -10,6 +10,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from app.models.animal import Animal
+from app.models.auth import User
 from app.models.case import Case
 from app.models.claim import Claim
 from app.services.approvals import hash_action, latest_decision, record_decision
@@ -107,6 +108,7 @@ def decide(
     approved: bool,
     approver_label: str,
     reason: str | None,
+    verified_user: User | None = None,
 ) -> Claim:
     claim = get_claim(session, claim_id)
     if claim.status != "draft":
@@ -122,6 +124,7 @@ def decide(
         approved=approved,
         approver_label=approver_label,
         reason=reason,
+        verified_user=verified_user,
     )
     session.commit()
     return claim
