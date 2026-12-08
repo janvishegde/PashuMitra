@@ -1,7 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.api.auth import optional_user
+from app.core.config import Settings, get_settings
 from app.db.session import get_db
+from app.models.auth import User
 from app.schemas.sync import SyncBatchRequest, SyncBatchResponse, VetPullResponse
 from app.services.sync_service import (
     SyncBatchTooLargeError,
@@ -16,10 +19,14 @@ router = APIRouter(prefix="/api/v1/sync", tags=["sync"])
 def sync_batch(
     request: SyncBatchRequest,
     db: Session = Depends(get_db),
+    user: User | None = Depends(optional_user),
+    settings: Settings = Depends(get_settings),
 ) -> SyncBatchResponse:
     """Receive a batch of offline queue items and return per-item sync results."""
+    if user is None and settings.require_auth:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Please sign in to sync.")
     try:
-        return process_sync_batch(db, request)
+        return process_sync_batch(db, request, user)
     except SyncBatchTooLargeError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,

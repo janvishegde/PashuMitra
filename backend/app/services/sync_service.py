@@ -14,6 +14,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.models.animal import Animal
+from app.models.auth import User
 from app.models.case import Case
 from app.models.sync_conflict import SyncConflict
 from app.models.sync_idempotency import SyncIdempotencyRecord
@@ -307,8 +308,31 @@ def _duplicate_or_conflict_result(
     )
 
 
+def _authorize_item(session: Session, user: User, item: SyncBatchItemRequest) -> None:
+    """A signed-in caller may only touch records of households they belong to (BL-11.2)."""
+    from app.services.auth import role_in_household
+
+    households: list[UUID | None] = []
+    if item.action_type == "animal.upsert":
+        households.append(_parse_uuid(item.payload.get("household_id"), "household_id"))
+        existing = session.get(Animal, item.entity_id)
+        households.append(existing.household_id if existing else None)
+    elif item.action_type == "case.upsert":
+        animal = session.get(Animal, _parse_uuid(item.payload.get("animal_id"), "animal_id"))
+        households.append(animal.household_id if animal else None)
+        existing_case = session.get(Case, item.entity_id)
+        if existing_case is not None:
+            owner_animal = session.get(Animal, existing_case.animal_id)
+            households.append(owner_animal.household_id if owner_animal else None)
+    for household_id in households:
+        if household_id is not None and role_in_household(session, user, household_id) is None:
+            raise ItemValidationError(
+                "FORBIDDEN", "You are not a member of this household."
+            )
+
+
 def _process_single_item(
-    session: Session, raw_item: dict[str, Any]
+    session: Session, raw_item: dict[str, Any], user: User | None = None
 ) -> SyncBatchItemResult:
     try:
         item = SyncBatchItemRequest.model_validate(raw_item)
@@ -337,6 +361,8 @@ def _process_single_item(
                     item, existing_idem, request_hash
                 )
 
+            if user is not None:
+                _authorize_item(session, user, item)
             outcome = ACTION_HANDLERS[item.action_type](session, item)
 
             if outcome.applied:
@@ -417,7 +443,7 @@ def _process_single_item(
 
 
 def process_sync_batch(
-    session: Session, batch: SyncBatchRequest
+    session: Session, batch: SyncBatchRequest, user: User | None = None
 ) -> SyncBatchResponse:
     """Process a batch of queued items independently with server-side idempotency."""
     if len(batch.items) > MAX_SYNC_BATCH_SIZE:
@@ -425,7 +451,7 @@ def process_sync_batch(
             f"Batch size {len(batch.items)} exceeds maximum of {MAX_SYNC_BATCH_SIZE}."
         )
 
-    results = [_process_single_item(session, raw) for raw in batch.items]
+    results = [_process_single_item(session, raw, user) for raw in batch.items]
     session.commit()
     return SyncBatchResponse(
         batch_id=batch.batch_id,

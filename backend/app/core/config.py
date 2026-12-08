@@ -28,6 +28,10 @@ class Settings(BaseSettings):
     # Authentication (ADR-020). "mock" never sends an SMS: in development the code is returned
     # in the API response. Real SMS needs a provider, credentials and budget the owner has not
     # approved. "mock" is refused when app_env is "production".
+    # When true, /sync/batch needs a signed-in household member (BL-11.2). Off by default so
+    # local development and the existing tests work without signing in; turn it on for any
+    # shared deployment. A signed-in caller is always checked, whatever this is set to.
+    require_auth: bool = False
     otp_provider: str = "mock"
     otp_ttl_seconds: int = 300
     otp_max_attempts: int = 5

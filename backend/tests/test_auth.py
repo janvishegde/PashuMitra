@@ -16,11 +16,13 @@ from app.models.approval import Approval
 from app.models.auth import AuthSession, HouseholdMember, OtpChallenge, User
 from app.models.case import Case
 from app.models.claim import Claim
+from app.models.sync_conflict import SyncConflict
+from app.models.sync_idempotency import SyncIdempotencyRecord
 from app.models.vet_contact import VetContactAttempt
 
 TABLES = (
     Animal, Case, AgentRun, Approval, Claim, User, HouseholdMember, OtpChallenge, AuthSession,
-    VetContactAttempt,
+    VetContactAttempt, SyncIdempotencyRecord, SyncConflict,
 )
 FAMILY = {
     "insurer_name": "Demo Insurer", "policy_number": "POL-1", "incident_date": "2026-12-09",
@@ -206,3 +208,84 @@ def test_agent_approval_requires_household_owner_when_signed_in(env) -> None:
     with factory() as db:
         row = db.query(Approval).one()
         assert row.approver_verified is True and row.approver_label == "Asha"
+
+
+# ---- sync authorization (BL-11.2) -------------------------------------------
+
+
+def _animal_item(entity_id: str, household_id: str, label: str, base: int = 0) -> dict:
+    return {
+        "queue_item_id": str(uuid.uuid4()), "idempotency_key": str(uuid.uuid4()),
+        "action_type": "animal.upsert", "entity_type": "animal", "entity_id": entity_id,
+        "payload": {"household_id": household_id, "species": "cattle", "name_or_label": label},
+        "created_at": "2026-12-09T10:00:00Z", "base_version": base,
+    }
+
+
+def _sync(client, items, token: str | None = None):
+    headers = auth(token) if token else {}
+    return client.post(
+        "/api/v1/sync/batch",
+        json={"batch_id": str(uuid.uuid4()), "schema_version": 1, "items": items},
+        headers=headers,
+    )
+
+
+def test_sync_requires_sign_in_only_when_configured(env) -> None:
+    client, app, *_ = env
+    item = _animal_item(str(uuid.uuid4()), str(uuid.uuid4()), "A")
+    assert _sync(client, [item]).status_code == 200  # default: development, no sign-in
+    app.dependency_overrides[get_settings] = lambda: Settings(require_auth=True)
+    blocked = _sync(client, [_animal_item(str(uuid.uuid4()), str(uuid.uuid4()), "B")])
+    assert blocked.status_code == 401
+
+
+def test_signed_in_member_can_sync_own_household_but_not_others(env) -> None:
+    client, app, factory, *_ = env
+    app.dependency_overrides[get_settings] = lambda: Settings(require_auth=True)
+    asha = sign_in(client, "9845000001")
+    ravi = sign_in(client, "9845000002")
+    asha_home = client.post("/api/v1/auth/households", json={}, headers=auth(asha)).json()[
+        "household_id"]
+    ravi_home = client.post("/api/v1/auth/households", json={}, headers=auth(ravi)).json()[
+        "household_id"]
+    mine = str(uuid.uuid4())
+    ok = _sync(client, [_animal_item(mine, asha_home, "Mine")], asha).json()["results"][0]
+    assert ok["status"] == "accepted"
+    # Writing into someone else's household is refused and creates nothing.
+    other = str(uuid.uuid4())
+    bad = _sync(client, [_animal_item(other, ravi_home, "Sneaky")], asha).json()["results"][0]
+    assert (bad["status"], bad["error_code"]) == ("permanent_error", "FORBIDDEN")
+    # Moving or editing an existing animal of another household is refused too.
+    hijack = _sync(client, [_animal_item(mine, ravi_home, "Moved", 1)], ravi).json()["results"][0]
+    assert hijack["error_code"] == "FORBIDDEN"
+    with factory() as db:
+        assert db.get(Animal, uuid.UUID(other)) is None
+        kept = db.get(Animal, uuid.UUID(mine))
+        assert kept is not None and str(kept.household_id) == asha_home and kept.version == 1
+
+
+def test_unclaimed_household_is_refused_for_signed_in_user(env) -> None:
+    client, *_ = env
+    token = sign_in(client, "9845000001")
+    res = _sync(client, [_animal_item(str(uuid.uuid4()), str(uuid.uuid4()), "X")], token)
+    assert res.json()["results"][0]["error_code"] == "FORBIDDEN"
+
+
+def test_case_in_another_household_is_refused(env) -> None:
+    client, _, _, household_id, case_id = env  # fixture animal belongs to household_id
+    stranger = sign_in(client, "9845000009")
+    client.post("/api/v1/auth/households", json={}, headers=auth(stranger))
+    item = {
+        "queue_item_id": str(uuid.uuid4()), "idempotency_key": str(uuid.uuid4()),
+        "action_type": "case.upsert", "entity_type": "case", "entity_id": str(uuid.uuid4()),
+        "payload": {"animal_id": str(uuid.uuid4()), "farmer_observations": "x"},
+        "created_at": "2026-12-09T10:00:00Z", "base_version": 0,
+    }
+    from app.models.animal import Animal as A
+
+    with env[2]() as db:
+        animal_id = db.query(A).first().animal_id
+    item["payload"]["animal_id"] = str(animal_id)
+    res = _sync(client, [item], stranger).json()["results"][0]
+    assert res["error_code"] == "FORBIDDEN"
