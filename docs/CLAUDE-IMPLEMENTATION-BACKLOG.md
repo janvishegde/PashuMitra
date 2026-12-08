@@ -193,9 +193,9 @@
 | BL-11.9 | Database migration tests (upgrade/downgrade, fresh and populated) | BL-1.5 | 🟡 (head check only) | `backend/tests/` | The tests | Implement |
 | BL-11.10 | Shared-schema contract tests (FE types ↔ BE schemas) after freeze | MV-1.2 | 📝 | `shared/`, tests | Contract tests | Implement |
 | BL-11.11 | Security tests (authz bypass, injection, mass assignment, approval bypass) | BL-11.2 | 🟡 (mass-assignment test ✅) | `backend/tests/` | The tests | Extend |
-| BL-11.12 | Evaluation reports generator (ID, triage, RAG, WER, agent, sync) | BL-3.14, BL-5.12, BL-5.13, BL-4.6 | 📝 | `scripts/`, `docs/` | Report tests | Aggregate real results (inputs need MV items) |
+| BL-11.12 | Evaluation reports generator (ID, triage, RAG, WER, agent, sync) | BL-3.14, BL-5.12, BL-5.13, BL-4.6 | 🟡 | `scripts/`, `docs/` | Report tests | Aggregate real results (inputs need MV items) |
 | BL-11.13 | Known-issue register | — | ✅ (2026-12-09) | `docs/KNOWN-ISSUES.md` | n/a | Create and maintain | `docs/KNOWN-ISSUES.md`.
-| BL-11.14 | Release readiness report | all | 📝 | `docs/` | n/a | Compile |
+| BL-11.14 | Release readiness report | all | 🟡 | `docs/` | n/a | Compile |
 | BL-11.15 | Data retention and privacy review document | MV-11.3 | 📝 | `docs/` | n/a | Draft for human review |
 | BL-11.16 | Mock OTP provider behind an auth-provider interface, clearly labelled and replaceable; household/role authorisation boundaries; no real SMS, no charges, no production-auth claim | MV-11.1 | 🟡 (2026-12-09) | `BE/app/core/`, `api/` | Provider-swap and role tests | Provisionally authorised (ADR-020) | **Done:** phone OTP request/verify, hashed codes, expiry, 5-attempt lockout, bearer sessions, `MockOtpProvider` labelled MOCK, refused in production, no real SMS. **Not done:** real provider, frontend sign-in screen, rate limiting per phone/IP, session revocation UI; sync endpoints are not yet protected (BL-11.2).
 | BL-11.17 | Deployment configuration documentation: keep local and deployment config separate; document HTTPS, CORS, DB hosting and environment requirements (hosting deferred) | MV-12.6 | ✅ (2026-12-09) | `docs/`, `.env.example` | n/a | Docs only until a host is chosen (ADR-021) | `docs/DEPLOYMENT.md` (documentation only; no host chosen).
@@ -207,7 +207,7 @@
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | BL-12.1 | Demo seed data (demonstration household, animals, vets, reminders) all labelled fictional/`SIMULATED` | BL-3.1 | 🟡 (2026-12-09) | `BE/services/seed_demo.py` | Idempotent seeding tests | Extend seeds | `seed_demo.py`: 2 labelled animals and 1 case. No reminders (none exist).
 | BL-12.2 | Demo script covering the full journey and fallbacks | all | 🟡 (2026-12-09) | `docs/DEMO-SCRIPT.md` | n/a | Write after features exist | `docs/DEMO-SCRIPT.md` covers only what exists today.
-| BL-12.3 | Reproducible install and one-command demo start | BL-1.6 | 📝 | `scripts/`, `README.md` | Clean-checkout smoke test | Implement |
+| BL-12.3 | Reproducible install and one-command demo start | BL-1.6 | 🟡 | `scripts/`, `README.md` | Clean-checkout smoke test | Implement |
 | BL-12.4 | Final technical documentation set | all | 📝 | `docs/` | n/a | Compile |
 | BL-12.5 | Repository cleanup (remove dead files, verify `.gitignore`, no secrets) | — | 🟡 (2026-12-09) | repo | Secret-scan in CI | Perform last | `scripts/secret_scan.sh` added (not yet in CI); no cleanup pass done.
 | BL-12.6 | Final release checklist | BL-11.14 | 🟡 (2026-12-09) | `docs/` | n/a | Write | `docs/RELEASE-CHECKLIST.md`; unticked.
