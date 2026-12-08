@@ -1,3 +1,4 @@
+import { SettingsPanel } from '../components/SettingsPanel'
 import type { NavSection } from '../components/AppHeader'
 
 interface HomePageProps {
@@ -62,6 +63,7 @@ export function HomePage({ onSelectSection }: HomePageProps) {
           ))}
         </div>
       </div>
+      <SettingsPanel />
     </section>
   )
 }

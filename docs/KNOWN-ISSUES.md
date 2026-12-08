@@ -35,3 +35,6 @@ Honest list of what does not work, is unverified, or is simulated. Update it whe
 
 ## Conflict resolution (basic)
 The header shows a panel for refused changes with two explicit choices: keep my change (re-queued on the server's version) or keep the saved one. The panel shows raw JSON, not friendly labels. Choosing "keep the saved one" only moves the local version and drops your change; local rows are not refreshed from the server because no entity pull exists yet. The choice flow is still unconfirmed by owner/family (MV-2.1). English only.
+
+## Kannada for records, conflicts and settings
+Kannada text for `rec.*`, `conf.*` and `set.*` was written by the assistant, NOT by a translator, and is unreviewed (MV-10.3). Terms such as insemination and pregnancy check need a vet and translator check. The settings panel is a section at the bottom of the home page, not a separate screen; it has language, sign-in state and a disclosure only.
