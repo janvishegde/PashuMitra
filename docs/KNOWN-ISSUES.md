@@ -1,0 +1,34 @@
+# Known Issues and Limitations (2026-12-09)
+
+Honest list of what does not work, is unverified, or is simulated. Update it whenever something changes. Manual items are in [`MANUAL-VERIFICATION-REGISTER.md`](./MANUAL-VERIFICATION-REGISTER.md).
+
+## Safety-relevant
+- **Triage rules are unreviewed.** The 10+ warning-sign questions and their Kannada text were written without a veterinarian (MV-5.1). Do not use for real animals.
+- **No verified knowledge base.** The answer system works, but no source document is ingested or approved (MV-5.7). With none verified it refuses to answer.
+- **Unsafe-question guard is English only** and pattern-based. Obfuscated spelling and Kannada phrasing are not reliably caught.
+- **Photo identification does not exist.** Only decision logic with placeholder thresholds; no model, no camera flow.
+- **Vet contact is simulated.** No vet is ever actually contacted. Contact attempts are recorded as simulated. Vets listed are fictional.
+- **Claim submission is simulated.** No insurer is contacted.
+
+## Security
+- **Sign-in is a mock.** The one-time code is shown on screen; no SMS. It must not be treated as real authentication.
+- **Sign-in token lives in `localStorage`.**
+- **Households can be claimed first-come.** No invitation or pairing flow; the first signed-in user to claim an unowned household becomes its owner.
+- **Protection is off by default** (`REQUIRE_AUTH=false`) so development works. Turn it on and set `KNOWLEDGE_ADMIN_PHONES` for any shared deployment.
+- **Rate limiting is per process, in memory.**
+- **Roles beyond owner/member** (paravet, vet, cooperative) are not implemented.
+- **Consent records** (BL-11.4, BL-9.5) are not implemented; location is used once and not stored.
+- No audit of log contents has been done (BL-11.7).
+
+## Sync and data
+- **Conflicts are detected and preserved, but there is no way to resolve them** (no screen, no API). They stay open.
+- Records synced before the version change have no local version; their first edit becomes a conflict (development data only).
+- No pull of animals/cases from the server; a second phone does not see the first phone's records.
+- No photo upload.
+
+## Platform
+- Nothing has been tested on a real phone, offline in the field, with a real microphone, or in Kannada speech (MV-1.3, 2.2, 4.2, 4.3).
+- The GitHub CI workflow has never run (MV-1.4); nothing is pushed.
+- Offline end-to-end browser tests (Playwright) do not exist; checks use unit tests and manual browser runs.
+- Accessibility has not been audited (MV-10.2). Kannada text is an unreviewed draft (MV-10.3); many strings (sign-in, errors) have no Kannada.
+- Reminders, vaccination and breeding records, outbreak map, cooperative views, paravet mode, notification centre and settings screens are not built.

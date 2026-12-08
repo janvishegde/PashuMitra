@@ -153,7 +153,7 @@
 | BL-9.1 | Integrated offline workflows (register, profile, schedule, case creation, checklist all work with no network) | BL-3.2, BL-5.2, BL-5.11 | 📝 | `FE/` | Offline integration tests with `fake-indexeddb` and offline `fetch` | Integration and fixes |
 | BL-9.2 | Restart-recovery tests for every queued action type | BL-2.6 | 🟡 (queue recovery ✅) | `FE/offline/` tests | Simulated reload tests | Extend |
 | BL-9.3 | Paravet mode: switch household, batch entry, batch sync | BL-3.1, BL-11.3 | 📝 | `FE/pages/paravet/`, `BE/api/sync.py` | Isolation and batch tests | Mode and UI |
-| BL-9.4 | Household isolation locally and on the API | BL-11.2 | 📝 | `FE/offline/`, `BE/` | 🟡 (2026-12-09) | Scoped repositories | **Done:** `POST /sync/batch` checks household membership per item for signed-in callers (create, edit, move, case-to-animal); `REQUIRE_AUTH=true` makes sign-in mandatory (off by default for development). Not-yet-claimed households are retried, not dead-lettered. 5 backend + 2 frontend tests; browser test against live PostgreSQL. **Not done:** agent, claim-draft, knowledge-review and approvals-list endpoints are still unprotected; no animals/cases pull.
+| BL-9.4 | Household isolation locally and on the API | BL-11.2 | 📝 | `FE/offline/`, `BE/` | 🟡 (2026-12-09) | Scoped repositories | **Done:** `POST /sync/batch` checks household membership per item for signed-in callers (create, edit, move, case-to-animal); `REQUIRE_AUTH=true` makes sign-in mandatory (off by default for development). Not-yet-claimed households are retried, not dead-lettered. 5 backend + 2 frontend tests; browser test against live PostgreSQL. **Not done:** agent, claim-draft, knowledge-review and approvals-list endpoints are still unprotected; no animals/cases pull. Sync, agent, claims/approvals and Ask endpoints require sign-in when `REQUIRE_AUTH=true`; knowledge management needs `KNOWLEDGE_ADMIN_PHONES`. Cross-household checks exist for sync and approvals only, not for reading runs or claims by id.
 | BL-9.5 | Consent records for assisted data entry | BL-11.4 | 📝 | `BE/models/consent.py` | Consent-required tests | Entity/flow |
 | BL-9.6 | Conflict-handling UI | BL-2.5 | 📝 | `FE/` | Component tests | UI |
 | BL-9.7 | Offline E2E scenarios (browser offline emulation) | BL-11.8 | 📝 | `tests/e2e/` | The scenarios | Playwright specs |
@@ -186,7 +186,7 @@
 | BL-11.2 | Household-level authorization on sync and agent endpoints | BL-11.1, BL-3.1 | 📝 | `BE/api/`, dependencies | Cross-household denial tests | Policy layer |
 | BL-11.3 | Roles and permissions (household member, paravet, vet, cooperative) | BL-11.1, MV-11.2 | 📝 | `BE/core/` | Permission matrix tests | Implement |
 | BL-11.4 | Consent management (location, history sharing, external submission) | BL-11.1 | 📝 | `BE/models/consent.py`, API, UI | Consent-enforcement tests | Entity and enforcement points |
-| BL-11.5 | Secure API configuration (CORS allow-list, rate limiting, secrets via env only, security headers) | — | 📝 | `BE/main.py`, `BE/core/config.py` | Config tests | Implement |
+| BL-11.5 | Secure API configuration (CORS allow-list, rate limiting, secrets via env only, security headers) | — | 🟡 (2026-12-09) | `BE/main.py`, `BE/core/config.py` | Config tests | Implement | **Done:** security headers, CORS allow-list (empty by default), per-process OTP rate limit, secrets only via env. 7 tests. **Not done:** global rate limiting, CSP, shared-store limiter.
 | BL-11.6 | Input validation and consistent error handling (no stack traces/credentials leaked) | BL-1.4 | 🟡 (sync errors generic) | `BE/api/` | Fuzz/negative tests | Extend to all routes |
 | BL-11.7 | Audit history and safe logging (no personal data/audio in logs) | BL-11.1 | 🟡 (agent history ✅) | `BE/core/logging.py` | Log-scrub tests | Implement |
 | BL-11.8 | End-to-end test suite (Playwright) | BL-2.2 | 📝 | `tests/e2e/` | The suite | Setup and specs |
@@ -194,25 +194,25 @@
 | BL-11.10 | Shared-schema contract tests (FE types ↔ BE schemas) after freeze | MV-1.2 | 📝 | `shared/`, tests | Contract tests | Implement |
 | BL-11.11 | Security tests (authz bypass, injection, mass assignment, approval bypass) | BL-11.2 | 🟡 (mass-assignment test ✅) | `backend/tests/` | The tests | Extend |
 | BL-11.12 | Evaluation reports generator (ID, triage, RAG, WER, agent, sync) | BL-3.14, BL-5.12, BL-5.13, BL-4.6 | 📝 | `scripts/`, `docs/` | Report tests | Aggregate real results (inputs need MV items) |
-| BL-11.13 | Known-issue register | — | 📝 | `docs/KNOWN-ISSUES.md` | n/a | Create and maintain |
+| BL-11.13 | Known-issue register | — | ✅ (2026-12-09) | `docs/KNOWN-ISSUES.md` | n/a | Create and maintain | `docs/KNOWN-ISSUES.md`.
 | BL-11.14 | Release readiness report | all | 📝 | `docs/` | n/a | Compile |
 | BL-11.15 | Data retention and privacy review document | MV-11.3 | 📝 | `docs/` | n/a | Draft for human review |
 | BL-11.16 | Mock OTP provider behind an auth-provider interface, clearly labelled and replaceable; household/role authorisation boundaries; no real SMS, no charges, no production-auth claim | MV-11.1 | 🟡 (2026-12-09) | `BE/app/core/`, `api/` | Provider-swap and role tests | Provisionally authorised (ADR-020) | **Done:** phone OTP request/verify, hashed codes, expiry, 5-attempt lockout, bearer sessions, `MockOtpProvider` labelled MOCK, refused in production, no real SMS. **Not done:** real provider, frontend sign-in screen, rate limiting per phone/IP, session revocation UI; sync endpoints are not yet protected (BL-11.2).
-| BL-11.17 | Deployment configuration documentation: keep local and deployment config separate; document HTTPS, CORS, DB hosting and environment requirements (hosting deferred) | MV-12.6 | 📝 | `docs/`, `.env.example` | n/a | Docs only until a host is chosen (ADR-021) |
+| BL-11.17 | Deployment configuration documentation: keep local and deployment config separate; document HTTPS, CORS, DB hosting and environment requirements (hosting deferred) | MV-12.6 | ✅ (2026-12-09) | `docs/`, `.env.example` | n/a | Docs only until a host is chosen (ADR-021) | `docs/DEPLOYMENT.md` (documentation only; no host chosen).
 | BL-11.18 | Git workflow: local feature branches, commits after completed tasks, main preserved, no push without explicit approval, no force-push or history rewrite | — | 📝 | repo | n/a | Not yet applied: nothing has been committed |
 
 ## Phase 12 — Final Demonstration and Delivery
 
 | ID | Feature | Depends on | Status | Files / modules | Automated tests | Remaining work |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| BL-12.1 | Demo seed data (demonstration household, animals, vets, reminders) all labelled fictional/`SIMULATED` | BL-3.1 | 🟡 (`seed_vets` ✅) | `BE/services/seed_demo.py` | Idempotent seeding tests | Extend seeds |
-| BL-12.2 | Demo script covering the full journey and fallbacks | all | 📝 | `docs/DEMO-SCRIPT.md` | n/a | Write after features exist |
+| BL-12.1 | Demo seed data (demonstration household, animals, vets, reminders) all labelled fictional/`SIMULATED` | BL-3.1 | 🟡 (2026-12-09) | `BE/services/seed_demo.py` | Idempotent seeding tests | Extend seeds | `seed_demo.py`: 2 labelled animals and 1 case. No reminders (none exist).
+| BL-12.2 | Demo script covering the full journey and fallbacks | all | 🟡 (2026-12-09) | `docs/DEMO-SCRIPT.md` | n/a | Write after features exist | `docs/DEMO-SCRIPT.md` covers only what exists today.
 | BL-12.3 | Reproducible install and one-command demo start | BL-1.6 | 📝 | `scripts/`, `README.md` | Clean-checkout smoke test | Implement |
 | BL-12.4 | Final technical documentation set | all | 📝 | `docs/` | n/a | Compile |
-| BL-12.5 | Repository cleanup (remove dead files, verify `.gitignore`, no secrets) | — | 📝 | repo | Secret-scan in CI | Perform last |
-| BL-12.6 | Final release checklist | BL-11.14 | 📝 | `docs/` | n/a | Write |
-| BL-12.7 | Known limitations and future roadmap document | BL-11.13 | 📝 | `docs/` | n/a | Write |
-| BL-12.8 | Demo reset tool (restore demo state between runs) | BL-12.1 | 📝 | `scripts/` | Reset-idempotency test | Implement |
+| BL-12.5 | Repository cleanup (remove dead files, verify `.gitignore`, no secrets) | — | 🟡 (2026-12-09) | repo | Secret-scan in CI | Perform last | `scripts/secret_scan.sh` added (not yet in CI); no cleanup pass done.
+| BL-12.6 | Final release checklist | BL-11.14 | 🟡 (2026-12-09) | `docs/` | n/a | Write | `docs/RELEASE-CHECKLIST.md`; unticked.
+| BL-12.7 | Known limitations and future roadmap document | BL-11.13 | 🟡 (2026-12-09) | `docs/` | n/a | Write | Limitations are in `docs/KNOWN-ISSUES.md`; no future-roadmap section yet.
+| BL-12.8 | Demo reset tool (restore demo state between runs) | BL-12.1 | ✅ (2026-12-09) | `scripts/` | Reset-idempotency test | Implement | `python -m app.services.seed_demo --reset`; idempotency tested.
 
 ---
 

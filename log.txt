@@ -1055,3 +1055,11 @@ Backend: per-item household membership check on /sync/batch for signed-in caller
  item kept; signed in, claimed household, retry -> accepted, DB shows owner + version 1. Test data deleted.
 Found and fixed: sync raced ahead of the household claim and dead-lettered the item -> now retried.
 Not done: other endpoints still unprotected, no pairing/invite flow, no real SMS or phone test.
+
+=== 2026-12-09: Phases 9-12 batch (code-doable parts only) ===
+Security: headers, CORS allow-list, OTP rate limit, REQUIRE_AUTH on agent/claims/ask routers,
+ KNOWLEDGE_ADMIN_PHONES for source management/verification. Demo seed + reset, secret scan script.
+Docs: KNOWN-ISSUES, DEPLOYMENT, DEMO-SCRIPT, RELEASE-CHECKLIST.
+Backend 194 passed + 9 skipped + 1 xfail. NOT built: reminders, vaccination/breeding records,
+ paravet mode, consent, cooperative/outbreak views, conflict UI, Playwright E2E, notification centre,
+ settings, accessibility fixes, photo capture. Real-phone/vet/translator items remain manual.
