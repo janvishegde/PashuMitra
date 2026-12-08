@@ -1,23 +1,23 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { pwaManifest } from './pwa-manifest.ts'
+
+const backendProxy = {
+  '/api': 'http://localhost:8000',
+  '/health': 'http://localhost:8000',
+}
 
 // https://vite.dev/config/
 export default defineConfig({
+  server: { proxy: backendProxy },
+  preview: { proxy: backendProxy },
   plugins: [
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      manifest: {
-        name: 'PashuMitra',
-        short_name: 'PashuMitra',
-        description: 'Voice-first, offline-first livestock health assistant.',
-        theme_color: '#1b5e20',
-        background_color: '#f7f9f7',
-        display: 'standalone',
-        start_url: '/',
-        scope: '/',
-      },
+      manifest: pwaManifest,
+      includeAssets: ['apple-touch-icon.png'],
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,txt,woff2}'],
       },

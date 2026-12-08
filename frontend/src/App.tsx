@@ -3,6 +3,9 @@ import './App.css'
 import { AppHeader, type NavSection } from './components/AppHeader'
 import { BottomNav } from './components/BottomNav'
 import { HomePage } from './pages/HomePage'
+import { ActPage } from './pages/ActPage'
+import { WatchPage } from './pages/WatchPage'
+import { KnowPage } from './pages/KnowPage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
 
 export function App() {
@@ -15,6 +18,12 @@ export function App() {
       <main className="app-content" id="main-content">
         {activeSection === 'home' ? (
           <HomePage onSelectSection={setActiveSection} />
+        ) : activeSection === 'know' ? (
+          <KnowPage />
+        ) : activeSection === 'watch' ? (
+          <WatchPage />
+        ) : activeSection === 'act' ? (
+          <ActPage />
         ) : (
           <PlaceholderPage
             section={activeSection}

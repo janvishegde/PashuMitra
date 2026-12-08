@@ -11,9 +11,9 @@ const NAV_ITEMS: ReadonlyArray<{
   hint: string
 }> = [
   { id: 'home', label: 'Home', hint: 'Overview' },
-  { id: 'know', label: 'KNOW', hint: 'Coming soon' },
-  { id: 'watch', label: 'WATCH', hint: 'Coming soon' },
-  { id: 'act', label: 'ACT', hint: 'Coming soon' },
+  { id: 'know', label: 'KNOW', hint: 'My animals' },
+  { id: 'watch', label: 'WATCH', hint: 'Warning signs' },
+  { id: 'act', label: 'ACT', hint: 'Find a vet' },
 ]
 
 export function BottomNav({ activeSection, onSelectSection }: BottomNavProps) {

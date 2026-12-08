@@ -1,4 +1,6 @@
 import { ConnectivityBadge } from './ConnectivityBadge'
+import { DeadLetterPanel } from './DeadLetterPanel'
+import { SyncStatusBadge } from './SyncStatusBadge'
 
 export type NavSection = 'home' | 'know' | 'watch' | 'act'
 
@@ -19,7 +21,11 @@ export function AppHeader({ onLogoClick }: AppHeaderProps) {
         <span className="brand-subtitle">Livestock Health Assistant</span>
       </button>
 
-      <ConnectivityBadge />
+      <div className="header-status">
+        <ConnectivityBadge />
+        <SyncStatusBadge />
+      </div>
+      <DeadLetterPanel />
     </header>
   )
 }

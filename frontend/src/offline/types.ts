@@ -84,6 +84,12 @@ export interface VetRecord {
   is_simulated: boolean
 }
 
+export interface MetaRecord {
+  key: string
+  value: string
+  updated_at: string
+}
+
 export type SyncStatus =
   | 'pending'
   | 'syncing'

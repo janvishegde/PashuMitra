@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../config'
 import { db, type PashuMitraDB } from '../db'
 import { createOfflineQueueService } from '../queue'
 import { generateUuid, type SyncQueueItemRecord } from '../types'
@@ -8,6 +9,7 @@ export const DEFAULT_SYNC_TIMEOUT_MS = 10_000
 export type ServerItemResultStatus =
   | 'accepted'
   | 'duplicate'
+  | 'superseded'
   | 'retryable_error'
   | 'permanent_error'
 
@@ -70,7 +72,7 @@ function isValidServerResponse(
 
 export function createSyncService(options: SyncServiceOptions = {}) {
   const database = options.database ?? db
-  const baseUrl = (options.baseUrl ?? '').replace(/\/$/, '')
+  const baseUrl = (options.baseUrl ?? API_BASE_URL).replace(/\/$/, '')
   const batchSize = options.batchSize ?? DEFAULT_SYNC_BATCH_SIZE
   const timeoutMs = options.timeoutMs ?? DEFAULT_SYNC_TIMEOUT_MS
   const fetchFn = options.fetchFn ?? fetch
@@ -288,7 +290,9 @@ export function createSyncService(options: SyncServiceOptions = {}) {
 
           if (
             itemResult.status === 'accepted' ||
-            itemResult.status === 'duplicate'
+            itemResult.status === 'duplicate' ||
+            // A newer server copy exists (last-write-wins, ADR-015); nothing to retry.
+            itemResult.status === 'superseded'
           ) {
             await queue.markCompleted(item.queue_item_id, item.retry_count)
             completedCount += 1

@@ -1,0 +1,162 @@
+import { db, ensureDbOpen, type PashuMitraDB } from '../offline/db'
+import { nowIsoUtc } from '../offline/types'
+
+export type Language = 'en' | 'kn'
+export const SUPPORTED_LANGUAGES: ReadonlyArray<{ code: Language; label: string; bcp47: string }> = [
+  { code: 'en', label: 'English', bcp47: 'en-IN' },
+  { code: 'kn', label: 'ಕನ್ನಡ', bcp47: 'kn-IN' },
+]
+export const DEFAULT_LANGUAGE: Language = 'kn' // ADR-014: Kannada primary
+export const LANGUAGE_KEY = 'language'
+
+/**
+ * English is the baseline. Kannada strings are an UNREVIEWED machine-style draft:
+ * a native speaker must review them before real users see them (MV-10.3).
+ */
+const EN = {
+  'know.title': 'KNOW — My animals',
+  'know.animalType': 'Animal type',
+  'know.cow': 'Cow / cattle',
+  'know.buffalo': 'Buffalo',
+  'know.name': 'Name or nickname (optional)',
+  'know.tag': 'Ear tag number (optional)',
+  'know.save': 'Save animal',
+  'know.saved': 'Saved on this phone. It will be sent when you are online.',
+  'know.saveFailed': 'Could not save. Please try again.',
+  'know.listTitle': 'Saved animals',
+  'know.empty': 'No animals saved yet.',
+  'know.unnamed': 'Unnamed animal',
+  'know.noTag': 'No tag',
+  'know.tagLabel': 'Tag',
+  'err.SPECIES_REQUIRED': 'Choose the animal type.',
+  'err.NAME_TOO_LONG': 'Name is too long (max 120 letters).',
+  'err.TAG_TOO_LONG': 'Tag number is too long.',
+  'err.TAG_INVALID': 'Tag number can only have letters and digits.',
+  'err.DUPLICATE_TAG': 'An animal with this tag number is already saved.',
+  'watch.title': 'WATCH — Warning signs',
+  'watch.unreviewed': 'Draft checklist, not yet reviewed by a veterinarian. When in doubt, call a vet.',
+  'watch.animal': 'Which animal?',
+  'watch.yes': 'Yes',
+  'watch.no': 'No',
+  'watch.unsure': 'Not sure',
+  'watch.save': 'Save as case',
+  'watch.saved': 'Case saved on this phone.',
+  'watch.saveFailed': 'Could not save the case. Please try again.',
+  'act.title': 'ACT — Find a vet',
+  'act.simulated': 'Demo data: the vets shown are fictional (SIMULATED). Do not rely on these numbers in a real emergency.',
+  'act.consent': 'I allow PashuMitra to use my phone location once to find nearby vets. It is not saved.',
+  'act.find': 'Find nearby vets',
+  'act.searching': 'Searching…',
+  'act.denied': 'Location is blocked. Allow it in the browser settings to find vets near you.',
+  'act.unsupported': 'This phone cannot share its location.',
+  'act.error': 'Could not find your location or vets. Please try again.',
+  'act.offlineList': 'No internet: showing saved vets. Distances are approximate.',
+  'act.none': 'No vets found within 100 km.',
+  'act.vet': 'Veterinarian',
+  'act.paravet': 'Paravet',
+  'approvals.title': 'Family approvals',
+  'approvals.none': 'Nothing is waiting for approval.',
+  'approvals.yourName': 'Your name (so the family knows who decided)',
+  'approvals.approve': 'Approve this action',
+  'approvals.reject': 'Do not approve',
+  'approvals.needName': 'Please enter your name first.',
+  'approvals.failed': 'Could not record the decision. Please try again.',
+  'approvals.offline': 'Approvals need the internet. Nothing can be approved offline.',
+  'voice.speak': 'Speak',
+  'voice.listening': 'Listening…',
+  'voice.stop': 'Stop',
+  'voice.unavailable': 'Voice input is not available on this phone. Please type.',
+  'voice.denied': 'Microphone is blocked. Allow it in the browser settings, or type.',
+  'voice.noSpeech': 'I did not hear anything. Please try again.',
+  'voice.failed': 'Voice did not work. Please type.',
+  'voice.readAloud': 'Read aloud',
+  'voice.noVoice': 'This phone cannot read this language aloud.',
+  'lang.label': 'Language',
+} as const
+
+export type StringKey = keyof typeof EN
+export type Strings = Record<StringKey, string>
+
+const KN: Partial<Strings> = {
+  'know.title': 'ಗುರುತು — ನನ್ನ ಪ್ರಾಣಿಗಳು',
+  'know.animalType': 'ಪ್ರಾಣಿಯ ವಿಧ',
+  'know.cow': 'ಹಸು',
+  'know.buffalo': 'ಎಮ್ಮೆ',
+  'know.name': 'ಹೆಸರು (ಐಚ್ಛಿಕ)',
+  'know.tag': 'ಕಿವಿಯ ಟ್ಯಾಗ್ ಸಂಖ್ಯೆ (ಐಚ್ಛಿಕ)',
+  'know.save': 'ಪ್ರಾಣಿಯನ್ನು ಉಳಿಸಿ',
+  'know.listTitle': 'ಉಳಿಸಿದ ಪ್ರಾಣಿಗಳು',
+  'know.empty': 'ಇನ್ನೂ ಯಾವ ಪ್ರಾಣಿಯನ್ನೂ ಉಳಿಸಿಲ್ಲ.',
+  'err.SPECIES_REQUIRED': 'ಪ್ರಾಣಿಯ ವಿಧವನ್ನು ಆರಿಸಿ.',
+  'err.DUPLICATE_TAG': 'ಈ ಟ್ಯಾಗ್ ಸಂಖ್ಯೆಯ ಪ್ರಾಣಿ ಈಗಾಗಲೇ ಉಳಿಸಲಾಗಿದೆ.',
+  'watch.title': 'ಗಮನ — ಎಚ್ಚರಿಕೆ ಲಕ್ಷಣಗಳು',
+  'watch.unreviewed': 'ಇದು ಕರಡು ಪಟ್ಟಿ; ಪಶುವೈದ್ಯರು ಇನ್ನೂ ಪರಿಶೀಲಿಸಿಲ್ಲ. ಸಂದೇಹವಿದ್ದರೆ ವೈದ್ಯರಿಗೆ ಕರೆ ಮಾಡಿ.',
+  'watch.animal': 'ಯಾವ ಪ್ರಾಣಿ?',
+  'watch.yes': 'ಹೌದು',
+  'watch.no': 'ಇಲ್ಲ',
+  'watch.unsure': 'ಗೊತ್ತಿಲ್ಲ',
+  'watch.save': 'ಪ್ರಕರಣವಾಗಿ ಉಳಿಸಿ',
+  'watch.saved': 'ಪ್ರಕರಣವನ್ನು ಈ ಫೋನ್‌ನಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ.',
+  'act.title': 'ಕ್ರಿಯೆ — ಪಶುವೈದ್ಯರನ್ನು ಹುಡುಕಿ',
+  'act.find': 'ಹತ್ತಿರದ ವೈದ್ಯರನ್ನು ಹುಡುಕಿ',
+  'act.vet': 'ಪಶುವೈದ್ಯರು',
+  'act.paravet': 'ಪ್ಯಾರಾವೆಟ್',
+  'voice.speak': 'ಮಾತನಾಡಿ',
+  'voice.listening': 'ಕೇಳುತ್ತಿದೆ…',
+  'voice.stop': 'ನಿಲ್ಲಿಸಿ',
+  'lang.label': 'ಭಾಷೆ',
+}
+
+export const TRANSLATIONS: Record<Language, Partial<Strings>> = { en: EN, kn: KN }
+
+export function translate(lang: Language, key: StringKey): string {
+  return TRANSLATIONS[lang][key] ?? EN[key]
+}
+
+/** Keys with no Kannada text yet (shown in English). Used by tests and docs. */
+export function missingKeys(lang: Language): StringKey[] {
+  return (Object.keys(EN) as StringKey[]).filter((k) => TRANSLATIONS[lang][k] === undefined)
+}
+
+export function isLanguage(value: unknown): value is Language {
+  return value === 'en' || value === 'kn'
+}
+
+export function createLanguageStore(database: PashuMitraDB = db) {
+  let current: Language = DEFAULT_LANGUAGE
+  const listeners = new Set<() => void>()
+
+  return {
+    get: () => current,
+    subscribe(listener: () => void) {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
+    },
+    /** Loads the saved choice; falls back to the default if none or unreadable. */
+    async load(): Promise<Language> {
+      try {
+        const opened = await ensureDbOpen(database)
+        const saved = await opened.meta.get(LANGUAGE_KEY)
+        if (saved && isLanguage(saved.value)) current = saved.value
+      } catch {
+        /* keep default */
+      }
+      listeners.forEach((l) => l())
+      return current
+    },
+    async set(lang: Language): Promise<void> {
+      current = lang
+      listeners.forEach((l) => l())
+      try {
+        const opened = await ensureDbOpen(database)
+        await opened.meta.put({ key: LANGUAGE_KEY, value: lang, updated_at: nowIsoUtc() })
+      } catch {
+        /* choice still applies for this session */
+      }
+    },
+  }
+}
+
+export const languageStore = createLanguageStore()

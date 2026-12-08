@@ -293,6 +293,63 @@ export function createOfflineQueueService(database: PashuMitraDB = db) {
       )
     },
 
+    /** Owner-initiated retry of a dead-lettered item: back to pending, retries reset. */
+    async retryDeadLetter(queueItemId: string): Promise<SyncQueueItemRecord> {
+      const openedDb = await ensureDbOpen(database)
+      return openedDb.transaction('rw', openedDb.sync_queue, async () => {
+        const existing = await openedDb.sync_queue.get(queueItemId)
+        if (!existing) {
+          throw new LocalStorageError('NOT_FOUND', `Queue item "${queueItemId}" was not found.`)
+        }
+        if (existing.sync_status !== 'dead_letter') {
+          throw new LocalStorageError(
+            'INVALID_TRANSITION',
+            `Only dead_letter items can be retried (found "${existing.sync_status}").`,
+          )
+        }
+        const updated: SyncQueueItemRecord = {
+          ...existing,
+          sync_status: 'pending',
+          retry_count: 0,
+          last_error: null,
+          updated_at: nowIsoUtc(),
+        }
+        await openedDb.sync_queue.put(updated)
+        return updated
+      })
+    },
+
+    /** Removes a dead-lettered item the owner chose to give up on. */
+    async discardDeadLetter(queueItemId: string): Promise<void> {
+      const openedDb = await ensureDbOpen(database)
+      await openedDb.transaction('rw', openedDb.sync_queue, async () => {
+        const existing = await openedDb.sync_queue.get(queueItemId)
+        if (!existing) return
+        if (existing.sync_status !== 'dead_letter') {
+          throw new LocalStorageError(
+            'INVALID_TRANSITION',
+            `Only dead_letter items can be discarded (found "${existing.sync_status}").`,
+          )
+        }
+        await openedDb.sync_queue.delete(queueItemId)
+      })
+    },
+
+    /** Deletes completed items older than olderThanMs; returns how many were removed. */
+    async purgeCompleted(olderThanMs: number, nowMs: number = Date.now()): Promise<number> {
+      const openedDb = await ensureDbOpen(database)
+      const cutoff = new Date(nowMs - olderThanMs).toISOString()
+      return openedDb.transaction('rw', openedDb.sync_queue, async () => {
+        const stale = await openedDb.sync_queue
+          .where('sync_status')
+          .equals('completed')
+          .filter((item) => item.updated_at < cutoff)
+          .primaryKeys()
+        await openedDb.sync_queue.bulkDelete(stale)
+        return stale.length
+      })
+    },
+
     async markDeadLetter(
       queueItemId: string,
       errorMessage: string,
@@ -335,5 +392,11 @@ export const markCompleted =
   defaultQueueService.markCompleted.bind(defaultQueueService)
 export const markRetryableFailure =
   defaultQueueService.markRetryableFailure.bind(defaultQueueService)
+export const retryDeadLetter =
+  defaultQueueService.retryDeadLetter.bind(defaultQueueService)
+export const discardDeadLetter =
+  defaultQueueService.discardDeadLetter.bind(defaultQueueService)
+export const purgeCompleted =
+  defaultQueueService.purgeCompleted.bind(defaultQueueService)
 export const markDeadLetter =
   defaultQueueService.markDeadLetter.bind(defaultQueueService)

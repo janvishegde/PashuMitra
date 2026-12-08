@@ -55,7 +55,7 @@ export function HomePage({ onSelectSection }: HomePageProps) {
             >
               <div className="stage-card-header">
                 <span className="stage-badge">{stage.title}</span>
-                <span className="coming-soon-pill">Coming Soon</span>
+                <span className="coming-soon-pill">{stage.id === 'know' || stage.id === 'watch' || stage.id === 'act' ? 'Available' : 'Coming Soon'}</span>
               </div>
               <p className="stage-description">{stage.description}</p>
             </button>

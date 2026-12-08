@@ -3,33 +3,40 @@ import {
   LocalStorageError,
   type AnimalRecord,
   type CaseRecord,
+  type MetaRecord,
   type SyncQueueItemRecord,
   type VetRecord,
 } from './types'
 
 export const PASHUMITRA_DB_NAME = 'pashumitra_local'
-export const PASHUMITRA_DB_VERSION = 1
+export const PASHUMITRA_DB_VERSION = 2
 
 export class PashuMitraDB extends Dexie {
   animals!: Table<AnimalRecord, string>
   cases!: Table<CaseRecord, string>
   vets!: Table<VetRecord, string>
   sync_queue!: Table<SyncQueueItemRecord, string>
+  meta!: Table<MetaRecord, string>
 
   constructor(dbName: string = PASHUMITRA_DB_NAME) {
     super(dbName)
 
-    // Version 1: Initial offline-first stores and indexes.
-    // Future schema changes must increment the version number and provide
-    // non-destructive .upgrade() handlers so user records are preserved.
-    this.version(PASHUMITRA_DB_VERSION).stores({
+    // Schema changes must add a new version and never modify an older one, so
+    // existing user records are preserved on upgrade (tested in dbUpgrade.test.ts).
+    const stores = {
       animals: 'animal_id, household_id, species, gov_tag_id, updated_at',
       cases:
         'case_id, animal_id, status, assigned_vet_id, family_approval_status, updated_at',
       vets: 'vet_id, role, is_available, is_simulated',
       sync_queue:
         'queue_item_id, &idempotency_key, sync_status, entity_type, entity_id, created_at, updated_at',
-    })
+    }
+
+    // Version 1: initial offline-first stores and indexes.
+    this.version(1).stores(stores)
+
+    // Version 2: small key-value `meta` store (e.g. last vet pull time).
+    this.version(PASHUMITRA_DB_VERSION).stores({ ...stores, meta: 'key' })
   }
 }
 
