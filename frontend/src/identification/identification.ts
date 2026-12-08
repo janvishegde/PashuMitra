@@ -95,3 +95,25 @@ export const unavailableIdentifier: Identifier = {
     }
   },
 }
+
+/**
+ * Turns a photo into a numeric vector. No real embedder ships yet (MV-3.3): the only built-in
+ * one returns null, which makes the flow say "unavailable" instead of guessing.
+ */
+export interface Embedder {
+  readonly name: string
+  embed(image: Blob): Promise<number[] | null>
+}
+
+export const noEmbedder: Embedder = { name: 'none', embed: async () => null }
+
+export async function identifyWithEmbedder(
+  embedder: Embedder,
+  image: Blob,
+  refs: ReferenceEmbedding[],
+  thresholds: Thresholds = PLACEHOLDER_THRESHOLDS,
+): Promise<IdentificationDecision> {
+  const vector = await embedder.embed(image)
+  if (vector === null) return (await unavailableIdentifier.identify(image))
+  return decide(rankCandidates(vector, refs), thresholds)
+}

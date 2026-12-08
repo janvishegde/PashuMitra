@@ -56,3 +56,9 @@ Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: savin
 - Your position is kept in memory for the ACT screen only and never saved.
 - The case summary is built on the phone from the latest case; the location line appears only if the "share my location" box is ticked. English only. It is read-only: approval still goes through the approvals panel.
 - Covered by unit tests (layout, summary). NOT checked in a browser with real geolocation or a vet list, and not tested on a phone (MV-7.2).
+
+## Muzzle / face photos (BL-3.x, partial)
+- Built: photo capture or file choice on the KNOW page, a consent tick before saving, size/type limits (3 MB, images only), local storage (Dexie v6 `photos`), and an `Embedder` adapter feeding the existing match/confirm/unknown decision rules.
+- NOT built: any real embedding model. The only embedder is `noEmbedder`, so identification always says "unavailable" and the family picks the animal or uses the ear tag. The unit test that shows a match uses a TEST-ONLY fake vector and proves the rules, not recognition.
+- Photos stay on this phone: never queued or synced, no server storage, no deletion UI beyond the service call. Thresholds remain placeholders (MV-3.3); consented dataset not collected (MV-3.1).
+- Not tried on a real phone camera (MV-3.x). Photo strings in Kannada are unreviewed (MV-10.3).

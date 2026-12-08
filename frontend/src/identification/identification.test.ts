@@ -4,6 +4,8 @@ import {
   cosineSimilarity,
   decide,
   rankCandidates,
+  identifyWithEmbedder,
+  noEmbedder,
   unavailableIdentifier,
 } from './identification'
 
@@ -52,5 +54,17 @@ describe('decide - never assign an uncertain identity silently', () => {
     const d = await unavailableIdentifier.identify(new Blob(['x']))
     expect(d.kind).toBe('unavailable')
     expect(d.needs_confirmation).toBe(true)
+  })
+})
+
+describe('identifyWithEmbedder', () => {
+  it('says unavailable when there is no real embedder', async () => {
+    const d = await identifyWithEmbedder(noEmbedder, new Blob(['x']), [{ animal_id: 'a', vector: [1, 0] }])
+    expect(d.kind).toBe('unavailable')
+  })
+  it('uses the decision rules with a TEST-ONLY fake embedder', async () => {
+    const fake = { name: 'test-only', embed: async () => [1, 0] }
+    const d = await identifyWithEmbedder(fake, new Blob(['x']), [{ animal_id: 'a', vector: [1, 0] }])
+    expect(d.kind).toBe('match')
   })
 })

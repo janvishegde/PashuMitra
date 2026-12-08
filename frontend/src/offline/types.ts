@@ -140,6 +140,16 @@ export interface ConflictRecord {
   created_at: string
 }
 
+/** A reference photo of an animal's muzzle/face. Stays on this phone: never queued or synced. */
+export interface PhotoRecord {
+  photo_id: string
+  animal_id: string
+  image: Blob
+  /** True only if the owner agreed to keep this photo (MV-3.1). */
+  consent_given: boolean
+  created_at: string
+}
+
 export interface VaccinationRecord {
   record_id: string
   animal_id: string

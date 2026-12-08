@@ -4,7 +4,7 @@ Compared on 2026-12-09 against the PDF's "Features: MVP vs later" table, safety 
 
 | PDF MVP feature | Status | Notes |
 |---|---|---|
-| Animal identification from muzzle/face photo | 📝 Not built | No photo capture, model or consented dataset (MV-3.1, 3.3). Fallback in the PDF: ear tag + photo. Ear-tag entry exists. |
+| Animal identification from muzzle/face photo | 🟡 Photos only | Photo capture, consent and local storage exist; NO model, so matching reports unavailable (MV-3.1, 3.3). Fallback in the PDF: ear tag + photo. Ear-tag entry exists. |
 | Per-animal record and vaccination schedule | 🟡 | Records, user-entered due dates and reminders. Schedules unreviewed (MV-5.3). Breeding is "later" in the PDF but exists. |
 | Voice-first triage, one language | 🟡 | Rule checklist, browser speech with text fallback. Kannada reliability and vet review unverified. |
 | Nearest vet/paravet lookup (PostGIS) | 🟡 | Backend search on simulated vets; schematic offline map added (no street map). |

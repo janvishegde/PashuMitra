@@ -1,3 +1,4 @@
+import { PhotoPanel } from '../components/PhotoPanel'
 import { useEffect, useState, type FormEvent } from 'react'
 import { liveQuery } from 'dexie'
 import { SPECIES_OPTIONS, AnimalFormError, animalService } from '../animals/animalService'
@@ -95,6 +96,7 @@ export function KnowPage() {
           ))}
         </ul>
       )}
+      <PhotoPanel />
       <AskPanel />
     </section>
   )

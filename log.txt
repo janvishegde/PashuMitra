@@ -1083,3 +1083,5 @@ Backend 194 passed + 9 skipped + 1 xfail. NOT built: reminders, vaccination/bree
 [2026-12-09] Added docs/PROJECT-IDEA-ALIGNMENT.md (gap analysis vs the PDF).
 
 [2026-12-09] Vet map (schematic SVG, vets/mapLayout.ts), case summary (cases/caseSummary.ts, panels on ACT). Frontend 190 tests, tsc/oxlint/build clean. Not browser-verified with geolocation.
+
+[2026-12-09] Photos: Dexie v6 photos table, photoService (consent, limits), PhotoPanel on KNOW, Embedder adapter (noEmbedder only). 194 tests, tsc/oxlint/build clean. NO real model; not tried on a phone camera.

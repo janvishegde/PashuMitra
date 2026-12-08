@@ -9,6 +9,6 @@ test('saves an animal while offline', async ({ page, context }) => {
   const name = `E2E-${Date.now()}`
   await page.getByLabel(/^name/i).fill(name)
   await page.getByRole('button', { name: 'Save animal' }).click()
-  await expect(page.getByText(name)).toBeVisible()
+  await expect(page.locator('strong', { hasText: name })).toBeVisible()
   await context.setOffline(false)
 })

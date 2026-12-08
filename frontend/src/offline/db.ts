@@ -5,6 +5,7 @@ import {
   type CaseRecord,
   type BreedingRecord,
   type ConflictRecord,
+  type PhotoRecord,
   type MetaRecord,
   type QuestionRecord,
   type SyncQueueItemRecord,
@@ -13,7 +14,7 @@ import {
 } from './types'
 
 export const PASHUMITRA_DB_NAME = 'pashumitra_local'
-export const PASHUMITRA_DB_VERSION = 5
+export const PASHUMITRA_DB_VERSION = 6
 
 export class PashuMitraDB extends Dexie {
   animals!: Table<AnimalRecord, string>
@@ -23,6 +24,7 @@ export class PashuMitraDB extends Dexie {
   meta!: Table<MetaRecord, string>
   questions!: Table<QuestionRecord, string>
   conflicts!: Table<ConflictRecord, string>
+  photos!: Table<PhotoRecord, string>
   vaccinations!: Table<VaccinationRecord, string>
   breedings!: Table<BreedingRecord, string>
 
@@ -62,6 +64,16 @@ export class PashuMitraDB extends Dexie {
     })
 
     // Version 5: vaccination and breeding records.
+    this.version(5).stores({
+      ...stores,
+      meta: 'key',
+      questions: 'question_id, status, created_at',
+      conflicts: 'conflict_id, entity_id, status, created_at',
+      vaccinations: 'record_id, animal_id, given_on',
+      breedings: 'record_id, animal_id, event_on',
+    })
+
+    // Version 6: animal reference photos, kept on this phone only.
     this.version(PASHUMITRA_DB_VERSION).stores({
       ...stores,
       meta: 'key',
@@ -69,6 +81,7 @@ export class PashuMitraDB extends Dexie {
       conflicts: 'conflict_id, entity_id, status, created_at',
       vaccinations: 'record_id, animal_id, given_on',
       breedings: 'record_id, animal_id, event_on',
+      photos: 'photo_id, animal_id, created_at',
     })
   }
 }

@@ -148,6 +148,16 @@ const EN = {
   'cons.note': 'Only the location choice is used by the app so far.',
   'notif.title': 'Notifications',
   'notif.none': 'Nothing needs attention right now.',
+  'photo.title': 'Muzzle or face photo',
+  'photo.note': 'Photos are saved on this phone only. Automatic identification is not available yet: choose the animal yourself or use the ear tag.',
+  'photo.consent': 'I agree to keep this photo of my animal on this phone',
+  'photo.take': 'Take or choose a photo',
+  'photo.saved': 'Photo saved on this phone.',
+  'photo.count': 'Photos saved for this animal',
+  'photo.err.noConsent': 'Please tick the box to agree first.',
+  'photo.err.notImage': 'That file is not a picture.',
+  'photo.err.tooBig': 'The picture is too big. Try a smaller one.',
+  'photo.err.noAnimal': 'Choose an animal.',
   'lang.label': 'Language',
 } as const
 
@@ -238,6 +248,16 @@ const KN: Partial<Strings> = {
   'cons.note': 'ಇದುವರೆಗೆ ಸ್ಥಳದ ಆಯ್ಕೆಯನ್ನು ಮಾತ್ರ ಅಪ್ಲಿಕೇಶನ್ ಬಳಸುತ್ತದೆ.',
   'notif.title': 'ಸೂಚನೆಗಳು',
   'notif.none': 'ಈಗ ಯಾವುದಕ್ಕೂ ಗಮನ ಬೇಕಿಲ್ಲ.',
+  'photo.title': 'ಮೂತಿ ಅಥವಾ ಮುಖದ ಫೋಟೋ',
+  'photo.note': 'ಫೋಟೋಗಳು ಈ ಫೋನ್‌ನಲ್ಲಿ ಮಾತ್ರ ಉಳಿಯುತ್ತವೆ. ಸ್ವಯಂ ಗುರುತಿಸುವಿಕೆ ಇನ್ನೂ ಲಭ್ಯವಿಲ್ಲ: ಪ್ರಾಣಿಯನ್ನು ನೀವೇ ಆರಿಸಿ ಅಥವಾ ಕಿವಿ ಟ್ಯಾಗ್ ಬಳಸಿ.',
+  'photo.consent': 'ನನ್ನ ಪ್ರಾಣಿಯ ಈ ಫೋಟೋವನ್ನು ಈ ಫೋನ್‌ನಲ್ಲಿ ಇಡಲು ಒಪ್ಪುತ್ತೇನೆ',
+  'photo.take': 'ಫೋಟೋ ತೆಗೆಯಿರಿ ಅಥವಾ ಆರಿಸಿ',
+  'photo.saved': 'ಫೋಟೋ ಈ ಫೋನ್‌ನಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ.',
+  'photo.count': 'ಈ ಪ್ರಾಣಿಗೆ ಉಳಿಸಿದ ಫೋಟೋಗಳು',
+  'photo.err.noConsent': 'ಮೊದಲು ಒಪ್ಪಿಗೆಯ ಪೆಟ್ಟಿಗೆಯನ್ನು ಗುರುತಿಸಿ.',
+  'photo.err.notImage': 'ಅದು ಚಿತ್ರವಲ್ಲ.',
+  'photo.err.tooBig': 'ಚಿತ್ರ ತುಂಬಾ ದೊಡ್ಡದು. ಚಿಕ್ಕದನ್ನು ಪ್ರಯತ್ನಿಸಿ.',
+  'photo.err.noAnimal': 'ಪ್ರಾಣಿಯನ್ನು ಆರಿಸಿ.',
   'lang.label': 'ಭಾಷೆ',
 }
 
