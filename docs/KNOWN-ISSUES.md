@@ -41,3 +41,6 @@ Kannada text for `rec.*`, `conf.*` and `set.*` was written by the assistant, NOT
 
 ## Consent, case summary, cooperative (backend only)
 Consent API, case summary and cooperative counts exist and are tested with SQLite plus migration 0013 applied to local Postgres. There is no consent screen in the app. Only `location_sharing` is enforced (in the case summary); `history_sharing`, `external_submission` and `assisted_entry` are stored but nothing checks them yet. Cooperative access is a phone allow-list, not a role system (MV-11.2). No outbreak map. See `docs/DATA-RETENTION-AND-PRIVACY-DRAFT.md`.
+
+## End-to-end tests
+Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: saving an animal while offline. It runs without the backend and is not part of `scripts/check.sh` yet. No sync-after-reconnect, reminders, or conflict scenarios exist. Browsers installed to the user cache; no real phone testing (MV-2.2).

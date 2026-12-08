@@ -1075,3 +1075,5 @@ Backend 194 passed + 9 skipped + 1 xfail. NOT built: reminders, vaccination/bree
 [2026-12-09] Backend: consents model/migration 0013 (applied locally), consent API, case summary service+API, coop aggregate API (k=5), COOP_ADMIN_PHONES. SimulatedBadge shared component. Backend 201 passed; frontend 185 pass. Draft retention doc. Statuses 🟡 not ✅.
 
 [2026-12-09] scripts/eval_report.py (triage fixtures only; rest NOT RUN), scripts/demo.sh (written, not run), RELEASE-READINESS-REPORT.md. Playwright not started: needs browser download approval.
+
+[2026-12-09] Playwright added (@playwright/test devDependency, Chromium headless shell ~100MB, approved by user). One offline e2e passes. Not in check.sh.
