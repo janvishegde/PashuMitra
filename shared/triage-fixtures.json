@@ -1,0 +1,467 @@
+{
+ "note": "Shared by frontend (vitest) and backend (pytest). Expected values are hand-derived from the rules, not from running either engine. Rules are unreviewed (MV-5.1).",
+ "cases": [
+  {
+   "name": "all no -> monitor",
+   "answers": {
+    "cannot_stand": "no",
+    "hard_breathing": "no",
+    "heavy_bleeding": "no",
+    "swollen_left_belly": "no",
+    "calving_trouble": "no",
+    "suspected_poison": "no",
+    "fits_or_collapse": "no",
+    "not_eating": "no",
+    "milk_drop": "no",
+    "limping": "no",
+    "dull_or_isolated": "no"
+   },
+   "expected_urgency": "monitor",
+   "expected_matched": []
+  },
+  {
+   "name": "nothing answered -> incomplete",
+   "answers": {},
+   "expected_urgency": "incomplete",
+   "expected_matched": []
+  },
+  {
+   "name": "cannot_stand=yes -> urgent",
+   "answers": {
+    "cannot_stand": "yes",
+    "hard_breathing": "no",
+    "heavy_bleeding": "no",
+    "swollen_left_belly": "no",
+    "calving_trouble": "no",
+    "suspected_poison": "no",
+    "fits_or_collapse": "no",
+    "not_eating": "no",
+    "milk_drop": "no",
+    "limping": "no",
+    "dull_or_isolated": "no"
+   },
+   "expected_urgency": "urgent",
+   "expected_matched": [
+    "cannot_stand"
+   ]
+  },
+  {
+   "name": "cannot_stand=unsure -> urgent",
+   "answers": {
+    "cannot_stand": "unsure",
+    "hard_breathing": "no",
+    "heavy_bleeding": "no",
+    "swollen_left_belly": "no",
+    "calving_trouble": "no",
+    "suspected_poison": "no",
+    "fits_or_collapse": "no",
+    "not_eating": "no",
+    "milk_drop": "no",
+    "limping": "no",
+    "dull_or_isolated": "no"
+   },
+   "expected_urgency": "urgent",
+   "expected_matched": [
+    "cannot_stand"
+   ]
+  },
+  {
+   "name": "hard_breathing=yes -> urgent",
+   "answers": {
+    "cannot_stand": "no",
+    "hard_breathing": "yes",
+    "heavy_bleeding": "no",
+    "swollen_left_belly": "no",
+    "calving_trouble": "no",
+    "suspected_poison": "no",
+    "fits_or_collapse": "no",
+    "not_eating": "no",
+    "milk_drop": "no",
+    "limping": "no",
+    "dull_or_isolated": "no"
+   },
+   "expected_urgency": "urgent",
+   "expected_matched": [
+    "hard_breathing"
+   ]
+  },
+  {
+   "name": "hard_breathing=unsure -> urgent",
+   "answers": {
+    "cannot_stand": "no",
+    "hard_breathing": "unsure",
+    "heavy_bleeding": "no",
+    "swollen_left_belly": "no",
+    "calving_trouble": "no",
+    "suspected_poison": "no",
+    "fits_or_collapse": "no",
+    "not_eating": "no",
+    "milk_drop": "no",
+    "limping": "no",
+    "dull_or_isolated": "no"
+   },
+   "expected_urgency": "urgent",
+   "expected_matched": [
+    "hard_breathing"
+   ]
+  },
+  {
+   "name": "heavy_bleeding=yes -> urgent",
+   "answers": {
+    "cannot_stand": "no",
+    "hard_breathing": "no",
+    "heavy_bleeding": "yes",
+    "swollen_left_belly": "no",
+    "calving_trouble": "no",
+    "suspected_poison": "no",
+    "fits_or_collapse": "no",
+    "not_eating": "no",
+    "milk_drop": "no",
+    "limping": "no",
+    "dull_or_isolated": "no"
+   },
+   "expected_urgency": "urgent",
+   "expected_matched": [
+    "heavy_bleeding"
+   ]
+  },
+  {
+   "name": "heavy_bleeding=unsure -> urgent",
+   "answers": {
+    "cannot_stand": "no",
+    "hard_breathing": "no",
+    "heavy_bleeding": "unsure",
+    "swollen_left_belly": "no",
+    "calving_trouble": "no",
+    "suspected_poison": "no",
+    "fits_or_collapse": "no",
+    "not_eating": "no",
+    "milk_drop": "no",
+    "limping": "no",
+    "dull_or_isolated": "no"
+   },
+   "expected_urgency": "urgent",
+   "expected_matched": [
+    "heavy_bleeding"
+   ]
+  },
+  {
+   "name": "swollen_left_belly=yes -> urgent",
+   "answers": {
+    "cannot_stand": "no",
+    "hard_breathing": "no",
+    "heavy_bleeding": "no",
+    "swollen_left_belly": "yes",
+    "calving_trouble": "no",
+    "suspected_poison": "no",
+    "fits_or_collapse": "no",
+    "not_eating": "no",
+    "milk_drop": "no",
+    "limping": "no",
+    "dull_or_isolated": "no"
+   },
+   "expected_urgency": "urgent",
+   "expected_matched": [
+    "swollen_left_belly"
+   ]
+  },
+  {
+   "name": "swollen_left_belly=unsure -> urgent",
+   "answers": {
+    "cannot_stand": "no",
+    "hard_breathing": "no",
+    "heavy_bleeding": "no",
+    "swollen_left_belly": "unsure",
+    "calving_trouble": "no",
+    "suspected_poison": "no",
+    "fits_or_collapse": "no",
+    "not_eating": "no",
+    "milk_drop": "no",
+    "limping": "no",
+    "dull_or_isolated": "no"
+   },
+   "expected_urgency": "urgent",
+   "expected_matched": [
+    "swollen_left_belly"
+   ]
+  },
+  {
+   "name": "calving_trouble=yes -> urgent",
+   "answers": {
+    "cannot_stand": "no",
+    "hard_breathing": "no",
+    "heavy_bleeding": "no",
+    "swollen_left_belly": "no",
+    "calving_trouble": "yes",
+    "suspected_poison": "no",
+    "fits_or_collapse": "no",
+    "not_eating": "no",
+    "milk_drop": "no",
+    "limping": "no",
+    "dull_or_isolated": "no"
+   },
+   "expected_urgency": "urgent",
+   "expected_matched": [
+    "calving_trouble"
+   ]
+  },
+  {
+   "name": "calving_trouble=unsure -> urgent",
+   "answers": {
+    "cannot_stand": "no",
+    "hard_breathing": "no",
+    "heavy_bleeding": "no",
+    "swollen_left_belly": "no",
+    "calving_trouble": "unsure",
+    "suspected_poison": "no",
+    "fits_or_collapse": "no",
+    "not_eating": "no",
+    "milk_drop": "no",
+    "limping": "no",
+    "dull_or_isolated": "no"
+   },
+   "expected_urgency": "urgent",
+   "expected_matched": [
+    "calving_trouble"
+   ]
+  },
+  {
+   "name": "suspected_poison=yes -> urgent",
+   "answers": {
+    "cannot_stand": "no",
+    "hard_breathing": "no",
+    "heavy_bleeding": "no",
+    "swollen_left_belly": "no",
+    "calving_trouble": "no",
+    "suspected_poison": "yes",
+    "fits_or_collapse": "no",
+    "not_eating": "no",
+    "milk_drop": "no",
+    "limping": "no",
+    "dull_or_isolated": "no"
+   },
+   "expected_urgency": "urgent",
+   "expected_matched": [
+    "suspected_poison"
+   ]
+  },
+  {
+   "name": "suspected_poison=unsure -> urgent",
+   "answers": {
+    "cannot_stand": "no",
+    "hard_breathing": "no",
+    "heavy_bleeding": "no",
+    "swollen_left_belly": "no",
+    "calving_trouble": "no",
+    "suspected_poison": "unsure",
+    "fits_or_collapse": "no",
+    "not_eating": "no",
+    "milk_drop": "no",
+    "limping": "no",
+    "dull_or_isolated": "no"
+   },
+   "expected_urgency": "urgent",
+   "expected_matched": [
+    "suspected_poison"
+   ]
+  },
+  {
+   "name": "fits_or_collapse=yes -> urgent",
+   "answers": {
+    "cannot_stand": "no",
+    "hard_breathing": "no",
+    "heavy_bleeding": "no",
+    "swollen_left_belly": "no",
+    "calving_trouble": "no",
+    "suspected_poison": "no",
+    "fits_or_collapse": "yes",
+    "not_eating": "no",
+    "milk_drop": "no",
+    "limping": "no",
+    "dull_or_isolated": "no"
+   },
+   "expected_urgency": "urgent",
+   "expected_matched": [
+    "fits_or_collapse"
+   ]
+  },
+  {
+   "name": "fits_or_collapse=unsure -> urgent",
+   "answers": {
+    "cannot_stand": "no",
+    "hard_breathing": "no",
+    "heavy_bleeding": "no",
+    "swollen_left_belly": "no",
+    "calving_trouble": "no",
+    "suspected_poison": "no",
+    "fits_or_collapse": "unsure",
+    "not_eating": "no",
+    "milk_drop": "no",
+    "limping": "no",
+    "dull_or_isolated": "no"
+   },
+   "expected_urgency": "urgent",
+   "expected_matched": [
+    "fits_or_collapse"
+   ]
+  },
+  {
+   "name": "urgent yes with others unanswered -> urgent",
+   "answers": {
+    "cannot_stand": "yes"
+   },
+   "expected_urgency": "urgent",
+   "expected_matched": [
+    "cannot_stand"
+   ]
+  },
+  {
+   "name": "not_eating=yes -> see_vet_soon",
+   "answers": {
+    "cannot_stand": "no",
+    "hard_breathing": "no",
+    "heavy_bleeding": "no",
+    "swollen_left_belly": "no",
+    "calving_trouble": "no",
+    "suspected_poison": "no",
+    "fits_or_collapse": "no",
+    "not_eating": "yes",
+    "milk_drop": "no",
+    "limping": "no",
+    "dull_or_isolated": "no"
+   },
+   "expected_urgency": "see_vet_soon",
+   "expected_matched": [
+    "not_eating"
+   ]
+  },
+  {
+   "name": "milk_drop=yes -> see_vet_soon",
+   "answers": {
+    "cannot_stand": "no",
+    "hard_breathing": "no",
+    "heavy_bleeding": "no",
+    "swollen_left_belly": "no",
+    "calving_trouble": "no",
+    "suspected_poison": "no",
+    "fits_or_collapse": "no",
+    "not_eating": "no",
+    "milk_drop": "yes",
+    "limping": "no",
+    "dull_or_isolated": "no"
+   },
+   "expected_urgency": "see_vet_soon",
+   "expected_matched": [
+    "milk_drop"
+   ]
+  },
+  {
+   "name": "limping=yes -> see_vet_soon",
+   "answers": {
+    "cannot_stand": "no",
+    "hard_breathing": "no",
+    "heavy_bleeding": "no",
+    "swollen_left_belly": "no",
+    "calving_trouble": "no",
+    "suspected_poison": "no",
+    "fits_or_collapse": "no",
+    "not_eating": "no",
+    "milk_drop": "no",
+    "limping": "yes",
+    "dull_or_isolated": "no"
+   },
+   "expected_urgency": "see_vet_soon",
+   "expected_matched": [
+    "limping"
+   ]
+  },
+  {
+   "name": "dull_or_isolated=yes -> see_vet_soon",
+   "answers": {
+    "cannot_stand": "no",
+    "hard_breathing": "no",
+    "heavy_bleeding": "no",
+    "swollen_left_belly": "no",
+    "calving_trouble": "no",
+    "suspected_poison": "no",
+    "fits_or_collapse": "no",
+    "not_eating": "no",
+    "milk_drop": "no",
+    "limping": "no",
+    "dull_or_isolated": "yes"
+   },
+   "expected_urgency": "see_vet_soon",
+   "expected_matched": [
+    "dull_or_isolated"
+   ]
+  },
+  {
+   "name": "soon unsure -> see_vet_soon",
+   "answers": {
+    "cannot_stand": "no",
+    "hard_breathing": "no",
+    "heavy_bleeding": "no",
+    "swollen_left_belly": "no",
+    "calving_trouble": "no",
+    "suspected_poison": "no",
+    "fits_or_collapse": "no",
+    "not_eating": "no",
+    "milk_drop": "no",
+    "limping": "unsure",
+    "dull_or_isolated": "no"
+   },
+   "expected_urgency": "see_vet_soon",
+   "expected_matched": [
+    "limping"
+   ]
+  },
+  {
+   "name": "one unanswered, rest no -> incomplete",
+   "answers": {
+    "cannot_stand": "no",
+    "hard_breathing": "no",
+    "heavy_bleeding": "no",
+    "swollen_left_belly": "no",
+    "calving_trouble": "no",
+    "suspected_poison": "no",
+    "fits_or_collapse": "no",
+    "not_eating": "no",
+    "milk_drop": "no",
+    "limping": "no"
+   },
+   "expected_urgency": "incomplete",
+   "expected_matched": []
+  },
+  {
+   "name": "soon yes with unanswered -> incomplete",
+   "answers": {
+    "limping": "yes"
+   },
+   "expected_urgency": "incomplete",
+   "expected_matched": [
+    "limping"
+   ]
+  },
+  {
+   "name": "urgent beats soon",
+   "answers": {
+    "cannot_stand": "no",
+    "hard_breathing": "yes",
+    "heavy_bleeding": "no",
+    "swollen_left_belly": "no",
+    "calving_trouble": "no",
+    "suspected_poison": "no",
+    "fits_or_collapse": "no",
+    "not_eating": "no",
+    "milk_drop": "no",
+    "limping": "yes",
+    "dull_or_isolated": "no"
+   },
+   "expected_urgency": "urgent",
+   "expected_matched": [
+    "hard_breathing",
+    "limping"
+   ]
+  }
+ ]
+}

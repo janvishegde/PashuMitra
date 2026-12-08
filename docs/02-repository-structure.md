@@ -93,3 +93,25 @@ All project documentation will live under `docs/` using numbered markdown files 
 2. **Shared Schemas Location:** Decide whether `shared/` is maintained as a standalone directory or generated from `backend/app/schemas/`.
 3. **Frontend Stack & Tooling:** Confirm frontend framework/build tool so `.gitignore` can be updated for `node_modules/`, `dist/`, etc. when initialized.
 4. **Initial Git Commit:** Decide when to create the initial commit on `main` (currently 0 commits).
+
+---
+
+## 5. Correction and Current Structure (added 2026-12-08)
+
+The sections above are the original 2026-12-07 proposal and are kept as history. The repository actually looks like this:
+
+```text
+PashuMitra/
+├── .github/workflows/ci.yml        # CI: backend, backend-postgres, frontend jobs
+├── README.md, log.txt              # entry point and master log
+├── scripts/                        # setup.sh, check.sh, generate_icons.py
+├── pashumitra/                     # Python 3.11 venv (gitignored)
+├── backend/                        # FastAPI, SQLAlchemy, Alembic, tests (ruff + mypy configured)
+│   └── app/{api,agents,core,db,models,schemas,services}
+├── frontend/                       # React + Vite + TypeScript PWA
+│   ├── pwa-manifest.ts             # shared manifest (+ test)
+│   └── src/{components,connectivity,offline,pages,services,sw}
+└── docs/                           # see MASTER-PRODUCT-ROADMAP.md for the index
+```
+
+Differences from the proposal: there is no `shared/` or top-level `tests/` folder (tests live beside code: `backend/tests`, `frontend/src/**/*.test.ts`); client sync code lives in `frontend/src/offline/sync/` and `offline/queue/` instead of `frontend/src/sync/`; no `frontend/src/schemas/` yet. The planned `docs/01`–`docs/13` file names in Section 3 were not followed; the real docs list is in [`MASTER-PRODUCT-ROADMAP.md`](./MASTER-PRODUCT-ROADMAP.md) §8.

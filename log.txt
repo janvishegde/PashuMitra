@@ -646,3 +646,375 @@ Known Limitations / Pending Team Decisions:
 Next Task:
 - Await review before starting the next Day 3 task.
 ================================================================================
+
+[2026-12-08 IST] ROADMAP UPDATE: UNIFIED 12-PHASE ROADMAP (DOCUMENTATION ONLY)
+--------------------------------------------------------------------------------
+Objective:
+- Replace Person A/B/C ownership-based planning with a unified 12-phase product
+  roadmap, record accurate implementation status, and add a Manual Verification
+  Register and a Claude Implementation Backlog. No application code changed.
+
+Sources Read:
+- log.txt, README.md, docs/02 to docs/13, docs/decisions/architecture-decisions.md,
+  docs/team-handoff/*, and the actual backend/ and frontend/ source.
+- No standalone roadmap existed previously; docs/07 (Day 2 plan) was the closest.
+
+Verification Performed (read-only; no files changed by these commands):
+- backend: pytest -> 27 passed; alembic heads -> 20261207_0004 (head)
+- frontend: vitest run -> 3 files, 29 tests passed
+- Source checks: no ST_DWithin / nearest-vet query exists in backend/app; no
+  fetch/API client and no enqueue/runSync call in any React component; manifest
+  has no icons; section pages are PlaceholderPage; no auth on sync/agent routes.
+- Docker daemon not running; nothing verified against live PostgreSQL/PostGIS.
+
+Files Created / Modified:
+- Created: docs/00-roadmap.md
+- Modified: README.md (added Roadmap & Project Status section)
+- Modified: log.txt (this entry)
+- Not modified (history preserved): docs/02 to docs/13, ADRs, team-handoff docs,
+  all backend/ and frontend/ code.
+
+Phase Status (see docs/00-roadmap.md):
+- 1 Foundation: Partial | 2 Offline & Sync: Partial | 3 Animal ID: Not started
+- 4 Voice: Not started | 5 Vet Intelligence: Not started | 6 Agent: Partial
+- 7 Vet Coordination: Not started | 8 Approvals & Insurance: Partial
+- 9 Community Workflows: Not started | 10 UX: Partial
+- 11 Integration/Testing/Security: Partial | 12 Demo: Not started
+
+Corrections Noted (older docs left unedited):
+- docs/07 lists a nearest-vet ST_DWithin query as a Task 2.4 criterion; it was
+  never implemented (tracked as CB-21).
+
+Outstanding: 27 manual verification items (MV-01..MV-27) and 44 backlog items
+(CB-01..CB-44) are listed in docs/00-roadmap.md.
+
+Next Task:
+- Await review of the roadmap before starting any backlog item.
+================================================================================
+
+[2026-12-08 IST] MASTER PRODUCT ROADMAP CREATED (DOCUMENTATION ONLY)
+--------------------------------------------------------------------------------
+Objective:
+- Create the unified master product roadmap and 12-phase development blueprint
+  from the supplied PashuMitra_Master_Product_Roadmap.md and the project idea PDF
+  (Tech4Bharat 2026, Problem 6.2). Documentation and planning only; no
+  application code was modified or implemented.
+
+Sources Read:
+- log.txt (incl. Python environment: ./pashumitra/, Python 3.11.15), README.md,
+  docs/00 to docs/13, ADRs, team-handoff docs, backend/ and frontend/ source
+  (orchestrator, state machine, agent API, models, sync, offline modules, pages).
+- Project idea PDF (pages 1-8) and Master Product Roadmap markdown.
+
+Verification (read-only, 2026-12-08):
+- backend pytest: 27 passed; alembic heads: 20261207_0004 (head)
+- frontend vitest: 3 files, 29 tests passed
+- Docker not running -> no live PostgreSQL/PostGIS verification.
+
+Files Created:
+- docs/MASTER-PRODUCT-ROADMAP.md (12 phases, actual status, dependencies, risks)
+- docs/CLAUDE-IMPLEMENTATION-BACKLOG.md (131 tasks, BL-<phase>.<n>)
+- docs/MANUAL-VERIFICATION-REGISTER.md (43 items, MV-<phase>.<n>, all not started)
+Files Modified:
+- README.md (roadmap and documentation links)
+- docs/00-roadmap.md (added "superseded" banner only; history preserved)
+- log.txt (this entry)
+Not modified: docs/02-13, ADRs, team-handoff docs, backend/, frontend/.
+
+Actual Status Findings (corrections to earlier assumptions):
+- No nearest-vet (ST_DWithin) query exists; docs/07 listed it as an acceptance criterion.
+- Frontend never calls enqueue/runSync; no API client; sync engine is not user-visible.
+- Agent: planning uses caller-supplied boolean flags; no action executors;
+  safety guard is substring keyword matching; ESCALATED is terminal, which
+  conflicts with the vet no-response retry loop (BL-6.3 proposes an ADR revision).
+- No Household table, no auth/authorization, no approver identity, no PWA icons,
+  KNOW/WATCH/ACT pages are placeholders.
+
+Phase Status: 1 Partial | 2 Partial | 3 Partial (data layer) | 4 Planned |
+5 Planned | 6 Partial | 7 Partial (data only) | 8 Partial (gate only) |
+9 Planned | 10 Partial | 11 Partial | 12 Planned
+
+Next Task:
+- Await review; no backlog item has been started.
+================================================================================
+
+[2026-12-08 IST] REGIONAL SCOPE (ADR-014) AND SYNC WIRING (BL-2.1, BL-2.2, BL-2.3)
+--------------------------------------------------------------------------------
+Objective:
+- Record the MVP scope as Bengaluru and nearby Karnataka, then connect the app
+  to the existing sync engine and show sync status. Frontend + docs only; no
+  backend code changed.
+
+Decisions (docs/decisions/architecture-decisions.md, ADR-014):
+- Region: Bengaluru Urban/Rural, Ramanagara, Kolar, Chikkaballapura, Tumakuru, Mandya.
+- Language: Kannada (kn-IN) primary, English fallback. Species: dairy cattle.
+- Chosen by the project owner's delegation; Kannada speech support, ear-tag
+  format, vaccination schedules and cooperative contacts are UNVERIFIED (MV-4.1,
+  MV-3.x, MV-5.3, MV-12.4).
+
+Files Created:
+- frontend/src/config.ts, frontend/src/services/apiClient.ts (+ .test.ts),
+  frontend/.env.example
+- frontend/src/offline/sync/{syncCoordinator.ts, syncCoordinator.test.ts,
+  defaultSyncCoordinator.ts, useSyncStatus.ts}
+- frontend/src/components/SyncStatusBadge.tsx
+- docs/14-sync-wiring.md
+Files Modified:
+- frontend/vite.config.ts (dev/preview proxy), frontend/src/vite-env.d.ts,
+  frontend/src/offline/sync/{syncService.ts (default base URL), index.ts},
+  frontend/src/components/AppHeader.tsx, frontend/src/App.css
+- .gitignore (allow .env.example), README.md
+- docs/decisions/architecture-decisions.md (ADR-014), docs/MASTER-PRODUCT-ROADMAP.md,
+  docs/CLAUDE-IMPLEMENTATION-BACKLOG.md (BL-2.1 done, BL-2.2 done, BL-2.3 partial;
+  added BL-7.13; total 132), docs/MANUAL-VERIFICATION-REGISTER.md (MV-4.1 Kannada)
+Not modified: backend/ code, existing sync/queue/storage logic and tests.
+
+Commands / Results:
+- cd frontend && npm test -> 5 files, 48 tests passed (was 29)
+- npm run lint -> 0 warnings/0 errors; npm run build -> passed
+- cd backend && ../pashumitra/bin/pytest -q -> 27 passed
+- Desktop browser check (dev server, no backend): sync badge rendered; a queued
+  item failed to send, the item stayed in the queue as failed, badge showed the
+  error state with a Send now button. Dev server stopped afterwards.
+
+Known Limitations:
+- No UI creates animals/cases yet; no successful sync against a live backend
+  was run (Docker still not running); no real-phone test; no CORS on backend;
+  badge text is English only.
+- A test queue item remains in the browser pane's local IndexedDB for
+  localhost:5199 only (harmless).
+
+Next Task:
+- BL-3.1 to BL-3.3 (household, animal registration and profile screens) so real
+  records enter the queue; or BL-6.3 (agent state redesign). Await direction.
+================================================================================
+
+[2026-12-08 IST] PHASE 1 COMPLETED (CODE) - FOUNDATION AND ARCHITECTURE
+--------------------------------------------------------------------------------
+Objective:
+- Finish every code-implementable Phase 1 task (BL-1.1 to BL-1.8) before moving
+  to Phase 2 follow-ups, working phase by phase as directed.
+
+Done:
+- BL-1.1 PWA icons: scripts/generate_icons.py -> frontend/public/{icon-192,icon-512,
+  icon-maskable-512,apple-touch-icon}.png; manifest moved to frontend/pwa-manifest.ts
+  (shared with vite.config.ts) with icons, id, orientation; index.html apple-touch-icon;
+  frontend/pwa-manifest.test.ts (4 tests). Artwork is a placeholder hoof print.
+- BL-1.3 backend tooling: ruff + mypy added to backend dev deps and pyproject; ruff
+  auto-fixed import order/typing imports (no behaviour change); both clean.
+- BL-1.4 API conventions: docs/15-api-conventions.md; backend/app/core/errors.py error
+  envelope {error:{code,message,details}, detail(legacy)}; registered in main.py;
+  backend/tests/test_api_conventions.py (5 tests).
+- BL-1.5 live-Postgres suite: backend/tests/test_postgres_live.py (4 tests), `postgres`
+  marker; refuses databases not ending in _test. NOT RUN (no PostGIS image/database).
+- BL-1.2 CI: .github/workflows/ci.yml (backend, backend-postgres, frontend). NOT RUN on GitHub.
+- BL-1.6 scripts/setup.sh (run OK) and scripts/check.sh (all checks pass).
+- BL-1.7 docs/02 correction section; BL-1.8 ADR implementation-status notes (no approval).
+- Also: .gitignore now allows .env.example files (backend/.env.example was ignored).
+
+Verification:
+- scripts/check.sh: ruff clean, mypy clean (28 files), pytest 32 passed + 4 skipped,
+  alembic single head 20261207_0004, frontend lint clean, vitest 6 files/52 tests, build OK.
+- Ran uvicorn (8000) and vite (5199) independently: /health 200, /health/db 503
+  "Database is unreachable" (no DB), unknown route -> error envelope, frontend proxy
+  forwards /health and /api to the backend. Both servers stopped afterwards.
+- Docker daemon is now running, but the postgis/postgis:16-3.4-alpine image is not
+  present locally; it was NOT pulled without permission.
+
+Files Created: .github/workflows/ci.yml; scripts/{setup.sh,check.sh,generate_icons.py};
+ frontend/{pwa-manifest.ts,pwa-manifest.test.ts}; frontend/public/*.png (4);
+ backend/{app/core/errors.py,tests/test_api_conventions.py,tests/test_postgres_live.py};
+ docs/15-api-conventions.md
+Files Modified: backend/pyproject.toml, backend/app/main.py, ruff-fixed backend files
+ (imports/typing only), frontend/{vite.config.ts,tsconfig.node.json,index.html},
+ README.md, docs/{02-repository-structure.md,decisions/architecture-decisions.md,
+ MASTER-PRODUCT-ROADMAP.md,CLAUDE-IMPLEMENTATION-BACKLOG.md}, log.txt
+
+Phase 1 Status: CODE COMPLETE. Completion criteria (frontend and backend run
+independently, app builds, architecture documented) are met.
+Open manual items: MV-1.1 live PostGIS run (needs permission to pull the image),
+MV-1.2 ADR sign-off and schema freeze, MV-1.3 install on a real phone.
+Known issue: npm audit - 4 moderate advisories in build-time dev dependencies only
+(glob/minimatch via vite-plugin-pwa -> workbox-build); 0 in production deps.
+
+Next:
+- Await owner's go-ahead for Phase 2 (remaining items BL-2.4 to BL-2.10; BL-2.1 to
+  BL-2.3 already done).
+================================================================================
+
+[2026-12-08 IST] MV-1.1 EXECUTED - LIVE POSTGRESQL/POSTGIS VERIFICATION
+--------------------------------------------------------------------------------
+Authorization: owner replied "Yes, pull it" to pulling postgis/postgis:16-3.4-alpine.
+
+Commands / Results (backend/):
+1. docker compose up -d -> image pulled, container pashumitra-postgis healthy.
+   Note: image is linux/amd64; runs under emulation on this arm64 Mac (works).
+2. CREATE DATABASE pashumitra_test (for the live test suite).
+3. alembic upgrade head -> 0001, 0002, 0003, 0004 applied; alembic_version = 20261207_0004.
+4. seed_vets twice -> "Seeded 3", then "Seeded 0"; PostGIS 3.4; vet points stored correctly.
+5. uvicorn + GET /health/db -> 200 {"database":"connected"}.
+6. TEST_DATABASE_URL=...pashumitra_test pytest -m postgres -> 4 passed, three runs.
+   First run FAILED: my test sent a different household_id on each concurrent request,
+   so the server correctly returned IDEMPOTENCY_CONFLICT. Fixed the TEST (identical
+   payload; added deterministic replay-is-duplicate assertion). No server bug found.
+7. Probed concurrent identical sync 5 times (2 threads): always one accepted + one duplicate.
+8. scripts/check.sh logic unchanged: ruff clean; pytest 32 passed + 4 skipped (without DB).
+
+Files Modified: backend/tests/test_postgres_live.py; docs/{CLAUDE-IMPLEMENTATION-BACKLOG.md,
+ MANUAL-VERIFICATION-REGISTER.md, MASTER-PRODUCT-ROADMAP.md, 12-sync-reliability-review.md};
+ README.md (arm64 note); log.txt.
+State left running: container pashumitra-postgis (port 5432) with data volume
+ pashumitra_pgdata containing the migrated main DB (3 simulated vets) and pashumitra_test.
+ Stop with: cd backend && docker compose stop   (data kept; `down -v` deletes it).
+
+Status: MV-1.1 executed, awaiting owner confirmation. Phase 1 remaining: MV-1.2
+(ADR sign-off/schema freeze), MV-1.3 (real-phone install), first GitHub CI run.
+Limits: only 2 concurrent requests tested; agent tests not yet run on Postgres (BL-6.11).
+================================================================================
+
+================================================================================
+Date: 2026-12-08 (evening)
+Task: Phase 2 pass - conflicts, action registry, vet pull, dead-letter handling, Dexie v2
+================================================================================
+Backend: migration 20261208_0005 (client_changed_at on animals/cases); ACTION_HANDLERS
+ registry; last-write-wins with `superseded` status (future clocks clamped); GET
+ /api/v1/sync/vets (PostGIS ST_X/ST_Y; first attempt used shapely which is not installed
+ -> replaced with SQL, no new dependency). Fixed tests that patched a removed function
+ and the migration-order assertion.
+Frontend: `superseded` handled as completed; vetPull.ts; Dexie v2 `meta` store;
+ retryDeadLetter/discardDeadLetter/purgeCompleted; DeadLetterPanel in header;
+ visibilitychange sync trigger; phase2.test.ts (9 tests incl. v1->v2 upgrade).
+Docker Desktop was down; started it (open -a Docker) and restarted pashumitra-postgis.
+Verification: scripts/check.sh all passed (backend 37 passed + 5 skipped; frontend 61
+ tests; build OK). Live PostGIS suite 5 passed. Dev DB migrated to 0005. Live API via Vite
+ proxy: newer accepted, older superseded, vets pull returned 3. Test rows I created were
+ deleted afterwards.
+Docs: ADR-015 (proposed, awaiting owner), docs/16-sync-conflicts-and-pull.md, backlog
+ BL-2.4..2.10, roadmap, MV-2.1 (proposed), README.
+Not done: animals/cases pull (needs auth), real Background Sync, photo sync (Phase 3),
+ conflict UI, real-phone test (MV-2.2). Phase 2 remains 🟡 Partial.
+State: container pashumitra-postgis running; uvicorn/vite stopped.
+Next: wait for owner go-ahead before Phase 3.
+
+================================================================================
+Date: 2026-12-08 (night)
+Task: Phase 3 pass - registration UI, duplicate tags, identification decision logic
+================================================================================
+Frontend: animals/animalService.ts (+test), pages/KnowPage.tsx (wired for KNOW tab),
+ identification/identification.ts (+test), styles in App.css, BottomNav hint.
+Backend: animal.upsert now normalises gov_tag_id and rejects a tag used by another
+ animal (DUPLICATE_TAG); 1 test.
+Verified: scripts/check.sh passed (backend 38 passed + 5 skipped; frontend 75 tests; build).
+ Desktop browser: saved an animal, duplicate tag refused, header showed "1 waiting"
+ (backend was not running, so nothing synced; 502s in console were the /health proxy).
+Not done: profile screen, photos/camera (BL-3.4), model + embedding storage (BL-3.7),
+ confirm/unknown screens (BL-3.8), Household table (BL-3.1), vaccination/breeding
+ (BL-3.10/11), history (BL-3.12), eval harness (BL-3.14). Needs data/decisions:
+ MV-3.1..3.5. Phase 3 remains Partial. Home page cards still say "Coming Soon".
+Next: wait for owner go-ahead.
+
+================================================================================
+Date: 2026-12-08 (night)
+Task: Phase 4 pass - language setting, i18n, browser STT/TTS adapters, mic button, WER
+================================================================================
+Added frontend/src/{i18n,voice}/ and components/VoiceInput.tsx; KnowPage now uses t().
+ Default language Kannada; Kannada strings are an UNREVIEWED draft (only ~20 keys; rest
+ fall back to English) - needs native review (MV-10.3).
+Verified: scripts/check.sh passed (frontend 90 tests, backend unchanged). Desktop browser:
+ Kannada UI shown, mic button shown (SpeechRecognition exists), no kn voice installed.
+ Real microphone, Kannada recognition and offline STT NOT tested.
+Not done: spoken answers (Phase 5), saved-question queue, cloud STT proxy, tap fallback.
+ Decision needed: MV-4.1 (speech provider/language support).
+Next: wait for owner go-ahead.
+
+================================================================================
+Date: 2026-12-08 (night)
+Task: Verification pass across Phases 1-4 before Phase 5
+================================================================================
+Ran: scripts/check.sh all green; full backend suite against live PostGIS (43 passed, 0 skipped).
+Real end-to-end (uvicorn + Vite proxy + browser): registered "Kaveri" tag KA-777 in the
+ UI; queue items completed; sync badge "All saved"; both animals (Gauri, Kaveri) present
+ in Postgres with normalised tags.
+Fixed: form validation messages now go through i18n; Home KNOW card no longer says
+ "Coming Soon". Frontend now 91 tests.
+Still unverifiable by me: real phone (MV-1.3, MV-2.2), real microphone/Kannada STT
+ (MV-4.x), native Kannada review (MV-10.3), first GitHub CI run.
+
+================================================================================
+Date: 2026-12-08 (night)
+Task: Phase 5 pass - warning-sign triage, case saving, unsafe-question guard
+================================================================================
+Frontend: triage/{triage-rules.json,triage.ts,triageCase.ts}+tests, pages/WatchPage.tsx,
+ i18n keys, nav/home labels. Backend: services/rag/guard.py, tests/test_guard_and_triage_sync.py.
+Design choices: unanswered => incomplete; "not sure" on an urgent sign => urgent (a needless
+ call is cheaper than a missed one); best outcome is "keep watching" and always says a vet
+ is the authority; rules file contains no disease names, medicines or doses (tested).
+Verified: scripts/check.sh green (backend 52 passed + 5 skipped; frontend 106 tests).
+ Desktop browser: incomplete -> keep watching -> urgent -> unsure-urgent -> see vet soon;
+ case saved in IndexedDB with triage_urgency. Not run against live backend this time.
+NOT done / needs humans: veterinary review of every question (MV-5.1) - the checklist is a
+ DRAFT and the screen says so; corpus + RAG (MV-5.2); reminder intervals (MV-5.3);
+ guard is English-only pattern matching.
+Next: wait for owner go-ahead.
+
+================================================================================
+Date: 2026-12-08 (night)
+Task: Phase 6 pass - agent safety guard, derived urgency, vet loop (ADR-016), one active run
+================================================================================
+Backend: guard.find_prohibited_term (whole words) replaces substring list; planner reads
+ case.triage_metadata.urgency; urgent -> WAITING_FOR_EXTERNAL_RESPONSE; new endpoint
+ /agent/runs/{id}/external-response; AgentDuplicateRunError (409) + partial unique index
+ (migration 20261208_0006, dev DB migrated); test_foundation migration test now checks a
+ linear chain instead of hard-coded ids. Existing urgent test updated to the new state.
+Tests: 21 agent tests; 2 live-PostGIS agent tests. Whole backend suite on live PostGIS:
+ 73 passed. scripts/check.sh green.
+Not done: executors beyond simulated results, case memory (BL-6.4), timeouts/worker
+ (BL-6.5), approver identity (BL-6.6, needs auth), adapters to identification/RAG/
+ reminders (BL-6.8), agent UI. All vet contact is SIMULATED.
+Next: wait for owner go-ahead.
+
+================================================================================
+Date: 2026-12-08 (night)
+Task: Phase 7 pass - nearest-vet API, district seeds, ACT screen, offline fallback
+================================================================================
+Backend: services/vet_search.py, api/vets.py (GET /api/v1/vets/nearby), 6 more simulated
+ vets (dev DB seeded). Frontend: vets/nearbyVets.ts (+tests), pages/ActPage.tsx, nav/home.
+Verified: full backend suite on live PostGIS 84 passed; scripts/check.sh green (frontend 116).
+ Live API: distances 0.0 / 2.23 / 2.81 / 28.19 km; Haversine within 0.5%; invalid lat gives
+ structured 422. NOT tested in a browser with real GPS (MV-7.2); ACT screen not rendered
+ in the browser pane this pass.
+Fixed: a test comment claimed 2.18 km before I measured; corrected to the measured 2.23.
+Not done: map, summary, simulated contact records, timeout fallback, coordination history,
+ agent integration. All vets are fictional (SIMULATED).
+Next: wait for owner go-ahead.
+
+================================================================================
+Date: 2026-12-08 (night)
+Task: Phase 8 pass - approval records, claim drafts, simulated submission, approvals panel
+================================================================================
+Backend: models approval.py, claim.py; migration 20261208_0007 (dev DB migrated); services
+ approvals.py (hash_action), claims.py; api/approvals.py (pending list, claim CRUD,
+ approval, submit-simulated, histories). Agent approvals now require approver_label,
+ are recorded, and are re-verified by hash before execution (action changed => 409).
+Frontend: approvals/approvalsApi.ts (+tests), components/ApprovalsPanel.tsx on ACT page.
+Bug found by live browser test and fixed: ApprovalsPanel effect depended on t(), which is a
+ new function every render, so it re-fetched on every render and wiped errors. Now depends
+ only on a reload counter; fetch count verified stable.
+Verified: scripts/check.sh green (backend 91 passed + 9 skipped w/o DB; frontend 120).
+ Full backend suite on live PostGIS: 99 + claim flow test passes. Live browser: pending item
+ shown with SIMULATED label; empty name refused; "Asha" approved -> run COMPLETED;
+ "Ravi" rejected -> run FAILED; Postgres shows both decisions, approver_verified=false.
+ The case used was created in the browser (WATCH) and synced.
+Not done: real identity (MV-8.1/Phase 11), claim UI, documents/export, insurer form
+ (MV-8.2), usability test (MV-8.3).
+Next: wait for owner go-ahead.
+
+=== 2026-12-08: Owner decisions recorded (documentation only) ===
+No code changed. Updated docs/decisions/architecture-decisions.md (ADR-008..016 statuses,
+ ADR-015 LWW REJECTED and replaced by version-based concurrency, new ADR-017..021),
+ MASTER-PRODUCT-ROADMAP.md (section 4a), CLAUDE-IMPLEMENTATION-BACKLOG.md (BL-2.5 superseded;
+ new BL-2.11, 4.9, 5.14, 5.15, 7.14, 7.15, 8.11, 11.16-11.18; 141 tasks),
+ MANUAL-VERIFICATION-REGISTER.md (5 items updated; new MV-1.4, 5.6, 5.7, 7.5, 12.5, 12.6; 49 items), README.md.
+These are provisional authorisations, not formal team approval (MV-1.2). Known non-compliance:
+ sync code still last-write-wins; contact-attempt log, owner role, mock OTP, source registry,
+ model adapter not built. Nothing committed or pushed. Next: wait for owner go-ahead.

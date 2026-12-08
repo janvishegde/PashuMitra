@@ -3,6 +3,22 @@
 > **IMPORTANT FOR ALL CONTRIBUTORS AND CODING AGENTS:**
 > Before making any changes to this project, you **MUST** read [`log.txt`](./log.txt) in the project root to understand the current environment setup, history, and constraints.
 
+## Roadmap & Project Status
+
+PashuMitra is developed in 12 unified product phases, not by team member. Read these together with `log.txt` before starting new work:
+
+- [`docs/MASTER-PRODUCT-ROADMAP.md`](./docs/MASTER-PRODUCT-ROADMAP.md) — primary reference: all 12 phases, actual status, dependencies and risks.
+- [`docs/CLAUDE-IMPLEMENTATION-BACKLOG.md`](./docs/CLAUDE-IMPLEMENTATION-BACKLOG.md) — unfinished work that can be done through code and automated tests.
+- [`docs/MANUAL-VERIFICATION-REGISTER.md`](./docs/MANUAL-VERIFICATION-REGISTER.md) — work needing real devices, real data, expert review or human decisions.
+- Sync design: [`docs/14-sync-wiring.md`](./docs/14-sync-wiring.md), [`docs/16-sync-conflicts-and-pull.md`](./docs/16-sync-conflicts-and-pull.md).
+- Architecture and history: [`docs/03-system-architecture.md`](./docs/03-system-architecture.md), [`docs/decisions/architecture-decisions.md`](./docs/decisions/architecture-decisions.md), [`docs/06-shared-data-schemas.md`](./docs/06-shared-data-schemas.md) (draft), and the earlier draft [`docs/00-roadmap.md`](./docs/00-roadmap.md) (superseded).
+
+## Owner Decisions and Git Workflow
+
+Owner decisions of 2026-12-08 are recorded in [`docs/decisions/architecture-decisions.md`](./docs/decisions/architecture-decisions.md) (ADR-008 to ADR-021) and summarised in section 4a of the roadmap. They are **provisional implementation authorisation, not formal team approval**. Notably, last-write-wins sync conflicts were rejected; the current code still uses them until BL-2.11 replaces it.
+
+Git: use local feature branches, commit after completed tasks, keep `main` intact, and **do not push to GitHub, force-push or rewrite history without explicit approval**.
+
 ## Python Environment
 
 - **Python Version:** 3.11.15
@@ -13,6 +29,15 @@ Activate the virtual environment before running any Python commands:
 ```bash
 source ./pashumitra/bin/activate
 ```
+
+## Setup and Checks
+
+```bash
+scripts/setup.sh   # installs backend (./pashumitra venv) and frontend dependencies, creates backend/.env
+scripts/check.sh   # ruff, mypy, pytest, alembic head check, frontend lint/tests/build
+```
+
+CI (`.github/workflows/ci.yml`) runs the same checks plus the live-PostGIS suite. API conventions: [`docs/15-api-conventions.md`](./docs/15-api-conventions.md).
 
 ## Frontend PWA Shell
 
@@ -26,6 +51,8 @@ npm run build    # Type-check and build production PWA
 npm run preview  # Preview production build with service worker
 ```
 
+In development the Vite server proxies `/api` and `/health` to the backend at `http://localhost:8000` (see `frontend/.env.example` and [`docs/14-sync-wiring.md`](./docs/14-sync-wiring.md)). Start the backend separately (see below) to let the app sync.
+
 ## Backend & PostgreSQL/PostGIS
 
 The FastAPI backend lives in `backend/` and uses the `./pashumitra/` Python 3.11 virtual environment.
@@ -34,7 +61,7 @@ The FastAPI backend lives in `backend/` and uses the `./pashumitra/` Python 3.11
 # Install backend dependencies
 ./pashumitra/bin/pip install -e "./backend[dev]"
 
-# Start PostgreSQL + PostGIS (requires Docker Desktop)
+# Start PostgreSQL + PostGIS (requires Docker Desktop; the image is linux/amd64, so it runs under emulation on Apple Silicon)
 cd backend
 cp .env.example .env
 docker compose up -d
@@ -46,4 +73,7 @@ docker compose up -d
 # Run API and tests
 ../pashumitra/bin/uvicorn app.main:app --reload
 ../pashumitra/bin/pytest
+
+# Live PostgreSQL/PostGIS tests (needs a database whose name ends in _test; its schema is dropped)
+TEST_DATABASE_URL=postgresql+psycopg://<user>:<password>@localhost:5432/pashumitra_test ../pashumitra/bin/pytest -m postgres -v
 ```

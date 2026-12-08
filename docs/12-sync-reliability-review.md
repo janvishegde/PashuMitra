@@ -78,3 +78,9 @@
   - `oxlint`: **0 warnings, 0 errors** (23 files).
   - `tsc -b && vite build`: **Passed** in 74ms.
 - **Live PostgreSQL / Docker:** Docker daemon was **not running** (`docker info` failed). Live PostGIS migrations, `seed_vets`, and live Postgres sync integration tests remain **NOT VERIFIED / PENDING**.
+
+---
+
+## 8. Addendum (2026-12-08): Live PostgreSQL Result
+
+The "NOT VERIFIED" caveats in Sections 5 and 7 are partly closed. On a live `postgis/postgis:16-3.4-alpine` database, a concurrent pair of identical sync requests returned exactly one `accepted` and one `duplicate` in 5 of 5 probes, and exactly one `Animal` and one idempotency row were stored (`backend/tests/test_postgres_live.py`, 3 passing runs). Limits: only two threads and a single entity were tried; heavier concurrency, other action types and failure injection are untested. The original sections above are unchanged.
