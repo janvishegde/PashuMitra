@@ -122,7 +122,7 @@
 | BL-7.6 | Vet response tracking and a response simulator endpoint | BL-7.5 | 🧪 | `BE/api/` | Response transitions | Entities and simulator |
 | BL-7.7 | No-response timeout → retry → next-nearest-vet fallback | BL-6.3, BL-6.5, BL-7.2, BL-7.6 | 📝 | `BE/agents/`, scheduler | Fallback ordering and exhaustion tests | Orchestration |
 | BL-7.8 | Coordination history (who was contacted, when, outcome) | BL-7.5 | 📝 | `BE/models/`, API | History tests | Entities |
-| BL-7.9 | Map UI for vet discovery (Leaflet/OSM; offline tile decision recorded) | BL-7.2 | 📝 | `FE/pages/act/` | Component tests with mocked tiles (real device: MV-7.3) | Map, markers, distance list **Not done:** no map; the ACT screen shows a distance-ranked list (tiles need a download/offline decision). |
+| BL-7.9 | Map UI for vet discovery (Leaflet/OSM; offline tile decision recorded) | BL-7.2 | 🟡 | `FE/pages/act/` | Component tests with mocked tiles (real device: MV-7.3) | Map, markers, distance list **Not done:** no map; the ACT screen shows a distance-ranked list (tiles need a download/offline decision). |
 | BL-7.10 | Paravet-assisted coordination (acting on behalf of a household with consent) | BL-9.3 | 📝 | `BE/`, `FE/` | Permission tests | Flow |
 | BL-7.11 | Offline vet cache and client-side nearest-by-Haversine fallback | BL-2.4 | ✅ (2026-12-08) | `FE/offline/` | Distance-ordering tests | Cache and fallback **Done:** `vets/nearbyVets.ts` falls back to the saved vet list with Haversine when the server is unreachable (labelled approximate); matches live PostGIS within 0.5% (2.24 vs 2.23 km, 28.33 vs 28.19 km); 10 tests. Caveat: the saved list is only as fresh as the last pull. |
 | BL-7.12 | Real SMS provider adapter interface (no implementation until MV-7.4) | MV-7.4 | 📝 | `BE/services/notify/` | Contract tests with fake provider | Interface only |
@@ -168,7 +168,7 @@
 | BL-10.2 | Main dashboard (today's reminders, pending approvals, sync state, alerts) | BL-10.1 | 🟡 (home page shows "Coming Soon") | `FE/pages/HomePage.tsx` | Component tests | Replace placeholders with live data |
 | BL-10.3 | KNOW screens (see BL-3.2, 3.3, 3.8) | Phase 3 | 📝 | `FE/pages/know/` | Component tests | Assemble |
 | BL-10.4 | WATCH screens (voice assistant, triage, reminders, knowledge assistant) | Phases 4–5 | 📝 | `FE/pages/watch/` | Component tests | Assemble |
-| BL-10.5 | ACT screens (cases, vet discovery, coordination, approvals, claims) | Phases 6–8 | 📝 | `FE/pages/act/` | Component tests | Assemble |
+| BL-10.5 | ACT screens (cases, vet discovery, coordination, approvals, claims) | Phases 6–8 | 🟡 | `FE/pages/act/` | Component tests | Assemble |
 | BL-10.6 | Notification centre | BL-5.11 | 📝 | `FE/` | Component tests | UI |
 | BL-10.7 | Settings (language, voice, data/privacy) | BL-4.1 | 🟡 | `FE/pages/settings/` | Persistence tests | UI |
 | BL-10.8 | `SIMULATED` badges on every simulated action, message and result | BL-7.5, BL-8.9 | 🟡 | shared component | Rendering test wherever a simulated payload appears | Component and usage |

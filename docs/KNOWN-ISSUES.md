@@ -50,3 +50,9 @@ Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: savin
 - Notification centre lists overdue/due-soon reminders inside the app only; no phone/push notifications (MV-5.4).
 - Accessibility: skip link, reduced-motion CSS and focus outlines only. No axe tests, no contrast or screen-reader audit (MV-10.2).
 - NOT built, with reasons: paravet mode (household switching and batch entry need a role decision, MV-11.2); outbreak map (cases have no stored location, and no map/tile decision); photo capture and identification (needs consented photos, a model and thresholds, MV-3.1/3.3).
+
+## Vet map and case summary (ACT page)
+- The map is a schematic SVG (you in the centre, vets by direction and relative distance), NOT a street map. No Leaflet or tiles were added: tiles need a network and the offline-tile decision is still open (BL-7.9). Grey dots are simulated vets.
+- Your position is kept in memory for the ACT screen only and never saved.
+- The case summary is built on the phone from the latest case; the location line appears only if the "share my location" box is ticked. English only. It is read-only: approval still goes through the approvals panel.
+- Covered by unit tests (layout, summary). NOT checked in a browser with real geolocation or a vet list, and not tested on a phone (MV-7.2).

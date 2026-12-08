@@ -2,6 +2,8 @@ import { SimulatedBadge } from '../components/SimulatedBadge'
 import { useState } from 'react'
 import { SignInPanel } from '../components/SignInPanel'
 import { ApprovalsPanel } from '../components/ApprovalsPanel'
+import { VetMap } from '../components/VetMap'
+import { CaseSummaryPanel } from '../components/CaseSummaryPanel'
 import { useI18n } from '../i18n/useI18n'
 import { findNearbyVets, type NearbyResult } from '../vets/nearbyVets'
 
@@ -12,6 +14,7 @@ export function ActPage() {
   const [consent, setConsent] = useState(false)
   const [status, setStatus] = useState<Status>('idle')
   const [result, setResult] = useState<NearbyResult | null>(null)
+  const [here, setHere] = useState<{ lat: number; lon: number } | null>(null)
 
   function search() {
     if (!consent) return
@@ -24,7 +27,8 @@ export function ActPage() {
       async (pos) => {
         setStatus('searching')
         try {
-          // Coordinates are used for this search only and are not saved.
+          // Coordinates stay in memory for this screen only and are never saved.
+          setHere({ lat: pos.coords.latitude, lon: pos.coords.longitude })
           setResult(await findNearbyVets(pos.coords.latitude, pos.coords.longitude, { radiusKm: 100 }))
           setStatus('done')
         } catch {
@@ -57,6 +61,7 @@ export function ActPage() {
       {status === 'done' && result ? (
         <>
           {result.source === 'offline_cache' ? <p className="voice-note">{t('act.offlineList')}</p> : null}
+          {here && result.vets.length > 0 ? <VetMap user={here} vets={result.vets} /> : null}
           {result.vets.length === 0 ? (
             <p>{t('act.none')}</p>
           ) : (
@@ -74,6 +79,7 @@ export function ActPage() {
           )}
         </>
       ) : null}
+      <CaseSummaryPanel location={here} shareLocation={consent} />
       <SignInPanel />
       <ApprovalsPanel />
     </section>
