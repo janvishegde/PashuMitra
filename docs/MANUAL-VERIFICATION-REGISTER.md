@@ -442,3 +442,7 @@
 ## Owner decisions of 2026-12-08 (provisional implementation authorisation)
 
 These items moved from "undecided" to "decided provisionally" and are marked 🟨 above: MV-2.1, MV-4.1, MV-5.2 (candidates only), MV-8.1, MV-11.1. A decision here lets code be built; it is **not** formal team approval (MV-1.2) and **not** a verification result. Pending and unchanged: vet review of the 10 warning-sign questions (MV-5.1); vaccination and breeding schedules (MV-5.3); Kannada translation review (MV-10.3); real-phone install (MV-1.3), offline and reconnection (MV-2.2); microphone and Kannada recognition (MV-4.2, 4.3); GPS accuracy (MV-7.2); live PostgreSQL/PostGIS run (MV-1.1, executed, awaiting owner confirmation); first GitHub CI run (MV-1.4); consented muzzle photographs and model validation (MV-3.1, 3.3); identification thresholds (MV-3.3); Karnataka ear-tag format (MV-3.x); exact pilot districts (MV-12.5); family comprehension testing (MV-8.3).
+
+## Added by the 2026-12-09 AI/ML implementation batch
+
+Nothing above was verified by this batch. New code that the register items must check: the RAG answer path (MV-5.2, 5.6, 5.7), the speech provider registry (MV-4.1 to 4.3), the shared triage fixtures (MV-5.1: vets must review the rules, and the fixtures' expected values follow the unreviewed rules), the safety prompt set (needs Kannada and vet-written prompts), and the Ask screen on a real phone offline (MV-1.3, MV-2.2).

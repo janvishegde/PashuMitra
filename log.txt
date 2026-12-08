@@ -1018,3 +1018,15 @@ No code changed. Updated docs/decisions/architecture-decisions.md (ADR-008..016 
 These are provisional authorisations, not formal team approval (MV-1.2). Known non-compliance:
  sync code still last-write-wins; contact-attempt log, owner role, mock OTP, source registry,
  model adapter not built. Nothing committed or pushed. Next: wait for owner go-ahead.
+
+=== 2026-12-09: AI/ML implementation batch (branch feature/ai-ml-core, local commits only) ===
+Backend: knowledge_sources/knowledge_chunks (migration 0008, applied to live PostGIS), ingest,
+ BM25 retrieval over VERIFIED sources only, LLM adapter (none/mock/openai-compatible, env config,
+ no key), grounded answer service (guard, citations, extractive fallback), /api/v1/knowledge/*
+ and /api/v1/rag/answer, triage mirror + shared fixtures, evaluation metrics, safety suite.
+Frontend: speech provider registry, askService + AskPanel on KNOW (offline-saved questions), Dexie v3.
+Live check on PostgreSQL: unverified source -> no_source; after review -> extractive with citation;
+ dose question -> refused. Test data deleted afterwards.
+Checks: scripts/check.sh green (backend 158 passed + 9 skipped + 1 xfail; frontend 156).
+Not done / not verified: no real corpus, no real model, no Kannada retrieval, no phone test.
+Commits are local; nothing pushed.
