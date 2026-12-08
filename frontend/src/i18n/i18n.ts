@@ -71,6 +71,14 @@ const EN = {
   'voice.failed': 'Voice did not work. Please type.',
   'voice.readAloud': 'Read aloud',
   'voice.noVoice': 'This phone cannot read this language aloud.',
+  'ask.title': 'Ask a question',
+  'ask.note': 'Answers come only from checked sources. I cannot diagnose or suggest medicines or doses. For a sick animal, call a vet.',
+  'ask.label': 'Your question',
+  'ask.send': 'Ask',
+  'ask.saved': 'Saved. I will answer when the internet is back.',
+  'ask.tooShort': 'Please write a little more.',
+  'ask.tooLong': 'The question is too long.',
+  'ask.failed': 'Could not ask now. Please try again.',
   'lang.label': 'Language',
 } as const
 
@@ -78,6 +86,9 @@ export type StringKey = keyof typeof EN
 export type Strings = Record<StringKey, string>
 
 const KN: Partial<Strings> = {
+  'ask.title': 'ಪ್ರಶ್ನೆ ಕೇಳಿ',
+  'ask.send': 'ಕೇಳಿ',
+  'ask.saved': 'ಉಳಿಸಲಾಗಿದೆ. ಇಂಟರ್ನೆಟ್ ಬಂದ ನಂತರ ಉತ್ತರಿಸುತ್ತೇನೆ.',
   'know.title': 'ಗುರುತು — ನನ್ನ ಪ್ರಾಣಿಗಳು',
   'know.animalType': 'ಪ್ರಾಣಿಯ ವಿಧ',
   'know.cow': 'ಹಸು',

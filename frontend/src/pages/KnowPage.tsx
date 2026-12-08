@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { liveQuery } from 'dexie'
 import { SPECIES_OPTIONS, AnimalFormError, animalService } from '../animals/animalService'
+import { AskPanel } from '../components/AskPanel'
 import { VoiceInput } from '../components/VoiceInput'
 import { SUPPORTED_LANGUAGES } from '../i18n/i18n'
 import { useI18n } from '../i18n/useI18n'
@@ -94,6 +95,7 @@ export function KnowPage() {
           ))}
         </ul>
       )}
+      <AskPanel />
     </section>
   )
 }

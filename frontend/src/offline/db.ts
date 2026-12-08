@@ -4,12 +4,13 @@ import {
   type AnimalRecord,
   type CaseRecord,
   type MetaRecord,
+  type QuestionRecord,
   type SyncQueueItemRecord,
   type VetRecord,
 } from './types'
 
 export const PASHUMITRA_DB_NAME = 'pashumitra_local'
-export const PASHUMITRA_DB_VERSION = 2
+export const PASHUMITRA_DB_VERSION = 3
 
 export class PashuMitraDB extends Dexie {
   animals!: Table<AnimalRecord, string>
@@ -17,6 +18,7 @@ export class PashuMitraDB extends Dexie {
   vets!: Table<VetRecord, string>
   sync_queue!: Table<SyncQueueItemRecord, string>
   meta!: Table<MetaRecord, string>
+  questions!: Table<QuestionRecord, string>
 
   constructor(dbName: string = PASHUMITRA_DB_NAME) {
     super(dbName)
@@ -36,7 +38,14 @@ export class PashuMitraDB extends Dexie {
     this.version(1).stores(stores)
 
     // Version 2: small key-value `meta` store (e.g. last vet pull time).
-    this.version(PASHUMITRA_DB_VERSION).stores({ ...stores, meta: 'key' })
+    this.version(2).stores({ ...stores, meta: 'key' })
+
+    // Version 3: farmer questions saved while offline, answered when the network returns.
+    this.version(PASHUMITRA_DB_VERSION).stores({
+      ...stores,
+      meta: 'key',
+      questions: 'question_id, status, created_at',
+    })
   }
 }
 

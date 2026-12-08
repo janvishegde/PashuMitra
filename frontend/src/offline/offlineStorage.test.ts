@@ -29,7 +29,7 @@ describe('PashuMitra IndexedDB Local Storage Foundation', () => {
     expect(testDb.isOpen()).toBe(true)
     expect(testDb.verno).toBe(PASHUMITRA_DB_VERSION)
     const tableNames = testDb.tables.map((t) => t.name).sort()
-    expect(tableNames).toEqual(['animals', 'cases', 'meta', 'sync_queue', 'vets'])
+    expect(tableNames).toEqual(['animals', 'cases', 'meta', 'questions', 'sync_queue', 'vets'])
   })
 
   it('creates, retrieves, lists, and deletes an Animal record', async () => {

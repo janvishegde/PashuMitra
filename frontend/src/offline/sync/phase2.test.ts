@@ -3,6 +3,7 @@ import Dexie from 'dexie'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   PASHUMITRA_DB_NAME,
+  PASHUMITRA_DB_VERSION,
   createOfflineQueueService,
   createPashuMitraDB,
   ensureDbOpen,
@@ -200,7 +201,7 @@ describe('Dexie v1 -> v2 upgrade', () => {
 
     const v2 = createPashuMitraDB(name)
     await ensureDbOpen(v2)
-    expect(v2.verno).toBe(2)
+    expect(v2.verno).toBe(PASHUMITRA_DB_VERSION)
     expect((await v2.animals.get('a-1'))?.species).toBe('cattle')
     expect((await v2.sync_queue.get('q-1'))?.sync_status).toBe('pending')
     expect(await v2.meta.count()).toBe(0)

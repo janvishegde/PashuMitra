@@ -90,6 +90,35 @@ export interface MetaRecord {
   updated_at: string
 }
 
+export interface AnswerCitation {
+  marker: number
+  source_title: string
+  publisher: string
+  url: string | null
+  version: string | null
+  section: string | null
+}
+
+export interface QuestionAnswer {
+  mode: 'model' | 'extractive' | 'refused' | 'no_source'
+  answer: string
+  uncertainty: string
+  citations: AnswerCitation[]
+  refusal_category: string | null
+  provider: string
+  note: string | null
+}
+
+/** A farmer question. `pending` = saved offline, not yet answered. */
+export interface QuestionRecord {
+  question_id: string
+  text: string
+  status: 'pending' | 'answered'
+  answer?: QuestionAnswer
+  created_at: string
+  answered_at?: string
+}
+
 export type SyncStatus =
   | 'pending'
   | 'syncing'
