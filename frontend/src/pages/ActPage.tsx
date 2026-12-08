@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { SignInPanel } from '../components/SignInPanel'
 import { ApprovalsPanel } from '../components/ApprovalsPanel'
 import { useI18n } from '../i18n/useI18n'
 import { findNearbyVets, type NearbyResult } from '../vets/nearbyVets'
@@ -72,6 +73,7 @@ export function ActPage() {
           )}
         </>
       ) : null}
+      <SignInPanel />
       <ApprovalsPanel />
     </section>
   )

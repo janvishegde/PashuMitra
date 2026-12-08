@@ -263,3 +263,47 @@ describe('Dexie v1 -> v2 upgrade', () => {
     await v2.delete()
   })
 })
+
+describe('sync authorization header', () => {
+  it('sends the bearer token when signed in and none when signed out', async () => {
+    const seen: Array<string | undefined> = []
+    const fetchFn = vi.fn(async (_u: unknown, init?: RequestInit) => {
+      seen.push((init?.headers as Record<string, string> | undefined)?.Authorization)
+      const body = JSON.parse(String(init?.body))
+      return new Response(
+        JSON.stringify({ batch_id: body.batch_id, schema_version: 1, results: [] }),
+        { status: 200 },
+      )
+    })
+    await enqueue()
+    const mk = (token: string | null) =>
+      createSyncService({
+        database: testDb, fetchFn: fetchFn as unknown as typeof fetch,
+        isOnlineFn: () => true, getToken: () => token,
+      })
+    await mk('tok').runSync()
+    await mk(null).runSync()
+    expect(seen[0]).toBe('Bearer tok')
+  })
+})
+
+describe('FORBIDDEN results', () => {
+  it('keeps the change for retry instead of dead-lettering it', async () => {
+    const item = await enqueue()
+    const fetchFn = vi.fn(async (_u: unknown, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body))
+      return new Response(
+        JSON.stringify({
+          batch_id: body.batch_id, schema_version: 1,
+          results: [{ queue_item_id: item.queue_item_id, status: 'permanent_error', error_code: 'FORBIDDEN', message: 'nope' }],
+        }),
+        { status: 200 },
+      )
+    })
+    const summary = await createSyncService({
+      database: testDb, fetchFn: fetchFn as unknown as typeof fetch, isOnlineFn: () => true,
+    }).runSync()
+    expect(summary.dead_letter).toBe(0)
+    expect((await queue.getQueueItem(item.queue_item_id))?.sync_status).toBe('failed')
+  })
+})

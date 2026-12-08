@@ -20,6 +20,8 @@ export interface ApiClientOptions {
   baseUrl?: string
   timeoutMs?: number
   fetchFn?: typeof fetch
+  /** Bearer token; defaults to none. Pass the signed-in token for protected endpoints. */
+  token?: string | null
 }
 
 /**
@@ -44,8 +46,10 @@ export function createApiClient(options: ApiClientOptions = {}) {
     try {
       response = await doFetch(`${baseUrl}${path}`, {
         method,
-        headers:
-          body === undefined ? undefined : { 'Content-Type': 'application/json' },
+        headers: {
+          ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+          ...(options.token ? { Authorization: `Bearer ${options.token}` } : {}),
+        },
         body: body === undefined ? undefined : JSON.stringify(body),
         signal: controller.signal,
       })

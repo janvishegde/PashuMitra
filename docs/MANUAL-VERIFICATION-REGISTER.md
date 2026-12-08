@@ -448,3 +448,4 @@ These items moved from "undecided" to "decided provisionally" and are marked ðŸŸ
 Nothing above was verified by this batch. New code that the register items must check: the RAG answer path (MV-5.2, 5.6, 5.7), the speech provider registry (MV-4.1 to 4.3), the shared triage fixtures (MV-5.1: vets must review the rules, and the fixtures' expected values follow the unreviewed rules), the safety prompt set (needs Kannada and vet-written prompts), and the Ask screen on a real phone offline (MV-1.3, MV-2.2).
 
 Also added 2026-12-09: sign-in (MV-11.1) and approval (MV-8.1) now have a mock path in code; neither was tested with real people or a real SMS. Contact-attempt records (ADR-016) are simulated only.
+Sign-in screen and household claiming (2026-12-09) were tried only in the desktop browser pane with a mock code. Needs a real-phone check (MV-1.3), a decision on pairing/inviting family (MV-8.1) and a safer household-claim rule.

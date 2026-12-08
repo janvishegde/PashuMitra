@@ -1047,3 +1047,11 @@ Backend: users/household_members/otp_challenges/auth_sessions (migration 0010), 
 Checks: ruff/mypy clean; backend 178 passed + 9 skipped + 1 xfail; live PostgreSQL 9 passed;
  migrations 0008-0011 applied to the dev database.
 Not done: frontend sign-in screen, sync endpoint authorization (BL-11.2), real SMS.
+
+=== 2026-12-09: sync authorization and sign-in UI ===
+Backend: per-item household membership check on /sync/batch for signed-in callers; REQUIRE_AUTH setting
+ (default false). Frontend: auth store, SignInPanel on ACT, bearer token on sync/approvals/ask,
+ FORBIDDEN treated as retryable. Browser test (REQUIRE_AUTH=true, live PostgreSQL): unsigned sync -> 401,
+ item kept; signed in, claimed household, retry -> accepted, DB shows owner + version 1. Test data deleted.
+Found and fixed: sync raced ahead of the household claim and dead-lettered the item -> now retried.
+Not done: other endpoints still unprotected, no pairing/invite flow, no real SMS or phone test.

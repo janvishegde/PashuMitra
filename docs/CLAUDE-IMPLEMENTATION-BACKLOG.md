@@ -153,7 +153,7 @@
 | BL-9.1 | Integrated offline workflows (register, profile, schedule, case creation, checklist all work with no network) | BL-3.2, BL-5.2, BL-5.11 | 📝 | `FE/` | Offline integration tests with `fake-indexeddb` and offline `fetch` | Integration and fixes |
 | BL-9.2 | Restart-recovery tests for every queued action type | BL-2.6 | 🟡 (queue recovery ✅) | `FE/offline/` tests | Simulated reload tests | Extend |
 | BL-9.3 | Paravet mode: switch household, batch entry, batch sync | BL-3.1, BL-11.3 | 📝 | `FE/pages/paravet/`, `BE/api/sync.py` | Isolation and batch tests | Mode and UI |
-| BL-9.4 | Household isolation locally and on the API | BL-11.2 | 📝 | `FE/offline/`, `BE/` | Cross-household access denied tests | Scoped repositories |
+| BL-9.4 | Household isolation locally and on the API | BL-11.2 | 📝 | `FE/offline/`, `BE/` | 🟡 (2026-12-09) | Scoped repositories | **Done:** `POST /sync/batch` checks household membership per item for signed-in callers (create, edit, move, case-to-animal); `REQUIRE_AUTH=true` makes sign-in mandatory (off by default for development). Not-yet-claimed households are retried, not dead-lettered. 5 backend + 2 frontend tests; browser test against live PostgreSQL. **Not done:** agent, claim-draft, knowledge-review and approvals-list endpoints are still unprotected; no animals/cases pull.
 | BL-9.5 | Consent records for assisted data entry | BL-11.4 | 📝 | `BE/models/consent.py` | Consent-required tests | Entity/flow |
 | BL-9.6 | Conflict-handling UI | BL-2.5 | 📝 | `FE/` | Component tests | UI |
 | BL-9.7 | Offline E2E scenarios (browser offline emulation) | BL-11.8 | 📝 | `tests/e2e/` | The scenarios | Playwright specs |
@@ -182,7 +182,7 @@
 
 | ID | Feature | Depends on | Status | Files / modules | Automated tests | Remaining work |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| BL-11.1 | Authentication (user model, login method per MV-11.1, sessions/tokens) | MV-11.1 | 📝 | `BE/core/security.py`, `BE/models/user.py`, migration | Auth tests | Implement and protect routes |
+| BL-11.1 | Authentication (user model, login method per MV-11.1, sessions/tokens) | MV-11.1 | 🟡 (2026-12-09) | `BE/core/security.py`, `BE/models/user.py`, migration | Auth tests | Implement and protect routes | **Done:** sign-in panel on ACT (mock code shown on screen, name, claim household, sign out); token sent on sync, approvals and questions. **Not done:** real SMS, secure token storage, Kannada text for most sign-in strings.
 | BL-11.2 | Household-level authorization on sync and agent endpoints | BL-11.1, BL-3.1 | 📝 | `BE/api/`, dependencies | Cross-household denial tests | Policy layer |
 | BL-11.3 | Roles and permissions (household member, paravet, vet, cooperative) | BL-11.1, MV-11.2 | 📝 | `BE/core/` | Permission matrix tests | Implement |
 | BL-11.4 | Consent management (location, history sharing, external submission) | BL-11.1 | 📝 | `BE/models/consent.py`, API, UI | Consent-enforcement tests | Entity and enforcement points |

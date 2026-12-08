@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { authStore } from '../auth/authStore'
 import { useI18n } from '../i18n/useI18n'
 import {
   fetchPendingApprovals,
@@ -36,7 +37,13 @@ export function ApprovalsPanel() {
 
   async function decide(item: PendingApproval, approved: boolean) {
     try {
-      await submitDecision(item, approved, name)
+      // Signed in: the server records the verified owner and ignores this typed name.
+      const signedInName = authStore.getState().user
+      await submitDecision(
+        item,
+        approved,
+        authStore.getToken() ? (signedInName?.display_name ?? signedInName?.phone ?? name) : name,
+      )
       setReload((n) => n + 1)
     } catch (e) {
       setError(e instanceof RangeError ? 'approvals.needName' : 'approvals.failed')

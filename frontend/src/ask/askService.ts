@@ -1,3 +1,4 @@
+import { authStore } from '../auth/authStore'
 import { ApiError, createApiClient } from '../services/apiClient'
 import { db as defaultDb, type PashuMitraDB } from '../offline/db'
 import type { QuestionAnswer, QuestionRecord } from '../offline/types'
@@ -35,7 +36,7 @@ function isOffline(e: unknown): boolean {
 
 export function createAskService(
   database: PashuMitraDB = defaultDb,
-  client: AskClient = createApiClient(),
+  client: AskClient = { postJson: (p, b) => createApiClient({ token: authStore.getToken() }).postJson(p, b) },
 ) {
   async function requestAnswer(text: string): Promise<QuestionAnswer> {
     return client.postJson<QuestionAnswer>('/api/v1/rag/answer', { question: text })

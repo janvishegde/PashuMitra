@@ -1,3 +1,4 @@
+import { authStore } from '../../auth/authStore'
 import { API_BASE_URL } from '../../config'
 import { db, type PashuMitraDB } from '../db'
 import { createOfflineQueueService } from '../queue'
@@ -57,6 +58,8 @@ export interface SyncServiceOptions {
   timeoutMs?: number
   fetchFn?: typeof fetch
   isOnlineFn?: () => boolean
+  /** Bearer token for the sync request; defaults to the signed-in user's. */
+  getToken?: () => string | null
 }
 
 function defaultIsOnline(): boolean {
@@ -123,6 +126,7 @@ export function createSyncService(options: SyncServiceOptions = {}) {
   const timeoutMs = options.timeoutMs ?? DEFAULT_SYNC_TIMEOUT_MS
   const fetchFn = options.fetchFn ?? fetch
   const isOnlineFn = options.isOnlineFn ?? defaultIsOnline
+  const getToken = options.getToken ?? (() => authStore.getToken())
   const queue = createOfflineQueueService(database)
 
   let isSyncInProgress = false
@@ -214,7 +218,10 @@ export function createSyncService(options: SyncServiceOptions = {}) {
         try {
           response = await fetchFn(`${baseUrl}/api/v1/sync/batch`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}),
+            },
             body: JSON.stringify(requestBody),
             signal: controller.signal,
           })
@@ -368,6 +375,18 @@ export function createSyncService(options: SyncServiceOptions = {}) {
             await queue.markRetryableFailure(
               item.queue_item_id,
               itemResult.message ?? 'Retryable server error.',
+              item.retry_count,
+            )
+            failedCount += 1
+          } else if (
+            itemResult.status === 'permanent_error' &&
+            itemResult.error_code === 'FORBIDDEN'
+          ) {
+            // Usually recoverable: the user has not claimed this household yet (ACT page).
+            // Keep the change and retry later instead of dead-lettering it.
+            await queue.markRetryableFailure(
+              item.queue_item_id,
+              itemResult.message ?? 'Not allowed for this household yet.',
               item.retry_count,
             )
             failedCount += 1

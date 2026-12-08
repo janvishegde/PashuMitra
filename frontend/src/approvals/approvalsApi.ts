@@ -1,3 +1,4 @@
+import { authStore } from '../auth/authStore'
 import { createApiClient } from '../services/apiClient'
 
 export interface PendingApproval {
@@ -15,7 +16,7 @@ export interface ApprovalClient {
   postJson: <T>(path: string, body: unknown) => Promise<T>
 }
 
-const defaultClient = (): ApprovalClient => createApiClient()
+const defaultClient = (): ApprovalClient => createApiClient({ token: authStore.getToken() })
 
 export function isPendingApproval(value: unknown): value is PendingApproval {
   if (typeof value !== 'object' || value === null) return false

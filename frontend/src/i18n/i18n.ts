@@ -79,6 +79,24 @@ const EN = {
   'ask.tooShort': 'Please write a little more.',
   'ask.tooLong': 'The question is too long.',
   'ask.failed': 'Could not ask now. Please try again.',
+  'auth.title': 'Sign in',
+  'auth.mockNotice': 'Test sign-in: no SMS is sent and the code appears on this screen. This is not real security yet.',
+  'auth.phone': 'Phone number',
+  'auth.sendCode': 'Get code',
+  'auth.code': 'Code',
+  'auth.verify': 'Sign in',
+  'auth.back': 'Back',
+  'auth.signedInAs': 'Signed in as',
+  'auth.name': 'Your name',
+  'auth.saveName': 'Save name',
+  'auth.claim': 'Make me the owner of this phone\'s household',
+  'auth.signOut': 'Sign out',
+  'auth.badPhone': 'Please enter a valid phone number.',
+  'auth.badCode': 'That code is not right, or it has expired.',
+  'auth.failed': 'Could not sign in. Please try again.',
+  'auth.offline': 'Signing in needs the internet.',
+  'auth.claimed': 'You are now the owner. Only you can approve actions.',
+  'auth.claimedElsewhere': 'This household already has an owner.',
   'lang.label': 'Language',
 } as const
 
@@ -86,6 +104,9 @@ export type StringKey = keyof typeof EN
 export type Strings = Record<StringKey, string>
 
 const KN: Partial<Strings> = {
+  'auth.title': 'ಸೈನ್ ಇನ್',
+  'auth.phone': 'ಫೋನ್ ಸಂಖ್ಯೆ',
+  'auth.signOut': 'ಸೈನ್ ಔಟ್',
   'ask.title': 'ಪ್ರಶ್ನೆ ಕೇಳಿ',
   'ask.send': 'ಕೇಳಿ',
   'ask.saved': 'ಉಳಿಸಲಾಗಿದೆ. ಇಂಟರ್ನೆಟ್ ಬಂದ ನಂತರ ಉತ್ತರಿಸುತ್ತೇನೆ.',
