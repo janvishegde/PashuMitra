@@ -15,7 +15,7 @@ PashuMitra is developed in 12 unified product phases, not by team member. Read t
 
 ## Owner Decisions and Git Workflow
 
-Owner decisions of 2026-12-08 are recorded in [`docs/decisions/architecture-decisions.md`](./docs/decisions/architecture-decisions.md) (ADR-008 to ADR-021) and summarised in section 4a of the roadmap. They are **provisional implementation authorisation, not formal team approval**. Notably, last-write-wins sync conflicts were rejected; the current code still uses them until BL-2.11 replaces it.
+Owner decisions of 2026-12-08 are recorded in [`docs/decisions/architecture-decisions.md`](./docs/decisions/architecture-decisions.md) (ADR-008 to ADR-021) and summarised in section 4a of the roadmap. They are **provisional implementation authorisation, not formal team approval**. Notably, last-write-wins sync conflicts were rejected; they were replaced on 2026-12-09 by version-based conflict detection (BL-2.11).
 
 Git: use local feature branches, commit after completed tasks, keep `main` intact, and **do not push to GitHub, force-push or rewrite history without explicit approval**.
 

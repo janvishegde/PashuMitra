@@ -130,13 +130,13 @@
 ### ADR-015 (REJECTED, superseded): Last-Write-Wins Conflict Policy for Offline Sync
 - **What it said:** The change with the later client timestamp wins; older changes return `superseded` and are silently dropped.
 - **Why it was rejected (owner decision, 2026-12-08):** It can silently overwrite important animal or case records, and it trusts phone clocks. Kept here as history only.
-- **Implementation note:** The code written for this ADR (`client_changed_at` columns in migration `20261208_0005`, the `superseded` result, clock clamping, tests) is **now out of line with the approved direction** and must be replaced under BL-2.11. It is not a valid conflict strategy until then.
+- **Implementation note:** The code written for this ADR (`client_changed_at` columns in migration `20261208_0005`, the `superseded` result, clock clamping, tests) was **replaced on 2026-12-09 by BL-2.11** (migration `20261209_0009` drops `client_changed_at`; `superseded` is gone).
 
 ### ADR-015 (APPROVED PROVISIONALLY, replacement): Version-Based Optimistic Concurrency for Offline Sync
 - **Decision:** Every animal and case row carries an integer `version`. A queued update states the `base_version` it was edited from. The server applies it only if `base_version` equals the stored version, then increments the version. Otherwise it returns an explicit **`conflict`** result carrying the current server version and record, and the losing client change is **preserved** (stored as a conflict record, not discarded). Creation uses `base_version = 0`. Nothing is overwritten silently. Client clocks are not used to decide anything.
 - **Consequences:** The family (or a paravet acting for them) must resolve a conflict; a conflict view is needed (BL-9.6). The sync result vocabulary changes (`superseded` removed, `conflict` added). The idempotency design (ADR-010) is unchanged. Approvals and agent actions keep their separate action-hash binding (ADR-019).
 - **Not decided:** the resolution UX (keep mine, keep theirs, merge fields) and a field-level merge rule.
-- **Status:** **Approved for provisional implementation by the project owner on 2026-12-08; not yet implemented** (BL-2.11). Formal team approval pending.
+- **Status:** **Approved for provisional implementation by the project owner on 2026-12-08; implemented 2026-12-09 (BL-2.11):** `version` columns, `base_version`, `conflict` result, `sync_conflicts` table, client `conflicts` store; tested on SQLite and live PostgreSQL. Resolution UX and conflict API not built. Formal team approval pending.
 
 ---
 

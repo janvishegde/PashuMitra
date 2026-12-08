@@ -17,6 +17,8 @@ export interface AnimalRecord {
   id_confidence?: number | null
   needs_user_confirmation?: boolean
   muzzle_embedding_ref?: string | null
+  /** Version last confirmed by the server (ADR-015). Absent until the first sync. */
+  version?: number
   vaccination_record_ids?: string[]
   created_at: string
   updated_at: string
@@ -63,6 +65,8 @@ export interface CaseRecord {
   assigned_vet_id?: string | null
   family_approval_status: FamilyApprovalStatus | string
   family_approval_at?: string | null
+  /** Version last confirmed by the server (ADR-015). Absent until the first sync. */
+  version?: number
   action_history?: CaseActionHistoryEntry[]
   latitude?: number | null
   longitude?: number | null
@@ -117,6 +121,23 @@ export interface QuestionRecord {
   answer?: QuestionAnswer
   created_at: string
   answered_at?: string
+}
+
+/**
+ * A change the server refused because the record had moved on (ADR-015). The phone's change
+ * is kept whole in `local_payload`, so nothing is lost. Resolution is undecided (MV-2.1).
+ */
+export interface ConflictRecord {
+  conflict_id: string
+  queue_item_id: string
+  entity_type: string
+  entity_id: string
+  base_version: number
+  server_version: number
+  local_payload: Record<string, unknown>
+  server_record: Record<string, unknown> | null
+  status: 'open' | 'resolved'
+  created_at: string
 }
 
 export type SyncStatus =

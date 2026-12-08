@@ -52,7 +52,7 @@
 - **Prerequisites:** Examples of realistic conflicts from the field research.
 - **Steps:** Discuss and record the decision as an ADR.
 - **Expected:** Written policy covering animals, cases and approvals.
-- **Actual result:** Owner decision 2026-12-08: **last-write-wins REJECTED**; use version-based optimistic concurrency with explicit conflicts that preserve both versions (ADR-015 replacement). Provisional implementation authorisation only. Existing last-write-wins code must be replaced (BL-2.11). Conflict resolution UX still undecided. · **Status:** 🟨 decided provisionally, not implemented, awaiting formal team approval
+- **Actual result:** Owner decision 2026-12-08: **last-write-wins REJECTED**; use version-based optimistic concurrency with explicit conflicts that preserve both versions (ADR-015 replacement). Provisional implementation authorisation only. Last-write-wins code was replaced by version-based conflicts on 2026-12-09 (BL-2.11); resolution UX still undecided. Conflict resolution UX still undecided. · **Status:** 🟨 decided provisionally, detection implemented, resolution UX undecided, awaiting formal team approval
 
 ### MV-2.2 — Real-phone offline and reconnect behaviour
 - **Objective:** Confirm records created in airplane mode sync once after reconnection, including after the app is killed.

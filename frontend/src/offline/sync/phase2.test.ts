@@ -31,27 +31,82 @@ const enqueue = () =>
     payload: { household_id: crypto.randomUUID(), species: 'cattle' },
   })
 
-describe('superseded results (ADR-015)', () => {
-  it('treats superseded as completed, not an error', async () => {
-    const item = await enqueue()
-    const fetchFn = vi.fn(async (_u: unknown, init?: RequestInit) => {
+describe('version conflicts (ADR-015)', () => {
+  const respond = (build: (body: { items: Array<Record<string, unknown>> }) => unknown[]) =>
+    vi.fn(async (_u: unknown, init?: RequestInit) => {
       const body = JSON.parse(String(init?.body))
       return new Response(
-        JSON.stringify({
-          batch_id: body.batch_id,
-          schema_version: 1,
-          results: [{ queue_item_id: item.queue_item_id, status: 'superseded' }],
-        }),
+        JSON.stringify({ batch_id: body.batch_id, schema_version: 1, results: build(body) }),
         { status: 200 },
       )
     })
-    const summary = await createSyncService({
+  const service = (fetchFn: unknown) =>
+    createSyncService({
       database: testDb,
-      fetchFn: fetchFn as unknown as typeof fetch,
+      fetchFn: fetchFn as typeof fetch,
       isOnlineFn: () => true,
-    }).runSync()
-    expect(summary.outcome).toBe('completed')
+    })
+
+  it('keeps a refused change as a conflict and never retries it', async () => {
+    const item = await enqueue()
+    const fetchFn = respond(() => [
+      {
+        queue_item_id: item.queue_item_id,
+        status: 'conflict',
+        conflict_id: 'c-1',
+        server_version: 4,
+        server_record: { name_or_label: 'Other phone' },
+      },
+    ])
+    const summary = await service(fetchFn).runSync()
+    expect(summary.conflicts).toBe(1)
     expect((await queue.getQueueItem(item.queue_item_id))?.sync_status).toBe('completed')
+    const [c] = await testDb.conflicts.toArray()
+    expect(c).toMatchObject({ conflict_id: 'c-1', server_version: 4, status: 'open', base_version: 0 })
+    expect(c.local_payload).toMatchObject({ species: 'cattle' })
+    expect(c.server_record).toEqual({ name_or_label: 'Other phone' })
+    expect((await service(fetchFn).runSync()).outcome).toBe('idle')
+  })
+
+  it('sends base_version from the confirmed local version and stores the new version', async () => {
+    const animalId = crypto.randomUUID()
+    await testDb.animals.put({
+      animal_id: animalId, household_id: 'h', species: 'cattle', version: 3,
+      created_at: 'x', updated_at: 'x',
+    })
+    const item = await queue.enqueueAction({
+      action_type: 'animal.upsert', entity_type: 'animal', entity_id: animalId,
+      payload: { household_id: 'h', species: 'cattle' },
+    })
+    let sent: Array<Record<string, unknown>> = []
+    const fetchFn = respond((body) => {
+      sent = body.items
+      return [{ queue_item_id: item.queue_item_id, status: 'accepted', version: 4 }]
+    })
+    await service(fetchFn).runSync()
+    expect(sent[0].base_version).toBe(3)
+    expect((await testDb.animals.get(animalId))?.version).toBe(4)
+  })
+
+  it('chains base versions for several changes to one record in one batch', async () => {
+    const animalId = crypto.randomUUID()
+    const mk = () =>
+      queue.enqueueAction({
+        action_type: 'animal.upsert', entity_type: 'animal', entity_id: animalId,
+        payload: { household_id: 'h', species: 'cattle' },
+      })
+    const first = await mk()
+    const second = await mk()
+    let sent: Array<Record<string, unknown>> = []
+    const fetchFn = respond((body) => {
+      sent = body.items
+      return [
+        { queue_item_id: first.queue_item_id, status: 'accepted', version: 1 },
+        { queue_item_id: second.queue_item_id, status: 'accepted', version: 2 },
+      ]
+    })
+    await service(fetchFn).runSync()
+    expect(sent.map((i) => i.base_version)).toEqual([0, 1])
   })
 })
 

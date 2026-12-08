@@ -3,6 +3,7 @@ import {
   LocalStorageError,
   type AnimalRecord,
   type CaseRecord,
+  type ConflictRecord,
   type MetaRecord,
   type QuestionRecord,
   type SyncQueueItemRecord,
@@ -10,7 +11,7 @@ import {
 } from './types'
 
 export const PASHUMITRA_DB_NAME = 'pashumitra_local'
-export const PASHUMITRA_DB_VERSION = 3
+export const PASHUMITRA_DB_VERSION = 4
 
 export class PashuMitraDB extends Dexie {
   animals!: Table<AnimalRecord, string>
@@ -19,6 +20,7 @@ export class PashuMitraDB extends Dexie {
   sync_queue!: Table<SyncQueueItemRecord, string>
   meta!: Table<MetaRecord, string>
   questions!: Table<QuestionRecord, string>
+  conflicts!: Table<ConflictRecord, string>
 
   constructor(dbName: string = PASHUMITRA_DB_NAME) {
     super(dbName)
@@ -41,10 +43,18 @@ export class PashuMitraDB extends Dexie {
     this.version(2).stores({ ...stores, meta: 'key' })
 
     // Version 3: farmer questions saved while offline, answered when the network returns.
+    this.version(3).stores({
+      ...stores,
+      meta: 'key',
+      questions: 'question_id, status, created_at',
+    })
+
+    // Version 4: changes the server refused as version conflicts, kept for resolution.
     this.version(PASHUMITRA_DB_VERSION).stores({
       ...stores,
       meta: 'key',
       questions: 'question_id, status, created_at',
+      conflicts: 'conflict_id, entity_id, status, created_at',
     })
   }
 }

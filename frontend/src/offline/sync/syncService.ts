@@ -9,7 +9,7 @@ export const DEFAULT_SYNC_TIMEOUT_MS = 10_000
 export type ServerItemResultStatus =
   | 'accepted'
   | 'duplicate'
-  | 'superseded'
+  | 'conflict'
   | 'retryable_error'
   | 'permanent_error'
 
@@ -20,6 +20,10 @@ export interface ServerSyncItemResult {
   entity_id?: string | null
   error_code?: string | null
   message?: string | null
+  version?: number | null
+  conflict_id?: string | null
+  server_version?: number | null
+  server_record?: Record<string, unknown> | null
 }
 
 export interface ServerSyncBatchResponse {
@@ -41,6 +45,8 @@ export interface SyncRunSummary {
   completed: number
   failed: number
   dead_letter: number
+  /** Items the server refused as version conflicts (kept in the `conflicts` table). */
+  conflicts?: number
   error?: string
 }
 
@@ -68,6 +74,46 @@ function isValidServerResponse(
   }
   const obj = data as Record<string, unknown>
   return Array.isArray(obj.results)
+}
+
+/**
+ * The version each queued change is based on: the server version the phone last confirmed for
+ * that record, plus one for each earlier change to the same record in this batch (an accepted
+ * update adds exactly one). A record never synced has no version and is based on 0 (create).
+ */
+async function computeBaseVersions(
+  database: PashuMitraDB,
+  items: SyncQueueItemRecord[],
+): Promise<Map<string, number>> {
+  const result = new Map<string, number>()
+  const seen = new Map<string, number>()
+  for (const item of items) {
+    const key = `${item.entity_type}:${item.entity_id}`
+    const earlier = seen.get(key) ?? 0
+    const confirmed = await localVersion(database, item.entity_type, item.entity_id)
+    result.set(item.queue_item_id, confirmed + earlier)
+    seen.set(key, earlier + 1)
+  }
+  return result
+}
+
+async function localVersion(database: PashuMitraDB, type: string, id: string): Promise<number> {
+  const row =
+    type === 'animal'
+      ? await database.animals.get(id)
+      : type === 'case'
+        ? await database.cases.get(id)
+        : undefined
+  return row?.version ?? 0
+}
+
+async function recordServerVersion(
+  database: PashuMitraDB,
+  item: SyncQueueItemRecord,
+  version: number,
+): Promise<void> {
+  if (item.entity_type === 'animal') await database.animals.update(item.entity_id, { version })
+  else if (item.entity_type === 'case') await database.cases.update(item.entity_id, { version })
 }
 
 export function createSyncService(options: SyncServiceOptions = {}) {
@@ -144,6 +190,7 @@ export function createSyncService(options: SyncServiceOptions = {}) {
           syncingItems.push(await queue.markSyncing(item.queue_item_id))
         }
 
+        const baseVersions = await computeBaseVersions(database, syncingItems)
         const batchId = generateUuid()
         const requestBody = {
           batch_id: batchId,
@@ -156,6 +203,7 @@ export function createSyncService(options: SyncServiceOptions = {}) {
             entity_id: item.entity_id,
             payload: item.payload,
             created_at: item.created_at,
+            base_version: baseVersions.get(item.queue_item_id) ?? 0,
           })),
         }
 
@@ -259,6 +307,7 @@ export function createSyncService(options: SyncServiceOptions = {}) {
         let completedCount = 0
         let failedCount = 0
         let deadLetterCount = 0
+        let conflictCount = 0
 
         for (const item of syncingItems) {
           if (
@@ -288,12 +337,31 @@ export function createSyncService(options: SyncServiceOptions = {}) {
             continue
           }
 
-          if (
+          if (itemResult.status === 'conflict') {
+            // Nothing was applied. Keep the phone's change and the server's state; never retry
+            // blindly, because that could overwrite someone else's edit (ADR-015).
+            await database.conflicts.put({
+              conflict_id: itemResult.conflict_id ?? generateUuid(),
+              queue_item_id: item.queue_item_id,
+              entity_type: item.entity_type,
+              entity_id: item.entity_id,
+              base_version: baseVersions.get(item.queue_item_id) ?? 0,
+              server_version: itemResult.server_version ?? 0,
+              local_payload: item.payload,
+              server_record: itemResult.server_record ?? null,
+              status: 'open',
+              created_at: new Date().toISOString(),
+            })
+            await queue.markCompleted(item.queue_item_id, item.retry_count)
+            conflictCount += 1
+            completedCount += 1
+          } else if (
             itemResult.status === 'accepted' ||
-            itemResult.status === 'duplicate' ||
-            // A newer server copy exists (last-write-wins, ADR-015); nothing to retry.
-            itemResult.status === 'superseded'
+            itemResult.status === 'duplicate'
           ) {
+            if (itemResult.status === 'accepted' && typeof itemResult.version === 'number') {
+              await recordServerVersion(database, item, itemResult.version)
+            }
             await queue.markCompleted(item.queue_item_id, item.retry_count)
             completedCount += 1
           } else if (itemResult.status === 'retryable_error') {
@@ -334,6 +402,7 @@ export function createSyncService(options: SyncServiceOptions = {}) {
           completed: completedCount,
           failed: failedCount,
           dead_letter: deadLetterCount,
+          conflicts: conflictCount,
         }
       } finally {
         isSyncInProgress = false

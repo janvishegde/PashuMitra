@@ -1030,3 +1030,11 @@ Live check on PostgreSQL: unverified source -> no_source; after review -> extrac
 Checks: scripts/check.sh green (backend 158 passed + 9 skipped + 1 xfail; frontend 156).
 Not done / not verified: no real corpus, no real model, no Kannada retrieval, no phone test.
 Commits are local; nothing pushed.
+
+=== 2026-12-09: BL-2.11 version-based sync conflicts (replaces last-write-wins) ===
+Backend: version columns, base_version on sync items, conflict result with server_version and
+ server_record, sync_conflicts table preserving the refused change, conflict replay stays conflict.
+ Migration 0009 (drops client_changed_at) applied to live PostgreSQL; 9 live tests pass; live curl:
+ create v1, update v2, stale update -> conflict (server_version 2). Test data removed.
+Frontend: base_version chaining, Dexie v4 conflicts table, accepted versions stored locally.
+Not done: conflict resolution UX/API (undecided), BL-9.6 screen.
