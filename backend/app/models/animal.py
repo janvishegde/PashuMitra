@@ -1,7 +1,7 @@
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import DateTime, String, Uuid
+from sqlalchemy import DateTime, Integer, String, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -44,8 +44,6 @@ class Animal(Base):
         default=utc_now,
         onupdate=utc_now,
     )
-    # Client-side timestamp of the last accepted change (last-write-wins, ADR-015).
-    client_changed_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True),
-        nullable=True,
-    )
+    # Optimistic-concurrency counter (ADR-015). Starts at 1 and rises by 1 on every accepted
+    # update. A client must send the version it last saw (base_version) to change a record.
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")

@@ -13,6 +13,7 @@ from app.db.session import get_db
 from app.main import create_app
 from app.models.animal import Animal
 from app.models.case import Case
+from app.models.sync_conflict import SyncConflict
 from app.models.sync_idempotency import SyncIdempotencyRecord
 from app.schemas.sync import MAX_SYNC_BATCH_SIZE
 from app.services.sync_service import ACTION_HANDLERS
@@ -29,6 +30,7 @@ def sync_env(tmp_path: Path):
         Animal.__table__,
         Case.__table__,
         SyncIdempotencyRecord.__table__,
+        SyncConflict.__table__,
     ]
     for tbl in tables:
         tbl.create(bind=engine)
@@ -455,14 +457,17 @@ def test_arbitrary_payload_fields_cannot_overwrite_protected_attributes(
         assert saved.created_at.year >= 2026
 
 
-def _animal_item(entity_id: str, household_id: str, label: str, created_at: str) -> dict:
+def _animal_item(
+    entity_id: str, household_id: str, label: str, base_version: int | None = None
+) -> dict:
     item = _make_item(
         action_type="animal.upsert",
         entity_type="animal",
         entity_id=entity_id,
         payload={"household_id": household_id, "species": "cattle", "name_or_label": label},
     )
-    item["created_at"] = created_at
+    if base_version is not None:
+        item["base_version"] = base_version
     return item
 
 
@@ -475,65 +480,116 @@ def _post(client, items: list[dict]) -> list[dict]:
     return resp.json()["results"]
 
 
-def test_older_change_is_superseded_and_not_applied(sync_env) -> None:
+def test_create_starts_at_version_1_and_each_update_adds_one(sync_env) -> None:
     client, session_factory = sync_env
-    animal_id, household_id = str(uuid.uuid4()), str(uuid.uuid4())
-
-    newer = _animal_item(animal_id, household_id, "Newer", "2026-12-07T10:00:00Z")
-    older = _animal_item(animal_id, household_id, "Older", "2026-12-07T09:00:00Z")
-    assert _post(client, [newer])[0]["status"] == "accepted"
-    assert _post(client, [older])[0]["status"] == "superseded"
-
+    aid, hid = str(uuid.uuid4()), str(uuid.uuid4())
+    created = _post(client, [_animal_item(aid, hid, "A", base_version=0)])[0]
+    assert (created["status"], created["version"]) == ("accepted", 1)
+    updated = _post(client, [_animal_item(aid, hid, "B", base_version=1)])[0]
+    assert (updated["status"], updated["version"]) == ("accepted", 2)
     with session_factory() as db:
-        animal = db.get(Animal, uuid.UUID(animal_id))
-        assert animal is not None and animal.name_or_label == "Newer"
+        animal = db.get(Animal, uuid.UUID(aid))
+        assert animal is not None and (animal.name_or_label, animal.version) == ("B", 2)
 
 
-def test_newer_change_overwrites_and_equal_timestamp_applies(sync_env) -> None:
+def test_stale_update_is_a_conflict_that_does_not_overwrite(sync_env) -> None:
     client, session_factory = sync_env
-    animal_id, household_id = str(uuid.uuid4()), str(uuid.uuid4())
-
-    first = _animal_item(animal_id, household_id, "First", "2026-12-07T09:00:00Z")
-    same = _animal_item(animal_id, household_id, "Same", "2026-12-07T09:00:00Z")
-    later = _animal_item(animal_id, household_id, "Later", "2026-12-07T11:00:00Z")
-    assert [r["status"] for r in _post(client, [first, same, later])] == [
-        "accepted",
-        "accepted",
-        "accepted",
-    ]
+    aid, hid = str(uuid.uuid4()), str(uuid.uuid4())
+    _post(client, [_animal_item(aid, hid, "Original", base_version=0)])
+    _post(client, [_animal_item(aid, hid, "PhoneA", base_version=1)])  # now version 2
+    res = _post(client, [_animal_item(aid, hid, "PhoneB", base_version=1)])[0]  # stale
+    assert res["status"] == "conflict" and res["error_code"] == "VERSION_CONFLICT"
+    assert res["server_version"] == 2
+    assert res["server_record"]["name_or_label"] == "PhoneA"
+    assert res["conflict_id"]
     with session_factory() as db:
-        animal = db.get(Animal, uuid.UUID(animal_id))
-        assert animal is not None and animal.name_or_label == "Later"
+        animal = db.get(Animal, uuid.UUID(aid))
+        assert animal is not None and animal.name_or_label == "PhoneA" and animal.version == 2
 
 
-def test_future_client_clock_is_clamped_so_it_cannot_block_later_edits(sync_env) -> None:
+def test_conflict_preserves_the_losing_change(sync_env) -> None:
+    from app.models.sync_conflict import SyncConflict
+
     client, session_factory = sync_env
-    animal_id, household_id = str(uuid.uuid4()), str(uuid.uuid4())
-
-    skewed = _animal_item(animal_id, household_id, "Skewed", "2099-01-01T00:00:00Z")
-    assert _post(client, [skewed])[0]["status"] == "accepted"
-
+    aid, hid = str(uuid.uuid4()), str(uuid.uuid4())
+    _post(client, [_animal_item(aid, hid, "Original", base_version=0)])
+    _post(client, [_animal_item(aid, hid, "PhoneA", base_version=1)])
+    _post(client, [_animal_item(aid, hid, "PhoneB", base_version=1)])
     with session_factory() as db:
-        animal = db.get(Animal, uuid.UUID(animal_id))
-        assert animal is not None and animal.client_changed_at is not None
-        assert animal.client_changed_at.year < 2099
-
-    # A normal edit made "now" must still win over the skewed one.
-    from datetime import UTC, datetime
-
-    now = datetime.now(UTC).isoformat().replace("+00:00", "Z")
-    fresh = _animal_item(animal_id, household_id, "Fresh", now)
-    assert _post(client, [fresh])[0]["status"] in {"accepted", "superseded"}
+        rows = db.query(SyncConflict).all()
+        assert len(rows) == 1
+        c = rows[0]
+        assert c.client_payload["name_or_label"] == "PhoneB"
+        assert (c.base_version, c.server_version, c.status) == (1, 2, "open")
+        assert c.server_snapshot is not None and c.server_snapshot["name_or_label"] == "PhoneA"
 
 
-def test_superseded_replay_is_duplicate(sync_env) -> None:
+def test_missing_base_version_on_existing_record_is_a_conflict(sync_env) -> None:
+    client, session_factory = sync_env
+    aid, hid = str(uuid.uuid4()), str(uuid.uuid4())
+    _post(client, [_animal_item(aid, hid, "One")])  # create without base: allowed
+    res = _post(client, [_animal_item(aid, hid, "Two")])[0]  # update without base: not allowed
+    assert res["status"] == "conflict"
+    with session_factory() as db:
+        animal = db.get(Animal, uuid.UUID(aid))
+        assert animal is not None and animal.name_or_label == "One"
+
+
+def test_base_version_ahead_of_server_is_a_conflict(sync_env) -> None:
     client, _ = sync_env
-    animal_id, household_id = str(uuid.uuid4()), str(uuid.uuid4())
-    newer = _animal_item(animal_id, household_id, "Newer", "2026-12-07T10:00:00Z")
-    older = _animal_item(animal_id, household_id, "Older", "2026-12-07T09:00:00Z")
-    _post(client, [newer])
-    assert _post(client, [older])[0]["status"] == "superseded"
-    assert _post(client, [older])[0]["status"] == "duplicate"
+    aid, hid = str(uuid.uuid4()), str(uuid.uuid4())
+    res = _post(client, [_animal_item(aid, hid, "Ghost", base_version=5)])[0]
+    assert res["status"] == "conflict" and res["server_version"] == 0
+    assert res["server_record"] is None
+
+
+def test_same_batch_chained_updates_apply_in_order(sync_env) -> None:
+    client, session_factory = sync_env
+    aid, hid = str(uuid.uuid4()), str(uuid.uuid4())
+    results = _post(client, [
+        _animal_item(aid, hid, "v1", base_version=0),
+        _animal_item(aid, hid, "v2", base_version=1),
+        _animal_item(aid, hid, "v3", base_version=2),
+    ])
+    assert [(r["status"], r["version"]) for r in results] == [
+        ("accepted", 1), ("accepted", 2), ("accepted", 3)]
+    with session_factory() as db:
+        animal = db.get(Animal, uuid.UUID(aid))
+        assert animal is not None and animal.name_or_label == "v3"
+
+
+def test_conflict_replay_is_still_a_conflict_not_a_duplicate(sync_env) -> None:
+    from app.models.sync_conflict import SyncConflict
+
+    client, session_factory = sync_env
+    aid, hid = str(uuid.uuid4()), str(uuid.uuid4())
+    _post(client, [_animal_item(aid, hid, "Original", base_version=0)])
+    _post(client, [_animal_item(aid, hid, "PhoneA", base_version=1)])
+    stale = _animal_item(aid, hid, "PhoneB", base_version=1)
+    first = _post(client, [stale])[0]
+    again = _post(client, [stale])[0]
+    assert again["status"] == "conflict" and again["conflict_id"] == first["conflict_id"]
+    with session_factory() as db:
+        assert db.query(SyncConflict).count() == 1  # replay does not duplicate the record
+
+
+def test_case_conflicts_too(sync_env) -> None:
+    client, _ = sync_env
+    aid, hid, cid = str(uuid.uuid4()), str(uuid.uuid4()), str(uuid.uuid4())
+    _post(client, [_animal_item(aid, hid, "A", base_version=0)])
+
+    def case_item(text: str, base: int) -> dict:
+        item = _make_item(
+            action_type="case.upsert", entity_type="case", entity_id=cid,
+            payload={"animal_id": aid, "farmer_observations": text},
+        )
+        item["base_version"] = base
+        return item
+
+    assert _post(client, [case_item("first", 0)])[0]["version"] == 1
+    assert _post(client, [case_item("second", 1)])[0]["version"] == 2
+    res = _post(client, [case_item("stale", 1)])[0]
+    assert res["status"] == "conflict" and res["server_record"]["farmer_observations"] == "second"
 
 
 def test_action_registry_matches_supported_actions() -> None:
@@ -547,8 +603,8 @@ def test_duplicate_gov_tag_on_another_animal_is_permanent_error(sync_env) -> Non
     client, session_factory = sync_env
     household_id = str(uuid.uuid4())
 
-    def tagged(entity_id: str, tag: str) -> dict:
-        item = _animal_item(entity_id, household_id, "x", "2026-12-07T09:00:00Z")
+    def tagged(entity_id: str, tag: str, base: int | None = None) -> dict:
+        item = _animal_item(entity_id, household_id, "x", base)
         item["payload"]["gov_tag_id"] = tag
         return item
 
@@ -558,7 +614,7 @@ def test_duplicate_gov_tag_on_another_animal_is_permanent_error(sync_env) -> Non
     assert result["status"] == "permanent_error"
     assert result["error_code"] == "DUPLICATE_TAG"
     # Re-sending the same animal with its own tag is not a clash.
-    assert _post(client, [tagged(first, "KA001")])[0]["status"] == "accepted"
+    assert _post(client, [tagged(first, "KA001", 1)])[0]["status"] == "accepted"
     with session_factory() as db:
         animal = db.get(Animal, uuid.UUID(first))
         assert animal is not None and animal.gov_tag_id == "KA001"

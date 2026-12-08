@@ -88,8 +88,8 @@ def test_alembic_migration_configuration_loads() -> None:
     )
     script = ScriptDirectory.from_config(alembic_cfg)
     revisions = list(script.walk_revisions())
-    assert len(revisions) >= 8
-    assert revisions[0].revision == "20261209_0008"
+    assert len(revisions) >= 9
+    assert revisions[0].revision == "20261209_0009"
     # The chain must be linear: each revision's parent is the next one in the list.
     for newer, older in zip(revisions, revisions[1:], strict=False):
         assert newer.down_revision == older.revision

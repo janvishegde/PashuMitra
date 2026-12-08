@@ -4,8 +4,8 @@ import hashlib
 import json
 import re
 from collections.abc import Callable
-from datetime import UTC, datetime
-from typing import Any, Literal
+from dataclasses import dataclass
+from typing import Any
 from uuid import UUID
 
 from pydantic import ValidationError
@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.models.animal import Animal
 from app.models.case import Case
+from app.models.sync_conflict import SyncConflict
 from app.models.sync_idempotency import SyncIdempotencyRecord
 from app.schemas.sync import (
     MAX_SYNC_BATCH_SIZE,
@@ -24,23 +25,67 @@ from app.schemas.sync import (
     SyncBatchResponse,
 )
 
-HandlerOutcome = Literal["applied", "superseded"]
+
+@dataclass(frozen=True)
+class HandlerOutcome:
+    """Result of one handler. ``conflict`` means nothing was applied (ADR-015)."""
+
+    applied: bool
+    version: int
+    conflict_id: UUID | None = None
+    server_record: dict[str, Any] | None = None
 
 
-def _as_utc(value: datetime) -> datetime:
-    """Normalise to timezone-aware UTC (SQLite returns naive datetimes)."""
-    if value.tzinfo is None:
-        return value.replace(tzinfo=UTC)
-    return value.astimezone(UTC)
+def _animal_snapshot(a: Animal) -> dict[str, Any]:
+    return {
+        "animal_id": str(a.animal_id),
+        "household_id": str(a.household_id),
+        "species": a.species,
+        "name_or_label": a.name_or_label,
+        "gov_tag_id": a.gov_tag_id,
+        "version": a.version,
+    }
 
 
-def _effective_change_time(item: "SyncBatchItemRequest") -> datetime:
-    """Client timestamp, clamped so a device clock in the future cannot always win."""
-    return min(_as_utc(item.created_at), datetime.now(UTC))
+def _case_snapshot(c: Case) -> dict[str, Any]:
+    return {
+        "case_id": str(c.case_id),
+        "animal_id": str(c.animal_id),
+        "status": c.status,
+        "farmer_observations": c.farmer_observations,
+        "triage_metadata": c.triage_metadata,
+        "family_approval_status": c.family_approval_status,
+        "version": c.version,
+    }
 
 
-def _is_stale(stored: datetime | None, incoming: datetime) -> bool:
-    return stored is not None and incoming < _as_utc(stored)
+def _conflict(
+    session: Session,
+    item: SyncBatchItemRequest,
+    server_version: int,
+    snapshot: dict[str, Any] | None,
+) -> HandlerOutcome:
+    """Keep the rejected change whole and report the server's current state."""
+    record = SyncConflict(
+        entity_type=item.entity_type,
+        entity_id=item.entity_id,
+        queue_item_id=item.queue_item_id,
+        base_version=item.base_version,
+        server_version=server_version,
+        client_payload=item.payload,
+        server_snapshot=snapshot,
+    )
+    session.add(record)
+    session.flush()
+    return HandlerOutcome(False, server_version, record.conflict_id, snapshot)
+
+
+def _version_matches(current: int | None, base: int | None) -> bool:
+    """Create when the record is absent and the client claims no base; update only when the
+    client's base equals the server's version. A missing base on an existing record is stale."""
+    if current is None:
+        return base in (None, 0)
+    return base == current
 
 
 class SyncBatchTooLargeError(ValueError):
@@ -102,8 +147,11 @@ def _upsert_animal(session: Session, item: SyncBatchItemRequest) -> HandlerOutco
                 "DUPLICATE_TAG", "Another animal already uses this tag number."
             )
 
-    changed_at = _effective_change_time(item)
     existing = session.get(Animal, item.entity_id)
+    if not _version_matches(existing.version if existing else None, item.base_version):
+        if existing is None:
+            return _conflict(session, item, 0, None)
+        return _conflict(session, item, existing.version, _animal_snapshot(existing))
     if existing is None:
         session.add(
             Animal(
@@ -112,18 +160,16 @@ def _upsert_animal(session: Session, item: SyncBatchItemRequest) -> HandlerOutco
                 species=species.strip(),
                 name_or_label=name_or_label,
                 gov_tag_id=gov_tag_id,
-                client_changed_at=changed_at,
+                version=1,
             )
         )
-    else:
-        if _is_stale(existing.client_changed_at, changed_at):
-            return "superseded"
-        existing.client_changed_at = changed_at
-        existing.household_id = household_id
-        existing.species = species.strip()
-        existing.name_or_label = name_or_label
-        existing.gov_tag_id = gov_tag_id
-    return "applied"
+        return HandlerOutcome(True, 1)
+    existing.version += 1
+    existing.household_id = household_id
+    existing.species = species.strip()
+    existing.name_or_label = name_or_label
+    existing.gov_tag_id = gov_tag_id
+    return HandlerOutcome(True, existing.version)
 
 
 def _upsert_case(session: Session, item: SyncBatchItemRequest) -> HandlerOutcome:
@@ -160,8 +206,11 @@ def _upsert_case(session: Session, item: SyncBatchItemRequest) -> HandlerOutcome
             "VALIDATION_ERROR", "Field 'triage_metadata' must be an object."
         )
 
-    changed_at = _effective_change_time(item)
     existing = session.get(Case, item.entity_id)
+    if not _version_matches(existing.version if existing else None, item.base_version):
+        if existing is None:
+            return _conflict(session, item, 0, None)
+        return _conflict(session, item, existing.version, _case_snapshot(existing))
     if existing is None:
         session.add(
             Case(
@@ -171,19 +220,17 @@ def _upsert_case(session: Session, item: SyncBatchItemRequest) -> HandlerOutcome
                 farmer_observations=observations.strip(),
                 triage_metadata=triage_metadata,
                 family_approval_status=approval_status.strip(),
-                client_changed_at=changed_at,
+                version=1,
             )
         )
-    else:
-        if _is_stale(existing.client_changed_at, changed_at):
-            return "superseded"
-        existing.client_changed_at = changed_at
-        existing.animal_id = animal_id
-        existing.status = case_status.strip()
-        existing.farmer_observations = observations.strip()
-        existing.triage_metadata = triage_metadata
-        existing.family_approval_status = approval_status.strip()
-    return "applied"
+        return HandlerOutcome(True, 1)
+    existing.version += 1
+    existing.animal_id = animal_id
+    existing.status = case_status.strip()
+    existing.farmer_observations = observations.strip()
+    existing.triage_metadata = triage_metadata
+    existing.family_approval_status = approval_status.strip()
+    return HandlerOutcome(True, existing.version)
 
 
 ACTION_HANDLERS: dict[str, Callable[[Session, SyncBatchItemRequest], HandlerOutcome]] = {
@@ -221,6 +268,7 @@ def _compute_request_hash(item: SyncBatchItemRequest) -> str:
             "entity_type": item.entity_type,
             "entity_id": str(item.entity_id),
             "payload": item.payload,
+            "base_version": item.base_version,
         },
         sort_keys=True,
         separators=(",", ":"),
@@ -244,6 +292,9 @@ def _duplicate_or_conflict_result(
         )
 
     stored = existing_idem.response_payload
+    if existing_idem.result_status == "conflict":
+        # Never turn a conflict into "duplicate": the client must still see it.
+        return SyncBatchItemResult.model_validate(stored)
     return SyncBatchItemResult(
         queue_item_id=item.queue_item_id,
         idempotency_key=item.idempotency_key,
@@ -288,17 +339,30 @@ def _process_single_item(
 
             outcome = ACTION_HANDLERS[item.action_type](session, item)
 
-            accepted_result = SyncBatchItemResult(
-                queue_item_id=item.queue_item_id,
-                idempotency_key=item.idempotency_key,
-                status="superseded" if outcome == "superseded" else "accepted",
-                entity_id=item.entity_id,
-                message=(
-                    "A newer change already exists on the server; this one was not applied."
-                    if outcome == "superseded"
-                    else "Processed successfully."
-                ),
-            )
+            if outcome.applied:
+                accepted_result = SyncBatchItemResult(
+                    queue_item_id=item.queue_item_id,
+                    idempotency_key=item.idempotency_key,
+                    status="accepted",
+                    entity_id=item.entity_id,
+                    version=outcome.version,
+                    message="Processed successfully.",
+                )
+            else:
+                accepted_result = SyncBatchItemResult(
+                    queue_item_id=item.queue_item_id,
+                    idempotency_key=item.idempotency_key,
+                    status="conflict",
+                    entity_id=item.entity_id,
+                    error_code="VERSION_CONFLICT",
+                    message=(
+                        "The record changed on the server. Your change was kept "
+                        "as a conflict and was not applied."
+                    ),
+                    conflict_id=outcome.conflict_id,
+                    server_version=outcome.version,
+                    server_record=outcome.server_record,
+                )
 
             session.add(
                 SyncIdempotencyRecord(

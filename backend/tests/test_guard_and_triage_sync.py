@@ -43,7 +43,7 @@ def test_guard_allows_general_care_questions(text: str) -> None:
 def test_case_with_triage_metadata_syncs_and_is_stored(sync_env) -> None:  # noqa: F811
     client, session_factory = sync_env
     animal_id, household_id, case_id = (str(uuid.uuid4()) for _ in range(3))
-    assert _post(client, [_animal_item(animal_id, household_id, "A", "2026-12-07T09:00:00Z")])[0][
+    assert _post(client, [_animal_item(animal_id, household_id, "A")])[0][
         "status"
     ] == "accepted"
     metadata = {"kind": "warning_sign_checklist", "urgency": "urgent", "rules_reviewed": False}
