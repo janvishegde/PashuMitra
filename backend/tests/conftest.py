@@ -17,3 +17,11 @@ from app.main import create_app  # noqa: E402
 def client() -> TestClient:
     app = create_app()
     return TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def _reset_rate_limiter():
+    from app.core.security import otp_request_limiter
+
+    otp_request_limiter.reset()
+    yield

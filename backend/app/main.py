@@ -1,4 +1,5 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.agent import router as agent_router
 from app.api.approvals import router as approvals_router
@@ -9,6 +10,7 @@ from app.api.sync import router as sync_router
 from app.api.vets import router as vets_router
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
+from app.core.security import SecurityHeadersMiddleware
 
 
 def create_app() -> FastAPI:
@@ -20,6 +22,15 @@ def create_app() -> FastAPI:
         description="PashuMitra backend API and PostGIS/Agent foundation.",
     )
     register_error_handlers(application)
+    application.add_middleware(SecurityHeadersMiddleware)
+    origins = [o.strip() for o in settings.cors_allowed_origins.split(",") if o.strip()]
+    if origins:
+        application.add_middleware(
+            CORSMiddleware,
+            allow_origins=origins,
+            allow_methods=["GET", "POST", "PATCH"],
+            allow_headers=["Authorization", "Content-Type"],
+        )
     application.include_router(health_router)
     application.include_router(sync_router)
     application.include_router(agent_router)

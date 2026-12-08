@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
+from app.api.auth import knowledge_admin, require_user_if_configured
 from app.core.config import get_settings
 from app.db.session import get_db
 from app.services.rag import ingest
@@ -71,7 +72,12 @@ class AnswerOut(BaseModel):
     note: str | None
 
 
-@router.post("/knowledge/sources", response_model=SourceOut, status_code=201)
+@router.post(
+    "/knowledge/sources",
+    response_model=SourceOut,
+    status_code=201,
+    dependencies=[Depends(knowledge_admin)],
+)
 def create_source(body: SourceIn, db: Session = Depends(get_db)) -> SourceOut:
     """Register a source. It starts PENDING_VET_REVIEW and is not used for answers."""
     source = ingest.create_source(db, ingest.SourceMeta(**body.model_dump()))
@@ -79,12 +85,16 @@ def create_source(body: SourceIn, db: Session = Depends(get_db)) -> SourceOut:
     return SourceOut.model_validate(source)
 
 
-@router.get("/knowledge/sources", response_model=list[SourceOut])
+@router.get(
+    "/knowledge/sources",
+    response_model=list[SourceOut],
+    dependencies=[Depends(knowledge_admin)],
+)
 def list_sources(db: Session = Depends(get_db)) -> list[SourceOut]:
     return [SourceOut.model_validate(s) for s in ingest.list_sources(db)]
 
 
-@router.post("/knowledge/sources/{source_id}/document")
+@router.post("/knowledge/sources/{source_id}/document", dependencies=[Depends(knowledge_admin)])
 def upload_document(
     source_id: uuid.UUID, body: DocumentIn, db: Session = Depends(get_db)
 ) -> dict[str, int]:
@@ -96,7 +106,11 @@ def upload_document(
     return {"chunks": count}
 
 
-@router.post("/knowledge/sources/{source_id}/review", response_model=SourceOut)
+@router.post(
+    "/knowledge/sources/{source_id}/review",
+    response_model=SourceOut,
+    dependencies=[Depends(knowledge_admin)],
+)
 def review_source(
     source_id: uuid.UUID, body: ReviewIn, db: Session = Depends(get_db)
 ) -> SourceOut:
@@ -109,7 +123,9 @@ def review_source(
     return SourceOut.model_validate(source)
 
 
-@router.post("/rag/answer", response_model=AnswerOut)
+@router.post(
+    "/rag/answer", response_model=AnswerOut, dependencies=[Depends(require_user_if_configured)]
+)
 def rag_answer(
     body: QuestionIn,
     db: Session = Depends(get_db),

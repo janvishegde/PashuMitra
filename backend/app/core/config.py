@@ -32,6 +32,13 @@ class Settings(BaseSettings):
     # local development and the existing tests work without signing in; turn it on for any
     # shared deployment. A signed-in caller is always checked, whatever this is set to.
     require_auth: bool = False
+    # Comma-separated browser origins allowed to call the API (e.g. the hosted PWA). Empty =
+    # no cross-origin access. Local development uses the Vite proxy and needs none.
+    # Comma-separated phone numbers allowed to register, upload and VERIFY knowledge sources.
+    # Verifying is the veterinary-review decision (MV-5.7): never leave this open in a shared
+    # deployment. Empty means open only while REQUIRE_AUTH is off (development).
+    knowledge_admin_phones: str = ""
+    cors_allowed_origins: str = ""
     otp_provider: str = "mock"
     otp_ttl_seconds: int = 300
     otp_max_attempts: int = 5

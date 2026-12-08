@@ -1,0 +1,60 @@
+"""HTTP hardening (BL-11.5): security headers, CORS allow-list settings, a small rate limiter.
+
+The rate limiter keeps counts in this process's memory. It slows guessing on a single server
+and resets on restart. It does not work across several servers; use a shared store (e.g. a
+gateway or Redis) for a real deployment.
+"""
+
+import time
+from collections import defaultdict, deque
+
+from fastapi import HTTPException, Request
+from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
+from starlette.responses import Response
+
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Cache-Control": "no-store",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+}
+
+
+class SecurityHeadersMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
+        response = await call_next(request)
+        for name, value in SECURITY_HEADERS.items():
+            response.headers.setdefault(name, value)
+        return response
+
+
+class RateLimiter:
+    """At most ``limit`` hits per ``window`` seconds per key."""
+
+    def __init__(self, limit: int, window: float) -> None:
+        self.limit = limit
+        self.window = window
+        self._hits: dict[str, deque[float]] = defaultdict(deque)
+
+    def check(self, key: str, now: float | None = None) -> bool:
+        current = time.monotonic() if now is None else now
+        hits = self._hits[key]
+        while hits and current - hits[0] > self.window:
+            hits.popleft()
+        if len(hits) >= self.limit:
+            return False
+        hits.append(current)
+        return True
+
+    def reset(self) -> None:
+        self._hits.clear()
+
+
+otp_request_limiter = RateLimiter(limit=5, window=600)
+
+
+def limit_otp_requests(request: Request) -> None:
+    client = request.client.host if request.client else "unknown"
+    if not otp_request_limiter.check(client):
+        raise HTTPException(429, "Too many code requests. Please wait a few minutes.")

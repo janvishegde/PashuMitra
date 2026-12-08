@@ -20,7 +20,7 @@ from app.agents import (
     start_agent_run,
     submit_approval,
 )
-from app.api.auth import optional_user
+from app.api.auth import optional_user, require_user_if_configured
 from app.db.session import get_db
 from app.models.agent_run import AgentRun
 from app.models.auth import User
@@ -37,7 +37,9 @@ from app.services.approvals import (
     require_household_owner,
 )
 
-router = APIRouter(prefix="/api/v1/agent", tags=["agent"])
+router = APIRouter(
+    prefix="/api/v1/agent", tags=["agent"], dependencies=[Depends(require_user_if_configured)]
+)
 
 
 def _to_response(run: AgentRun) -> AgentRunResponse:

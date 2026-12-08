@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.agents.orchestrator import AGENT_SUBJECT
-from app.api.auth import optional_user
+from app.api.auth import optional_user, require_user_if_configured
 from app.db.session import get_db
 from app.models.agent_run import AgentRun
 from app.models.auth import User
@@ -22,7 +22,11 @@ from app.services.approvals import (
     require_household_owner,
 )
 
-router = APIRouter(prefix="/api/v1", tags=["approvals", "claims"])
+router = APIRouter(
+    prefix="/api/v1",
+    tags=["approvals", "claims"],
+    dependencies=[Depends(require_user_if_configured)],
+)
 
 
 class DecisionOut(BaseModel):

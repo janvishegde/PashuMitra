@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
+from app.core.security import limit_otp_requests
 from app.db.session import get_db
 from app.models.auth import User
 from app.services import auth as auth_service
@@ -25,6 +26,33 @@ def optional_user(
     user = auth_service.user_for_token(db, token.strip())
     if user is None:
         raise HTTPException(401, "Session expired. Please sign in again.")
+    return user
+
+
+def require_user_if_configured(
+    user: User | None = Depends(optional_user),
+    settings: Settings = Depends(get_settings),
+) -> User | None:
+    """For write endpoints: a signed-in user is required when REQUIRE_AUTH is on."""
+    if user is None and settings.require_auth:
+        raise HTTPException(401, "Please sign in.")
+    return user
+
+
+def knowledge_admin(
+    user: User | None = Depends(optional_user),
+    settings: Settings = Depends(get_settings),
+) -> User | None:
+    """Who may manage and verify knowledge sources (ADR-018, MV-5.7)."""
+    admins = {p.strip() for p in settings.knowledge_admin_phones.split(",") if p.strip()}
+    if not admins:
+        if settings.require_auth:
+            raise HTTPException(403, "No knowledge administrators are configured.")
+        return user  # development: open
+    if user is None:
+        raise HTTPException(401, "Please sign in.")
+    if user.phone not in admins:
+        raise HTTPException(403, "Only a knowledge administrator can do this.")
     return user
 
 
@@ -80,7 +108,9 @@ def _raise(exc: auth_service.AuthError) -> HTTPException:
     return HTTPException(status.get(exc.code, 400), str(exc))
 
 
-@router.post("/otp/request", response_model=OtpRequestOut)
+@router.post(
+    "/otp/request", response_model=OtpRequestOut, dependencies=[Depends(limit_otp_requests)]
+)
 def request_code(
     body: OtpRequestIn,
     db: Session = Depends(get_db),
