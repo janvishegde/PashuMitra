@@ -117,7 +117,7 @@
 | BL-7.1 | Vet/paravet directory API (list, get, register/update) and profile fields (languages, species, hours) | BL-11.3 | 🟡 (`Vet` model ✅) | `BE/api/vets.py`, `BE/models/vet.py`, migration | API tests | Endpoints, model extension |
 | BL-7.2 | Nearest-vet query (`ST_DWithin` + `ST_Distance`, ranked, filters on availability/species) and API | MV-1.1, BL-1.5 | ✅ (2026-12-08) | `BE/services/vet_search.py` | Ranking tests on PostgreSQL; boundary cases | Query, endpoint **Done:** `GET /api/v1/vets/nearby` (`ST_DWithin` + `ST_Distance` on geography; filters role/availability/radius up to 200 km/limit; input validated; location not stored). Live PostGIS test checks ranking, filters, bounds; 9 validation tests. |
 | BL-7.3 | Consent-gated location capture and storage on case | BL-11.4 | 📝 | `FE/`, `BE/models/` | Consent-required tests (real GPS: MV-7.2) | Capture UI; consent record **Partly:** the ACT screen asks explicit consent before reading GPS and does not store it. Storing location on a case, with a consent record, is not built. |
-| BL-7.4 | Case summary generator (animal, symptoms, location, history only if consented) | BL-6.4, BL-7.3 | 📝 | `BE/services/case_summary.py` | Snapshot tests; consent filtering | Generator and template |
+| BL-7.4 | Case summary generator (animal, symptoms, location, history only if consented) | BL-6.4, BL-7.3 | 🟡 | `BE/services/case_summary.py` | Snapshot tests; consent filtering | Generator and template |
 | BL-7.5 | Simulated contact/SMS adapter with delivery records, labelled `SIMULATED` | — | 🧪 | `BE/services/notify/simulated.py`, `contact_requests` table | Labelled-in-payload tests | Adapter interface + simulation |
 | BL-7.6 | Vet response tracking and a response simulator endpoint | BL-7.5 | 🧪 | `BE/api/` | Response transitions | Entities and simulator |
 | BL-7.7 | No-response timeout → retry → next-nearest-vet fallback | BL-6.3, BL-6.5, BL-7.2, BL-7.6 | 📝 | `BE/agents/`, scheduler | Fallback ordering and exhaustion tests | Orchestration |
@@ -154,10 +154,10 @@
 | BL-9.2 | Restart-recovery tests for every queued action type | BL-2.6 | 🟡 (queue recovery ✅) | `FE/offline/` tests | Simulated reload tests | Extend |
 | BL-9.3 | Paravet mode: switch household, batch entry, batch sync | BL-3.1, BL-11.3 | 📝 | `FE/pages/paravet/`, `BE/api/sync.py` | Isolation and batch tests | Mode and UI |
 | BL-9.4 | Household isolation locally and on the API | BL-11.2 | 📝 | `FE/offline/`, `BE/` | 🟡 (2026-12-09) | Scoped repositories | **Done:** `POST /sync/batch` checks household membership per item for signed-in callers (create, edit, move, case-to-animal); `REQUIRE_AUTH=true` makes sign-in mandatory (off by default for development). Not-yet-claimed households are retried, not dead-lettered. 5 backend + 2 frontend tests; browser test against live PostgreSQL. **Not done:** agent, claim-draft, knowledge-review and approvals-list endpoints are still unprotected; no animals/cases pull. Sync, agent, claims/approvals and Ask endpoints require sign-in when `REQUIRE_AUTH=true`; knowledge management needs `KNOWLEDGE_ADMIN_PHONES`. Cross-household checks exist for sync and approvals only, not for reading runs or claims by id.
-| BL-9.5 | Consent records for assisted data entry | BL-11.4 | 📝 | `BE/models/consent.py` | Consent-required tests | Entity/flow |
-| BL-9.6 | Conflict-handling UI | BL-2.5 | 📝 | `FE/` | Component tests | UI |
+| BL-9.5 | Consent records for assisted data entry | BL-11.4 | 🟡 | `BE/models/consent.py` | Consent-required tests | Entity/flow |
+| BL-9.6 | Conflict-handling UI | BL-2.5 | 🟡 | `FE/` | Component tests | UI |
 | BL-9.7 | Offline E2E scenarios (browser offline emulation) | BL-11.8 | 📝 | `tests/e2e/` | The scenarios | Playwright specs |
-| BL-9.8 | Cooperative aggregate endpoints (coverage, case counts; no household-identifying data) | BL-11.3 | 📝 | `BE/api/coop.py` | Privacy and aggregation tests | Queries |
+| BL-9.8 | Cooperative aggregate endpoints (coverage, case counts; no household-identifying data) | BL-11.3 | 🟡 | `BE/api/coop.py` | Privacy and aggregation tests | Queries |
 | BL-9.9 | Basic outbreak map (PostGIS aggregation + map layer) | BL-9.8, BL-7.9 | 📝 | `BE/`, `FE/` | Aggregation tests on PostgreSQL | MVP-level map |
 
 ## Phase 10 — User Experience and Interface
@@ -170,8 +170,8 @@
 | BL-10.4 | WATCH screens (voice assistant, triage, reminders, knowledge assistant) | Phases 4–5 | 📝 | `FE/pages/watch/` | Component tests | Assemble |
 | BL-10.5 | ACT screens (cases, vet discovery, coordination, approvals, claims) | Phases 6–8 | 📝 | `FE/pages/act/` | Component tests | Assemble |
 | BL-10.6 | Notification centre | BL-5.11 | 📝 | `FE/` | Component tests | UI |
-| BL-10.7 | Settings (language, voice, data/privacy) | BL-4.1 | 📝 | `FE/pages/settings/` | Persistence tests | UI |
-| BL-10.8 | `SIMULATED` badges on every simulated action, message and result | BL-7.5, BL-8.9 | 📝 | shared component | Rendering test wherever a simulated payload appears | Component and usage |
+| BL-10.7 | Settings (language, voice, data/privacy) | BL-4.1 | 🟡 | `FE/pages/settings/` | Persistence tests | UI |
+| BL-10.8 | `SIMULATED` badges on every simulated action, message and result | BL-7.5, BL-8.9 | 🟡 | shared component | Rendering test wherever a simulated payload appears | Component and usage |
 | BL-10.9 | Loading, empty, error and confirmation patterns | BL-10.1 | 📝 | `FE/components/` | Component tests | Patterns and usage |
 | BL-10.10 | Accessibility (contrast, focus order, ARIA, reduced motion) | BL-10.1 | 📝 | `FE/` | `axe`-based tests in CI (human audit: MV-10.2) | Fixes |
 | BL-10.11 | Responsive mobile layouts (small, low-DPI screens) | BL-10.1 | 🟡 | `FE/` CSS | Viewport snapshot tests | Complete |
@@ -185,7 +185,7 @@
 | BL-11.1 | Authentication (user model, login method per MV-11.1, sessions/tokens) | MV-11.1 | 🟡 (2026-12-09) | `BE/core/security.py`, `BE/models/user.py`, migration | Auth tests | Implement and protect routes | **Done:** sign-in panel on ACT (mock code shown on screen, name, claim household, sign out); token sent on sync, approvals and questions. **Not done:** real SMS, secure token storage, Kannada text for most sign-in strings.
 | BL-11.2 | Household-level authorization on sync and agent endpoints | BL-11.1, BL-3.1 | 📝 | `BE/api/`, dependencies | Cross-household denial tests | Policy layer |
 | BL-11.3 | Roles and permissions (household member, paravet, vet, cooperative) | BL-11.1, MV-11.2 | 📝 | `BE/core/` | Permission matrix tests | Implement |
-| BL-11.4 | Consent management (location, history sharing, external submission) | BL-11.1 | 📝 | `BE/models/consent.py`, API, UI | Consent-enforcement tests | Entity and enforcement points |
+| BL-11.4 | Consent management (location, history sharing, external submission) | BL-11.1 | 🟡 | `BE/models/consent.py`, API, UI | Consent-enforcement tests | Entity and enforcement points |
 | BL-11.5 | Secure API configuration (CORS allow-list, rate limiting, secrets via env only, security headers) | — | 🟡 (2026-12-09) | `BE/main.py`, `BE/core/config.py` | Config tests | Implement | **Done:** security headers, CORS allow-list (empty by default), per-process OTP rate limit, secrets only via env. 7 tests. **Not done:** global rate limiting, CSP, shared-store limiter.
 | BL-11.6 | Input validation and consistent error handling (no stack traces/credentials leaked) | BL-1.4 | 🟡 (sync errors generic) | `BE/api/` | Fuzz/negative tests | Extend to all routes |
 | BL-11.7 | Audit history and safe logging (no personal data/audio in logs) | BL-11.1 | 🟡 (agent history ✅) | `BE/core/logging.py` | Log-scrub tests | Implement |

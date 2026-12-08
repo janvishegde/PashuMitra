@@ -38,6 +38,7 @@ class Settings(BaseSettings):
     # Verifying is the veterinary-review decision (MV-5.7): never leave this open in a shared
     # deployment. Empty means open only while REQUIRE_AUTH is off (development).
     knowledge_admin_phones: str = ""
+    coop_admin_phones: str = ""
     cors_allowed_origins: str = ""
     otp_provider: str = "mock"
     otp_ttl_seconds: int = 300

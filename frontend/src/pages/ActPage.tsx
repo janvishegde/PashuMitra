@@ -1,3 +1,4 @@
+import { SimulatedBadge } from '../components/SimulatedBadge'
 import { useState } from 'react'
 import { SignInPanel } from '../components/SignInPanel'
 import { ApprovalsPanel } from '../components/ApprovalsPanel'
@@ -65,7 +66,7 @@ export function ActPage() {
                   <strong>{v.name}</strong>
                   <span>{v.role === 'paravet' ? t('act.paravet') : t('act.vet')}</span>
                   <span>{v.distance_km.toFixed(1)} km</span>
-                  {v.is_simulated ? <span className="coming-soon-pill">SIMULATED</span> : null}
+                  <SimulatedBadge show={Boolean(v.is_simulated)} />
                   <a href={`tel:${v.contact_phone}`}>{v.contact_phone}</a>
                 </li>
               ))}

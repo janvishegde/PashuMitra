@@ -1071,3 +1071,5 @@ Backend 194 passed + 9 skipped + 1 xfail. NOT built: reminders, vaccination/bree
 [2026-12-08] Conflict resolution: offline/conflicts.ts, ConflictPanel in header, 3 tests. Frontend 184 tests pass, tsc/oxlint clean. Raw-JSON display, no entity pull, MV-2.1 still pending.
 
 [2026-12-08] Kannada rec/conf/set strings (unreviewed, MV-10.3), conflict panel localised, SettingsPanel on home page. 184 tests, tsc, oxlint clean. Not browser-verified.
+
+[2026-12-09] Backend: consents model/migration 0013 (applied locally), consent API, case summary service+API, coop aggregate API (k=5), COOP_ADMIN_PHONES. SimulatedBadge shared component. Backend 201 passed; frontend 185 pass. Draft retention doc. Statuses 🟡 not ✅.

@@ -1,3 +1,4 @@
+import { SimulatedBadge } from './SimulatedBadge'
 import { useEffect, useState } from 'react'
 import { authStore } from '../auth/authStore'
 import { useI18n } from '../i18n/useI18n'
@@ -66,7 +67,7 @@ export function ApprovalsPanel() {
               <li key={`${i.run_id}-${i.action_id}`}>
                 <strong>{i.objective}</strong>
                 <span>{i.case_context}</span>
-                {i.is_simulated ? <span className="coming-soon-pill">SIMULATED</span> : null}
+                <SimulatedBadge show={Boolean(i.is_simulated)} />
                 <button type="button" onClick={() => void decide(i, true)}>{t('approvals.approve')}</button>
                 <button type="button" onClick={() => void decide(i, false)}>{t('approvals.reject')}</button>
               </li>
