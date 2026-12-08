@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.db.session import get_db
 from app.main import create_app
 from app.models.animal import Animal
+from app.models.animal_records import BreedingRecord, VaccinationRecord
 from app.models.case import Case
 from app.models.sync_conflict import SyncConflict
 from app.models.sync_idempotency import SyncIdempotencyRecord
@@ -31,6 +32,8 @@ def sync_env(tmp_path: Path):
         Case.__table__,
         SyncIdempotencyRecord.__table__,
         SyncConflict.__table__,
+        VaccinationRecord.__table__,
+        BreedingRecord.__table__,
     ]
     for tbl in tables:
         tbl.create(bind=engine)
@@ -595,7 +598,8 @@ def test_case_conflicts_too(sync_env) -> None:
 def test_action_registry_matches_supported_actions() -> None:
     from app.services.sync_service import SUPPORTED_ACTIONS
 
-    assert SUPPORTED_ACTIONS == {"animal.upsert", "case.upsert"}
+    assert SUPPORTED_ACTIONS == {
+        "animal.upsert", "case.upsert", "vaccination.upsert", "breeding.upsert"}
     assert set(ACTION_HANDLERS) == SUPPORTED_ACTIONS
 
 
@@ -619,3 +623,55 @@ def test_duplicate_gov_tag_on_another_animal_is_permanent_error(sync_env) -> Non
         animal = db.get(Animal, uuid.UUID(first))
         assert animal is not None and animal.gov_tag_id == "KA001"
         assert db.get(Animal, uuid.UUID(second)) is None
+
+
+# --- vaccination and breeding records ----------------------------------------
+
+
+def _record_item(action: str, entity_id: str, payload: dict, base: int = 0) -> dict:
+    item = _make_item(action_type=action, entity_type=action.split(".")[0],
+                      entity_id=entity_id, payload=payload)
+    item["base_version"] = base
+    return item
+
+
+def _animal_in_db(client) -> str:
+    aid = str(uuid.uuid4())
+    assert _post(client, [_animal_item(aid, str(uuid.uuid4()), "A", 0)])[0]["status"] == "accepted"
+    return aid
+
+
+def test_vaccination_and_breeding_records_sync_with_versions(sync_env) -> None:
+    from app.models.animal_records import BreedingRecord, VaccinationRecord
+
+    client, session_factory = sync_env
+    aid = _animal_in_db(client)
+    vid, bid = str(uuid.uuid4()), str(uuid.uuid4())
+    vac = {"animal_id": aid, "vaccine_name": "Test vaccine", "given_on": "2026-12-01",
+           "next_due_on": "2027-06-01"}
+    assert _post(client, [_record_item("vaccination.upsert", vid, vac)])[0]["version"] == 1
+    again = _post(client, [_record_item("vaccination.upsert", vid, {**vac, "notes": "n"}, 1)])[0]
+    assert again["version"] == 2
+    stale = _post(client, [_record_item("vaccination.upsert", vid, vac, 1)])[0]
+    assert stale["status"] == "conflict" and stale["server_record"]["version"] == 2
+    breed = {"animal_id": aid, "event_type": "insemination", "event_on": "2026-11-20"}
+    assert _post(client, [_record_item("breeding.upsert", bid, breed)])[0]["status"] == "accepted"
+    with session_factory() as db:
+        assert db.get(VaccinationRecord, uuid.UUID(vid)).notes == "n"  # type: ignore[union-attr]
+        assert db.get(BreedingRecord, uuid.UUID(bid)).event_type == "insemination"  # type: ignore[union-attr]
+
+
+def test_record_validation(sync_env) -> None:
+    client, _ = sync_env
+    aid = _animal_in_db(client)
+    ok = {"animal_id": aid, "vaccine_name": "V", "given_on": "2026-12-01"}
+    cases = [
+        ("vaccination.upsert", {**ok, "given_on": "01/12/2026"}),
+        ("vaccination.upsert", {**ok, "vaccine_name": " "}),
+        ("vaccination.upsert", {**ok, "animal_id": str(uuid.uuid4())}),
+        ("breeding.upsert", {"animal_id": aid, "event_type": "magic", "event_on": "2026-12-01"}),
+        ("breeding.upsert", {"animal_id": aid, "event_type": "heat", "event_on": "nope"}),
+    ]
+    for action, payload in cases:
+        res = _post(client, [_record_item(action, str(uuid.uuid4()), payload)])[0]
+        assert res["status"] == "permanent_error", (action, payload, res)

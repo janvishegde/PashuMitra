@@ -5,6 +5,7 @@ import json
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import date
 from typing import Any
 from uuid import UUID
 
@@ -14,6 +15,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.models.animal import Animal
+from app.models.animal_records import BREEDING_EVENT_TYPES, BreedingRecord, VaccinationRecord
 from app.models.auth import User
 from app.models.case import Case
 from app.models.sync_conflict import SyncConflict
@@ -234,9 +236,97 @@ def _upsert_case(session: Session, item: SyncBatchItemRequest) -> HandlerOutcome
     return HandlerOutcome(True, existing.version)
 
 
+def _parse_optional_date(value: Any, field: str) -> date | None:
+    return None if value is None else _parse_date(value, field)
+
+
+def _parse_date(value: Any, field: str) -> date:
+    if not isinstance(value, str):
+        raise ItemValidationError("VALIDATION_ERROR", f"Field '{field}' must be a date.")
+    try:
+        return date.fromisoformat(value)
+    except ValueError as exc:
+        raise ItemValidationError(
+            "VALIDATION_ERROR", f"Field '{field}' must be a date (YYYY-MM-DD)."
+        ) from exc
+
+
+def _optional_text(payload: dict[str, Any], field: str, limit: int) -> str | None:
+    value = payload.get(field)
+    if value is None:
+        return None
+    if not isinstance(value, str) or len(value) > limit:
+        raise ItemValidationError("VALIDATION_ERROR", f"Field '{field}' is invalid.")
+    return value.strip() or None
+
+
+def _require_animal(session: Session, payload: dict[str, Any]) -> UUID:
+    animal_id = _parse_uuid(payload.get("animal_id"), "animal_id")
+    if session.get(Animal, animal_id) is None:
+        raise ItemValidationError(
+            "ANIMAL_NOT_FOUND", "Referenced animal_id does not exist on the server."
+        )
+    return animal_id
+
+
+def _upsert_vaccination(session: Session, item: SyncBatchItemRequest) -> HandlerOutcome:
+    p = item.payload
+    animal_id = _require_animal(session, p)
+    name = p.get("vaccine_name")
+    if not isinstance(name, str) or not name.strip() or len(name) > 120:
+        raise ItemValidationError("VALIDATION_ERROR", "Field 'vaccine_name' is required.")
+    given_on = _parse_date(p.get("given_on"), "given_on")
+    next_due = _parse_optional_date(p.get("next_due_on"), "next_due_on")
+    notes = _optional_text(p, "notes", 300)
+    existing = session.get(VaccinationRecord, item.entity_id)
+    if not _version_matches(existing.version if existing else None, item.base_version):
+        snap = None if existing is None else {"vaccine_name": existing.vaccine_name,
+                                              "given_on": str(existing.given_on),
+                                              "version": existing.version}
+        return _conflict(session, item, existing.version if existing else 0, snap)
+    if existing is None:
+        session.add(VaccinationRecord(
+            record_id=item.entity_id, animal_id=animal_id, vaccine_name=name.strip(),
+            given_on=given_on, next_due_on=next_due, notes=notes, version=1))
+        return HandlerOutcome(True, 1)
+    existing.version += 1
+    existing.animal_id, existing.vaccine_name = animal_id, name.strip()
+    existing.given_on, existing.next_due_on, existing.notes = given_on, next_due, notes
+    return HandlerOutcome(True, existing.version)
+
+
+def _upsert_breeding(session: Session, item: SyncBatchItemRequest) -> HandlerOutcome:
+    p = item.payload
+    animal_id = _require_animal(session, p)
+    event_type = p.get("event_type")
+    if event_type not in BREEDING_EVENT_TYPES:
+        raise ItemValidationError(
+            "VALIDATION_ERROR", f"Field 'event_type' must be one of {BREEDING_EVENT_TYPES}."
+        )
+    event_on = _parse_date(p.get("event_on"), "event_on")
+    notes = _optional_text(p, "notes", 300)
+    existing = session.get(BreedingRecord, item.entity_id)
+    if not _version_matches(existing.version if existing else None, item.base_version):
+        snap = None if existing is None else {"event_type": existing.event_type,
+                                              "event_on": str(existing.event_on),
+                                              "version": existing.version}
+        return _conflict(session, item, existing.version if existing else 0, snap)
+    if existing is None:
+        session.add(BreedingRecord(
+            record_id=item.entity_id, animal_id=animal_id, event_type=event_type,
+            event_on=event_on, notes=notes, version=1))
+        return HandlerOutcome(True, 1)
+    existing.version += 1
+    existing.animal_id, existing.event_type = animal_id, event_type
+    existing.event_on, existing.notes = event_on, notes
+    return HandlerOutcome(True, existing.version)
+
+
 ACTION_HANDLERS: dict[str, Callable[[Session, SyncBatchItemRequest], HandlerOutcome]] = {
     "animal.upsert": _upsert_animal,
     "case.upsert": _upsert_case,
+    "vaccination.upsert": _upsert_vaccination,
+    "breeding.upsert": _upsert_breeding,
 }
 SUPPORTED_ACTIONS = frozenset(ACTION_HANDLERS)
 
@@ -324,6 +414,9 @@ def _authorize_item(session: Session, user: User, item: SyncBatchItemRequest) ->
         if existing_case is not None:
             owner_animal = session.get(Animal, existing_case.animal_id)
             households.append(owner_animal.household_id if owner_animal else None)
+    elif item.action_type in ("vaccination.upsert", "breeding.upsert"):
+        animal = session.get(Animal, _parse_uuid(item.payload.get("animal_id"), "animal_id"))
+        households.append(animal.household_id if animal else None)
     for household_id in households:
         if household_id is not None and role_in_household(session, user, household_id) is None:
             raise ItemValidationError(

@@ -1,5 +1,6 @@
 from app.models.agent_run import AgentRun
 from app.models.animal import Animal
+from app.models.animal_records import BreedingRecord, VaccinationRecord
 from app.models.approval import Approval
 from app.models.auth import AuthSession, HouseholdMember, OtpChallenge, User
 from app.models.case import Case
@@ -18,12 +19,14 @@ __all__ = [
     "User",
     "Animal",
     "Approval",
+    "BreedingRecord",
     "Case",
     "Claim",
     "KnowledgeChunk",
     "KnowledgeSource",
     "SyncConflict",
     "SyncIdempotencyRecord",
+    "VaccinationRecord",
     "Vet",
     "VetContactAttempt",
 ]
