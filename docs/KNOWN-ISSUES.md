@@ -32,3 +32,6 @@ Honest list of what does not work, is unverified, or is simulated. Update it whe
 - Offline end-to-end browser tests (Playwright) do not exist; checks use unit tests and manual browser runs.
 - Accessibility has not been audited (MV-10.2). Kannada text is an unreviewed draft (MV-10.3); many strings (sign-in, errors) have no Kannada.
 - Vaccination/breeding records and reminders exist but are partial: reminders are derived on screen only (no notifications), breeding intervals are unreviewed placeholders (MV-5.3), no history screens, `rec.*` strings are English only. Outbreak map, cooperative views, paravet mode, notification centre and settings screens are not built.
+
+## Conflict resolution (basic)
+The header shows a panel for refused changes with two explicit choices: keep my change (re-queued on the server's version) or keep the saved one. The panel shows raw JSON, not friendly labels. Choosing "keep the saved one" only moves the local version and drops your change; local rows are not refreshed from the server because no entity pull exists yet. The choice flow is still unconfirmed by owner/family (MV-2.1). English only.

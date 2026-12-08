@@ -1,5 +1,6 @@
 import { ConnectivityBadge } from './ConnectivityBadge'
 import { DeadLetterPanel } from './DeadLetterPanel'
+import { ConflictPanel } from './ConflictPanel'
 import { SyncStatusBadge } from './SyncStatusBadge'
 
 export type NavSection = 'home' | 'know' | 'watch' | 'act'
@@ -26,6 +27,7 @@ export function AppHeader({ onLogoClick }: AppHeaderProps) {
         <SyncStatusBadge />
       </div>
       <DeadLetterPanel />
+      <ConflictPanel />
     </header>
   )
 }

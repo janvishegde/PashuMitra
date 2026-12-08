@@ -1067,3 +1067,5 @@ Backend 194 passed + 9 skipped + 1 xfail. NOT built: reminders, vaccination/bree
 [2026-12-08] Reminders + records: backend models/migration 0012/handlers, frontend Dexie v5, reminder engine (unreviewed rules), RecordsPanel on WATCH.
  Live check: animal + vaccination synced to Postgres at version 1 (breeding row 'heat' also synced); test rows deleted; servers stopped.
  scripts/check.sh passed. Partial: no notifications, no history screens, English-only rec.* strings. Reminder schedules still need vet review (MV-5.3).
+
+[2026-12-08] Conflict resolution: offline/conflicts.ts, ConflictPanel in header, 3 tests. Frontend 184 tests pass, tsc/oxlint clean. Raw-JSON display, no entity pull, MV-2.1 still pending.
