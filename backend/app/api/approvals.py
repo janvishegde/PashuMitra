@@ -1,0 +1,184 @@
+from datetime import datetime
+from typing import Any
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.agents.orchestrator import AGENT_SUBJECT
+from app.db.session import get_db
+from app.models.agent_run import AgentRun
+from app.models.case import Case
+from app.models.claim import Claim
+from app.services import claims as claim_service
+from app.services.approvals import list_decisions
+
+router = APIRouter(prefix="/api/v1", tags=["approvals", "claims"])
+
+
+class DecisionOut(BaseModel):
+    approval_id: UUID
+    action_id: str
+    approved: bool
+    approver_label: str
+    approver_verified: bool
+    reason: str | None
+    decided_at: datetime
+
+
+class PendingApproval(BaseModel):
+    run_id: UUID
+    case_id: UUID
+    objective: str
+    action_id: str
+    action_type: str
+    is_simulated: bool
+    case_context: str
+
+
+class ClaimOut(BaseModel):
+    claim_id: UUID
+    case_id: UUID
+    status: str
+    is_draft: bool
+    is_simulated: bool = True
+    payload: dict[str, Any]
+    missing_fields: list[str]
+    simulated_reference: str | None
+    notice: str
+
+
+class ClaimCreate(BaseModel):
+    case_id: UUID
+
+
+class ClaimEdit(BaseModel):
+    insurer_name: str | None = Field(default=None, max_length=120)
+    policy_number: str | None = Field(default=None, max_length=60)
+    incident_date: str | None = Field(default=None, max_length=20)
+    incident_description: str | None = Field(default=None, max_length=1000)
+
+
+class ClaimDecision(BaseModel):
+    approved: bool
+    approver_label: str = Field(min_length=1, max_length=80)
+    reason: str | None = Field(default=None, max_length=300)
+
+
+_STATUS = {
+    "CASE_NOT_FOUND": 404,
+    "ANIMAL_NOT_FOUND": 404,
+    "CLAIM_NOT_FOUND": 404,
+}
+
+
+def _fail(exc: claim_service.ClaimError) -> HTTPException:
+    return HTTPException(status_code=_STATUS.get(exc.code, 409), detail=str(exc))
+
+
+def _claim_out(claim: Claim) -> ClaimOut:
+    submitted = claim.status == "submitted_simulated"
+    return ClaimOut(
+        claim_id=claim.claim_id,
+        case_id=claim.case_id,
+        status=claim.status,
+        is_draft=claim.status == "draft",
+        payload=claim.payload,
+        missing_fields=claim_service.missing_fields(claim.payload),
+        simulated_reference=claim.simulated_reference,
+        notice=(
+            "SIMULATED submission. Nothing was sent to any insurer."
+            if submitted
+            else "DRAFT. Not submitted to any insurer."
+        ),
+    )
+
+
+@router.get("/agent/approvals/pending", response_model=list[PendingApproval])
+def pending_approvals(db: Session = Depends(get_db)) -> list[PendingApproval]:
+    runs = db.scalars(
+        select(AgentRun).where(AgentRun.current_state == "WAITING_FOR_APPROVAL")
+    ).all()
+    out: list[PendingApproval] = []
+    for run in runs:
+        case = db.get(Case, run.case_id)
+        planned = run.planned_action or {}
+        out.append(
+            PendingApproval(
+                run_id=run.run_id,
+                case_id=run.case_id,
+                objective=run.objective,
+                action_id=str(planned.get("action_id")),
+                action_type=str(planned.get("action_type")),
+                is_simulated=bool(planned.get("is_simulated", True)),
+                case_context=case.farmer_observations if case else "",
+            )
+        )
+    return out
+
+
+@router.get("/agent/runs/{run_id}/approvals", response_model=list[DecisionOut])
+def run_approval_history(run_id: UUID, db: Session = Depends(get_db)) -> list[DecisionOut]:
+    return [
+        DecisionOut.model_validate(d, from_attributes=True)
+        for d in list_decisions(db, AGENT_SUBJECT, str(run_id))
+    ]
+
+
+@router.post("/claims", response_model=ClaimOut, status_code=status.HTTP_201_CREATED)
+def create_claim(body: ClaimCreate, db: Session = Depends(get_db)) -> ClaimOut:
+    try:
+        return _claim_out(claim_service.create_draft(db, body.case_id))
+    except claim_service.ClaimError as exc:
+        raise _fail(exc) from exc
+
+
+@router.get("/claims/{claim_id}", response_model=ClaimOut)
+def read_claim(claim_id: UUID, db: Session = Depends(get_db)) -> ClaimOut:
+    try:
+        return _claim_out(claim_service.get_claim(db, claim_id))
+    except claim_service.ClaimError as exc:
+        raise _fail(exc) from exc
+
+
+@router.patch("/claims/{claim_id}", response_model=ClaimOut)
+def edit_claim(claim_id: UUID, body: ClaimEdit, db: Session = Depends(get_db)) -> ClaimOut:
+    try:
+        fields = body.model_dump(exclude_unset=True)
+        return _claim_out(claim_service.update_draft(db, claim_id, fields))
+    except claim_service.ClaimError as exc:
+        raise _fail(exc) from exc
+
+
+@router.post("/claims/{claim_id}/approval", response_model=ClaimOut)
+def decide_claim(claim_id: UUID, body: ClaimDecision, db: Session = Depends(get_db)) -> ClaimOut:
+    try:
+        claim = claim_service.decide(
+            db,
+            claim_id,
+            approved=body.approved,
+            approver_label=body.approver_label,
+            reason=body.reason,
+        )
+        return _claim_out(claim)
+    except claim_service.ClaimError as exc:
+        raise _fail(exc) from exc
+
+
+@router.post("/claims/{claim_id}/submit-simulated", response_model=ClaimOut)
+def submit_claim(claim_id: UUID, db: Session = Depends(get_db)) -> ClaimOut:
+    try:
+        return _claim_out(claim_service.submit_simulated(db, claim_id))
+    except claim_service.ClaimError as exc:
+        raise _fail(exc) from exc
+
+
+@router.get("/claims/{claim_id}/approvals", response_model=list[DecisionOut])
+def claim_approval_history(claim_id: UUID, db: Session = Depends(get_db)) -> list[DecisionOut]:
+    return [
+        DecisionOut.model_validate(d, from_attributes=True)
+        for d in list_decisions(db, claim_service.SUBJECT, str(claim_id))
+    ]
+

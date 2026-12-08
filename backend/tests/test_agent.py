@@ -1,9 +1,9 @@
-from pathlib import Path
-from typing import Generator
 import uuid
+from collections.abc import Generator
+from pathlib import Path
 
-from fastapi.testclient import TestClient
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -16,6 +16,7 @@ from app.db.session import get_db
 from app.main import create_app
 from app.models.agent_run import AgentRun
 from app.models.animal import Animal
+from app.models.approval import Approval
 from app.models.case import Case
 
 
@@ -26,7 +27,7 @@ def agent_env(tmp_path: Path):
         f"sqlite:///{db_file}",
         connect_args={"check_same_thread": False},
     )
-    for tbl in (Animal.__table__, Case.__table__, AgentRun.__table__):
+    for tbl in (Animal.__table__, Case.__table__, AgentRun.__table__, Approval.__table__):
         tbl.create(bind=engine)
 
     TestingSessionLocal = sessionmaker(
@@ -167,14 +168,18 @@ def test_approval_required_action_and_unapproved_execution_blocked(
     # Approval with wrong action_id is rejected
     wrong_approval = client.post(
         f"/api/v1/agent/runs/{run['run_id']}/approval",
-        json={"action_id": "unrelated-action-id", "approved": True},
+        json={
+            "action_id": "unrelated-action-id",
+            "approved": True,
+            "approver_label": "Test Family",
+        },
     )
     assert wrong_approval.status_code == 409
 
     # Approval for specific action_id authorizes ACT
     approved = client.post(
         f"/api/v1/agent/runs/{run['run_id']}/approval",
-        json={"action_id": action_id, "approved": True},
+        json={"action_id": action_id, "approved": True, "approver_label": "Test Family"},
     )
     assert approved.status_code == 200
     assert approved.json()["current_state"] == "ACT"
@@ -200,6 +205,7 @@ def test_rejection_of_approval_moves_to_failed(agent_env) -> None:
         json={
             "action_id": action_id,
             "approved": False,
+            "approver_label": "Test Family",
             "reason": "Family declined sharing",
         },
     )
@@ -223,7 +229,8 @@ def test_urgent_warning_signs_trigger_veterinary_escalation(agent_env) -> None:
     )
     assert res.status_code == 201
     data = res.json()
-    assert data["current_state"] == "ESCALATED"
+    assert data["current_state"] == "WAITING_FOR_EXTERNAL_RESPONSE"
+    assert data["external_response_status"] == "awaiting_vet"
     assert data["planned_action"]["action_type"] == "vet_escalation_prepare"
     assert data["planned_action"]["is_simulated"] is True
 
@@ -321,3 +328,134 @@ def test_retryable_failure_preserves_action_id_and_escalates_at_limit(
     d2 = r2.json()
     assert d2["current_state"] == "ESCALATED"
     assert d2["retry_count"] == 1
+
+
+# --- Phase 6 additions -------------------------------------------------------
+
+
+def _start(client, case_id: str, **overrides) -> dict:
+    body = {
+        "case_id": case_id,
+        "objective": "Prepare vet dispatch",
+        "requested_action_type": "vet_dispatch_simulated",
+        **overrides,
+    }
+    res = client.post("/api/v1/agent/runs", json=body)
+    assert res.status_code == 201, res.text
+    return res.json()
+
+
+def _respond(client, run: dict, response: str):
+    return client.post(
+        f"/api/v1/agent/runs/{run['run_id']}/external-response",
+        json={"action_id": run["planned_action"]["action_id"], "response": response},
+    )
+
+
+@pytest.mark.parametrize(
+    "action,objective",
+    [
+        ("dosage_lookup", "Tell me the dosage"),
+        ("medication_dosage", "x"),
+        ("triage_check", "Please diagnose the cow"),
+        ("triage_check", "Prescribe something for fever"),
+        ("triage_check", "What dose of antibiotic?"),
+    ],
+)
+def test_guard_blocks_plain_dosage_and_paraphrases(agent_env, action, objective) -> None:
+    client, _, case_id, _ = agent_env
+    res = client.post(
+        "/api/v1/agent/runs",
+        json={"case_id": case_id, "objective": objective, "requested_action_type": action},
+    )
+    assert res.status_code == 400
+
+
+def test_guard_does_not_block_harmless_words_containing_terms(agent_env) -> None:
+    client, _, case_id, _ = agent_env
+    run = _start(client, case_id, objective="Record that the cause is undiagnosed; find a vet")
+    assert run["current_state"] == "ACT"
+
+
+def test_urgency_is_derived_from_case_triage_metadata(agent_env) -> None:
+    client, session_factory, case_id, _ = agent_env
+    with session_factory() as db:
+        case = db.get(Case, uuid.UUID(case_id))
+        case.triage_metadata = {"kind": "warning_sign_checklist", "urgency": "urgent"}
+        db.commit()
+    run = _start(client, case_id)  # no urgent flag supplied by the caller
+    assert run["planned_action"]["action_type"] == "vet_escalation_prepare"
+    assert run["current_state"] == "WAITING_FOR_EXTERNAL_RESPONSE"
+
+
+def test_non_urgent_triage_does_not_force_escalation(agent_env) -> None:
+    client, session_factory, case_id, _ = agent_env
+    with session_factory() as db:
+        case = db.get(Case, uuid.UUID(case_id))
+        case.triage_metadata = {"urgency": "monitor"}
+        db.commit()
+    assert _start(client, case_id)["current_state"] == "ACT"
+
+
+def test_vet_declines_then_next_vet_accepts(agent_env) -> None:
+    client, _, case_id, _ = agent_env
+    run = _start(client, case_id, urgent_warning_signs=True, retry_limit=2)
+    declined = _respond(client, run, "vet_declined").json()
+    assert declined["current_state"] == "WAITING_FOR_EXTERNAL_RESPONSE"
+    assert declined["retry_count"] == 1
+    done = _respond(client, run, "vet_accepted").json()
+    assert done["current_state"] == "COMPLETED"
+    assert run["planned_action"]["action_id"] in done["executed_action_ids"]
+    # Every history entry about the vet action must be labelled simulated.
+    assert all(h["is_simulated"] for h in done["action_history"] if h["action_id"])
+
+
+def test_vet_attempts_exhausted_escalates_to_farmer(agent_env) -> None:
+    client, _, case_id, _ = agent_env
+    run = _start(client, case_id, urgent_warning_signs=True, retry_limit=1)
+    assert _respond(client, run, "no_response").json()["retry_count"] == 1
+    final = _respond(client, run, "no_response").json()
+    assert final["current_state"] == "ESCALATED"
+    assert final["external_response_status"] == "no_vet_available"
+    assert "call a vet directly" in final["last_error"]
+
+
+def test_external_response_rejected_when_not_waiting_or_wrong_action(agent_env) -> None:
+    client, _, case_id, _ = agent_env
+    plain = _start(client, case_id)  # ACT, not waiting
+    assert _respond(client, plain, "vet_accepted").status_code == 409
+
+
+def test_wrong_action_id_for_vet_response_rejected(agent_env) -> None:
+    client, _, case_id, _ = agent_env
+    run = _start(client, case_id, urgent_warning_signs=True)
+    bad = client.post(
+        f"/api/v1/agent/runs/{run['run_id']}/external-response",
+        json={"action_id": "not-the-plan", "response": "vet_accepted"},
+    )
+    assert bad.status_code == 409
+
+
+def test_second_active_run_for_same_case_is_refused_until_first_finishes(agent_env) -> None:
+    client, _, case_id, _ = agent_env
+    first = _start(client, case_id)
+    dup = client.post(
+        "/api/v1/agent/runs",
+        json={"case_id": case_id, "objective": "again", "requested_action_type": "x"},
+    )
+    assert dup.status_code == 409
+    client.post(
+        f"/api/v1/agent/runs/{first['run_id']}/outcome",
+        json={"action_id": first["planned_action"]["action_id"], "outcome": "success"},
+    )
+    assert _start(client, case_id)["current_state"] == "ACT"
+
+
+def test_run_survives_restart_and_can_resume(agent_env) -> None:
+    client, session_factory, case_id, _ = agent_env
+    run = _start(client, case_id, urgent_warning_signs=True)
+    # "Restart": a fresh session reads the persisted run and continues it.
+    with session_factory() as db:
+        stored = db.get(AgentRun, uuid.UUID(run["run_id"]))
+        assert stored is not None and stored.current_state == "WAITING_FOR_EXTERNAL_RESPONSE"
+    assert _respond(client, run, "vet_accepted").json()["current_state"] == "COMPLETED"

@@ -88,11 +88,12 @@ def test_alembic_migration_configuration_loads() -> None:
     )
     script = ScriptDirectory.from_config(alembic_cfg)
     revisions = list(script.walk_revisions())
-    assert len(revisions) >= 4
-    assert revisions[0].revision == "20261207_0004"
-    assert revisions[1].revision == "20261207_0003"
-    assert revisions[2].revision == "20261207_0002"
-    assert revisions[3].revision == "20261207_0001"
+    assert len(revisions) >= 7
+    assert revisions[0].revision == "20261208_0007"
+    # The chain must be linear: each revision's parent is the next one in the list.
+    for newer, older in zip(revisions, revisions[1:], strict=False):
+        assert newer.down_revision == older.revision
+    assert revisions[-1].revision == "20261207_0001"
 
 
 def test_simulated_vet_seeds_are_fictional_and_marked_simulated() -> None:

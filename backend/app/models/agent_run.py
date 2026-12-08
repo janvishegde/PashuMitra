@@ -1,21 +1,31 @@
-from datetime import datetime, timezone
-from typing import Any
 import uuid
+from datetime import UTC, datetime
+from typing import Any
 
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, Text, Uuid
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Index, Integer, String, Text, Uuid, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
 
 
 def utc_now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class AgentRun(Base):
     """Persistent state and audit history for a deterministic agent run."""
 
     __tablename__ = "agent_runs"
+    __table_args__ = (
+        # At most one non-finished run per case (BL-6.9).
+        Index(
+            "uq_agent_runs_one_active_per_case",
+            "case_id",
+            unique=True,
+            postgresql_where=text("current_state NOT IN ('COMPLETED','ESCALATED','FAILED')"),
+            sqlite_where=text("current_state NOT IN ('COMPLETED','ESCALATED','FAILED')"),
+        ),
+    )
 
     run_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True),

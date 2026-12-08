@@ -1,11 +1,12 @@
 """Idempotent development seed data for fictional simulated vets and paravets.
 
-All records are explicitly marked is_simulated=True and use fictional names,
+Districts covered (ADR-014): Bengaluru Urban/Rural, Ramanagara, Kolar, Chikkaballapura,
+Tumakuru, Mandya. All records are explicitly marked is_simulated=True and use fictional names,
 placeholder contact numbers, and sample development coordinates only.
 """
 
-from dataclasses import dataclass
 import uuid
+from dataclasses import dataclass
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -50,6 +51,54 @@ SIMULATED_VET_SEEDS: tuple[SimulatedVetSeed, ...] = (
         contact_phone="+91-00000-00003",
         latitude=12.9550,
         longitude=77.5750,
+    ),
+    SimulatedVetSeed(
+        vet_id=uuid.UUID("10000000-0000-4000-8000-000000000004"),
+        name="Dr. Kavya Demo (SIMULATED)",
+        role="veterinarian",
+        contact_phone="+91-00000-00004",
+        latitude=13.2257,
+        longitude=77.575,
+    ),
+    SimulatedVetSeed(
+        vet_id=uuid.UUID("10000000-0000-4000-8000-000000000005"),
+        name="Mahesh Paravet Demo (SIMULATED)",
+        role="paravet",
+        contact_phone="+91-00000-00005",
+        latitude=12.7159,
+        longitude=77.2814,
+    ),
+    SimulatedVetSeed(
+        vet_id=uuid.UUID("10000000-0000-4000-8000-000000000006"),
+        name="Dr. Lakshmi Demo (SIMULATED)",
+        role="veterinarian",
+        contact_phone="+91-00000-00006",
+        latitude=13.1362,
+        longitude=78.1291,
+    ),
+    SimulatedVetSeed(
+        vet_id=uuid.UUID("10000000-0000-4000-8000-000000000007"),
+        name="Suresh Paravet Demo (SIMULATED)",
+        role="paravet",
+        contact_phone="+91-00000-00007",
+        latitude=13.4355,
+        longitude=77.7315,
+    ),
+    SimulatedVetSeed(
+        vet_id=uuid.UUID("10000000-0000-4000-8000-000000000008"),
+        name="Dr. Naveen Demo (SIMULATED)",
+        role="veterinarian",
+        contact_phone="+91-00000-00008",
+        latitude=13.3379,
+        longitude=77.1173,
+    ),
+    SimulatedVetSeed(
+        vet_id=uuid.UUID("10000000-0000-4000-8000-000000000009"),
+        name="Anitha Paravet Demo (SIMULATED)",
+        role="paravet",
+        contact_phone="+91-00000-00009",
+        latitude=12.5218,
+        longitude=76.8951,
     ),
 )
 

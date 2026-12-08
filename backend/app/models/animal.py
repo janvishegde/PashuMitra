@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import DateTime, String, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
@@ -8,7 +8,7 @@ from app.db.base import Base
 
 
 def utc_now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class Animal(Base):
@@ -43,4 +43,9 @@ class Animal(Base):
         nullable=False,
         default=utc_now,
         onupdate=utc_now,
+    )
+    # Client-side timestamp of the last accepted change (last-write-wins, ADR-015).
+    client_changed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
     )

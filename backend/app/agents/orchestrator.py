@@ -1,26 +1,22 @@
-from datetime import datetime, timezone
-from uuid import UUID
 import uuid
+from datetime import UTC, datetime
+from uuid import UUID
 
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.agents.state_machine import AgentState, validate_transition
+from app.agents.state_machine import TERMINAL_STATES, AgentState, validate_transition
 from app.models.agent_run import AgentRun
 from app.models.case import Case
 from app.schemas.agent import (
     AgentApprovalRequest,
+    AgentExternalResponseRequest,
     AgentOutcomeRequest,
     AgentStartRequest,
 )
-
-PROHIBITED_TERMS = (
-    "diagnose",
-    "diagnosis",
-    "prescribe",
-    "prescription",
-    "medication_dosage",
-    "medicine_dosage",
-)
+from app.services.approvals import hash_action, latest_decision, record_decision
+from app.services.rag.guard import find_prohibited_term
 
 
 class AgentCaseNotFoundError(LookupError):
@@ -35,6 +31,10 @@ class AgentSafetyError(ValueError):
     """Raised when a prohibited medical/diagnostic/prescription action is requested."""
 
 
+class AgentDuplicateRunError(ValueError):
+    """Raised when the case already has an unfinished agent run."""
+
+
 class AgentApprovalError(ValueError):
     """Raised when approval is missing, mismatched, or invalid."""
 
@@ -44,7 +44,7 @@ class AgentDuplicateActionError(ValueError):
 
 
 def _utc_iso() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def _append_history(
@@ -89,12 +89,33 @@ def _transition(
 
 
 def _check_prohibited_request(req: AgentStartRequest) -> None:
-    combined = f"{req.requested_action_type} {req.objective}".lower()
-    for term in PROHIBITED_TERMS:
-        if term in combined:
-            raise AgentSafetyError(
-                "Prohibited action: PashuMitra must never diagnose or prescribe medication."
-            )
+    if find_prohibited_term(f"{req.requested_action_type} {req.objective}") is not None:
+        raise AgentSafetyError(
+            "Prohibited action: PashuMitra must never diagnose or prescribe medication."
+        )
+
+
+AGENT_SUBJECT = "agent_action"
+
+
+def action_hash_for(run: AgentRun) -> str:
+    """Hash of exactly what a family member is asked to approve for this run."""
+    planned = run.planned_action or {}
+    return hash_action(
+        {
+            "run_id": str(run.run_id),
+            "case_id": str(run.case_id),
+            "objective": run.objective,
+            "action_id": planned.get("action_id"),
+            "action_type": planned.get("action_type"),
+        }
+    )
+
+
+def _case_is_urgent(case: Case) -> bool:
+    """Urgency recorded by the warning-sign checklist (BL-6.1). Can only add caution."""
+    meta = case.triage_metadata
+    return isinstance(meta, dict) and meta.get("urgency") == "urgent"
 
 
 def assert_action_permitted(run: AgentRun) -> None:
@@ -122,6 +143,17 @@ def assert_action_permitted(run: AgentRun) -> None:
             )
 
 
+def _verify_approval_binding(session: Session, run: AgentRun) -> None:
+    """The approval on record must cover the action exactly as it is now (BL-8.3)."""
+    if not run.approval_required:
+        return
+    decision = latest_decision(session, AGENT_SUBJECT, str(run.run_id))
+    if decision is None or not decision.approved:
+        raise AgentApprovalError("No recorded approval for this action.")
+    if decision.action_hash != action_hash_for(run):
+        raise AgentApprovalError("The action changed after approval. Approve it again.")
+
+
 def start_agent_run(session: Session, req: AgentStartRequest) -> AgentRun:
     """Start a deterministic agent run for an existing Case."""
     _check_prohibited_request(req)
@@ -129,6 +161,15 @@ def start_agent_run(session: Session, req: AgentStartRequest) -> AgentRun:
     case = session.get(Case, req.case_id)
     if case is None:
         raise AgentCaseNotFoundError(f"Case '{req.case_id}' was not found.")
+
+    active = session.scalar(
+        select(AgentRun.run_id).where(
+            AgentRun.case_id == case.case_id,
+            AgentRun.current_state.not_in([st.value for st in TERMINAL_STATES]),
+        )
+    )
+    if active is not None:
+        raise AgentDuplicateRunError(f"Case '{case.case_id}' already has an active agent run.")
 
     run = AgentRun(
         run_id=uuid.uuid4(),
@@ -162,9 +203,7 @@ def start_agent_run(session: Session, req: AgentStartRequest) -> AgentRun:
             event="clarification_required",
             outcome="awaiting_farmer_clarification",
         )
-        session.add(run)
-        session.commit()
-        session.refresh(run)
+        _commit_new_run(session, run)
         return run
 
     _transition(
@@ -176,7 +215,7 @@ def start_agent_run(session: Session, req: AgentStartRequest) -> AgentRun:
 
     action_id = str(uuid.uuid4())
 
-    if req.urgent_warning_signs:
+    if req.urgent_warning_signs or _case_is_urgent(case):
         run.planned_action = {
             "action_id": action_id,
             "action_type": "vet_escalation_prepare",
@@ -186,15 +225,13 @@ def start_agent_run(session: Session, req: AgentStartRequest) -> AgentRun:
         run.external_response_status = "awaiting_vet"
         _transition(
             run,
-            AgentState.ESCALATED,
+            AgentState.WAITING_FOR_EXTERNAL_RESPONSE,
             event="urgent_warning_signs_detected",
-            outcome="veterinary_escalation_triggered_simulated",
+            outcome="awaiting_vet_response_simulated",
             action_id=action_id,
             is_simulated=True,
         )
-        session.add(run)
-        session.commit()
-        session.refresh(run)
+        _commit_new_run(session, run)
         return run
 
     requires_approval = (
@@ -232,10 +269,18 @@ def start_agent_run(session: Session, req: AgentStartRequest) -> AgentRun:
             is_simulated=True,
         )
 
-    session.add(run)
-    session.commit()
-    session.refresh(run)
+    _commit_new_run(session, run)
     return run
+
+
+def _commit_new_run(session: Session, run: AgentRun) -> None:
+    session.add(run)
+    try:
+        session.commit()
+    except IntegrityError as exc:
+        session.rollback()
+        raise AgentDuplicateRunError("Case already has an active agent run.") from exc
+    session.refresh(run)
 
 
 def get_agent_run(session: Session, run_id: UUID) -> AgentRun:
@@ -263,6 +308,17 @@ def submit_approval(
         raise AgentApprovalError(
             "Approval action_id does not match the pending planned action."
         )
+
+    record_decision(
+        session,
+        subject_type=AGENT_SUBJECT,
+        subject_id=str(run.run_id),
+        action_id=req.action_id,
+        action_hash=action_hash_for(run),
+        approved=req.approved,
+        approver_label=req.approver_label,
+        reason=req.reason,
+    )
 
     if not req.approved:
         run.approval_status = "rejected"
@@ -304,6 +360,7 @@ def record_action_outcome(
         )
 
     assert_action_permitted(run)
+    _verify_approval_binding(session, run)
 
     planned_action_id = (
         run.planned_action.get("action_id") if run.planned_action else None
@@ -373,6 +430,61 @@ def record_action_outcome(
             event="permanent_action_failure",
             outcome="failed",
             action_id=req.action_id,
+        )
+
+    session.commit()
+    session.refresh(run)
+    return run
+
+
+def record_external_response(
+    session: Session, run_id: UUID, req: AgentExternalResponseRequest
+) -> AgentRun:
+    """Apply a (simulated) vet response. Declines/no-response try the next vet until the limit."""
+    run = get_agent_run(session, run_id)
+
+    if (
+        run.current_state != AgentState.WAITING_FOR_EXTERNAL_RESPONSE.value
+        or run.external_response_status != "awaiting_vet"
+    ):
+        raise AgentApprovalError(
+            f"Run in state '{run.current_state}' is not waiting for a vet response."
+        )
+    planned_action_id = run.planned_action.get("action_id") if run.planned_action else None
+    if planned_action_id != req.action_id:
+        raise AgentApprovalError("Response action_id does not match the planned action.")
+
+    if req.response == "vet_accepted":
+        _transition(
+            run, AgentState.CHECK, event="vet_response_received", outcome="vet_accepted",
+            action_id=req.action_id, is_simulated=True,
+        )
+        run.executed_action_ids = [*(run.executed_action_ids or []), req.action_id]
+        run.external_response_status = "vet_accepted"
+        run.last_error = None
+        _transition(
+            run, AgentState.COMPLETED, event="vet_confirmed", outcome="completed",
+            action_id=req.action_id, is_simulated=True,
+        )
+    elif run.retry_count < run.retry_limit:
+        run.retry_count += 1
+        run.last_error = req.note or f"Vet {req.response}."
+        _transition(
+            run, AgentState.PLAN, event="next_vet_selected",
+            outcome=f"trying_next_vet_attempt_{run.retry_count}",
+            action_id=req.action_id, is_simulated=True,
+        )
+        _transition(
+            run, AgentState.WAITING_FOR_EXTERNAL_RESPONSE, event="vet_contacted_simulated",
+            outcome="awaiting_vet_response_simulated", action_id=req.action_id, is_simulated=True,
+        )
+    else:
+        run.external_response_status = "no_vet_available"
+        run.last_error = req.note or "No vet responded. Farmer must call a vet directly."
+        _transition(
+            run, AgentState.ESCALATED, event="vet_attempts_exhausted",
+            outcome="handed_to_farmer_to_call_directly", action_id=req.action_id,
+            is_simulated=True,
         )
 
     session.commit()

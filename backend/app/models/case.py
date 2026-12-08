@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import JSON, DateTime, ForeignKey, String, Text, Uuid
@@ -9,7 +9,7 @@ from app.db.base import Base
 
 
 def utc_now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class Case(Base):
@@ -63,4 +63,9 @@ class Case(Base):
         nullable=False,
         default=utc_now,
         onupdate=utc_now,
+    )
+    # Client-side timestamp of the last accepted change (last-write-wins, ADR-015).
+    client_changed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
     )

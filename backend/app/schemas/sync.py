@@ -9,6 +9,7 @@ MAX_SYNC_BATCH_SIZE = 50
 SyncItemResultStatus = Literal[
     "accepted",
     "duplicate",
+    "superseded",
     "retryable_error",
     "permanent_error",
 ]
@@ -43,3 +44,18 @@ class SyncBatchResponse(BaseModel):
     batch_id: UUID
     schema_version: int
     results: list[SyncBatchItemResult]
+
+
+class VetPullItem(BaseModel):
+    vet_id: UUID
+    name: str
+    role: str
+    contact_phone: str
+    latitude: float
+    longitude: float
+    is_available: bool
+    is_simulated: bool
+
+
+class VetPullResponse(BaseModel):
+    vets: list[VetPullItem]

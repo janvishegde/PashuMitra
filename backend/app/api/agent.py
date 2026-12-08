@@ -7,11 +7,13 @@ from app.agents import (
     AgentApprovalError,
     AgentCaseNotFoundError,
     AgentDuplicateActionError,
+    AgentDuplicateRunError,
     AgentRunNotFoundError,
     AgentSafetyError,
     AgentTransitionError,
     get_agent_run,
     record_action_outcome,
+    record_external_response,
     start_agent_run,
     submit_approval,
 )
@@ -19,6 +21,7 @@ from app.db.session import get_db
 from app.models.agent_run import AgentRun
 from app.schemas.agent import (
     AgentApprovalRequest,
+    AgentExternalResponseRequest,
     AgentOutcomeRequest,
     AgentRunResponse,
     AgentStartRequest,
@@ -68,6 +71,10 @@ def start_run(
     except AgentSafetyError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
+        ) from exc
+    except AgentDuplicateRunError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=str(exc)
         ) from exc
 
 
@@ -119,6 +126,24 @@ def record_run_outcome(
         AgentDuplicateActionError,
         AgentTransitionError,
     ) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=str(exc)
+        ) from exc
+
+
+@router.post("/runs/{run_id}/external-response", response_model=AgentRunResponse)
+def record_vet_response(
+    run_id: UUID,
+    request: AgentExternalResponseRequest,
+    db: Session = Depends(get_db),
+) -> AgentRunResponse:
+    try:
+        return _to_response(record_external_response(db, run_id, request))
+    except AgentRunNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)
+        ) from exc
+    except (AgentApprovalError, AgentTransitionError) as exc:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=str(exc)
         ) from exc

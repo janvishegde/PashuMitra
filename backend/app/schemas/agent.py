@@ -20,6 +20,7 @@ class AgentStartRequest(BaseModel):
 class AgentApprovalRequest(BaseModel):
     action_id: str = Field(min_length=1, max_length=64)
     approved: bool
+    approver_label: str = Field(min_length=1, max_length=80)
     reason: str | None = Field(default=None, max_length=300)
 
 
@@ -28,6 +29,12 @@ class AgentOutcomeRequest(BaseModel):
     outcome: Literal["success", "failure"]
     retryable: bool = False
     error_message: str | None = Field(default=None, max_length=500)
+
+
+class AgentExternalResponseRequest(BaseModel):
+    action_id: str = Field(min_length=1, max_length=64)
+    response: Literal["vet_accepted", "vet_declined", "no_response"]
+    note: str | None = Field(default=None, max_length=300)
 
 
 class AgentRunResponse(BaseModel):

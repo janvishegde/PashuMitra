@@ -1,0 +1,148 @@
+"""Claim drafts and SIMULATED submission (BL-8.5 to 8.9).
+
+Nothing here contacts an insurer. Real insurer fields are unknown (MV-8.2), so the draft
+holds only what PashuMitra actually knows plus a few free-text fields the family fills in.
+"""
+
+import uuid
+from typing import Any
+
+from sqlalchemy.orm import Session
+
+from app.models.animal import Animal
+from app.models.case import Case
+from app.models.claim import Claim
+from app.services.approvals import hash_action, latest_decision, record_decision
+
+EDITABLE_FIELDS = ("insurer_name", "policy_number", "incident_date", "incident_description")
+REQUIRED_FIELDS = ("insurer_name", "policy_number", "incident_date", "incident_description")
+SUBJECT = "claim"
+
+
+class ClaimError(ValueError):
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+
+
+def build_payload(case: Case, animal: Animal) -> dict[str, Any]:
+    triage = case.triage_metadata if isinstance(case.triage_metadata, dict) else {}
+    return {
+        "animal": {
+            "animal_id": str(animal.animal_id),
+            "species": animal.species,
+            "name_or_label": animal.name_or_label,
+            "gov_tag_id": animal.gov_tag_id,
+        },
+        "case": {
+            "case_id": str(case.case_id),
+            "farmer_observations": case.farmer_observations,
+            "triage_urgency": triage.get("urgency"),
+            "reported_at": case.created_at.isoformat() if case.created_at else None,
+        },
+        "family_input": {f: None for f in EDITABLE_FIELDS},
+        "notice": "DRAFT. Not submitted to any insurer.",
+    }
+
+
+def missing_fields(payload: dict[str, Any]) -> list[str]:
+    given = payload.get("family_input", {})
+    out = [f for f in REQUIRED_FIELDS if not (given.get(f) or "").strip()]
+    if not payload["animal"].get("gov_tag_id"):
+        out.append("animal.gov_tag_id")  # insurers usually need the ear tag
+    return out
+
+
+def claim_hash(claim: Claim) -> str:
+    return hash_action({"claim_id": str(claim.claim_id), "payload": claim.payload})
+
+
+def create_draft(session: Session, case_id: uuid.UUID) -> Claim:
+    case = session.get(Case, case_id)
+    if case is None:
+        raise ClaimError("CASE_NOT_FOUND", "Case was not found.")
+    animal = session.get(Animal, case.animal_id)
+    if animal is None:
+        raise ClaimError("ANIMAL_NOT_FOUND", "Animal for this case was not found.")
+    claim = Claim(
+        claim_id=uuid.uuid4(),
+        case_id=case.case_id,
+        animal_id=animal.animal_id,
+        status="draft",
+        payload=build_payload(case, animal),
+    )
+    session.add(claim)
+    session.commit()
+    session.refresh(claim)
+    return claim
+
+
+def get_claim(session: Session, claim_id: uuid.UUID) -> Claim:
+    claim = session.get(Claim, claim_id)
+    if claim is None:
+        raise ClaimError("CLAIM_NOT_FOUND", "Claim was not found.")
+    return claim
+
+
+def update_draft(session: Session, claim_id: uuid.UUID, fields: dict[str, str | None]) -> Claim:
+    claim = get_claim(session, claim_id)
+    if claim.status != "draft":
+        raise ClaimError("NOT_DRAFT", "Only drafts can be edited.")
+    unknown = set(fields) - set(EDITABLE_FIELDS)
+    if unknown:
+        raise ClaimError("UNKNOWN_FIELD", f"Cannot edit: {', '.join(sorted(unknown))}.")
+    payload = {**claim.payload, "family_input": {**claim.payload["family_input"]}}
+    for key, value in fields.items():
+        payload["family_input"][key] = value.strip() if isinstance(value, str) else value
+    claim.payload = payload  # new object so the JSON column change is detected
+    session.commit()
+    session.refresh(claim)
+    return claim
+
+
+def decide(
+    session: Session,
+    claim_id: uuid.UUID,
+    *,
+    approved: bool,
+    approver_label: str,
+    reason: str | None,
+) -> Claim:
+    claim = get_claim(session, claim_id)
+    if claim.status != "draft":
+        raise ClaimError("NOT_DRAFT", "This claim is already finished.")
+    if approved and (gaps := missing_fields(claim.payload)):
+        raise ClaimError("INCOMPLETE", f"Fill in first: {', '.join(gaps)}.")
+    record_decision(
+        session,
+        subject_type=SUBJECT,
+        subject_id=str(claim.claim_id),
+        action_id="claim_submit",
+        action_hash=claim_hash(claim),
+        approved=approved,
+        approver_label=approver_label,
+        reason=reason,
+    )
+    session.commit()
+    return claim
+
+
+def submit_simulated(session: Session, claim_id: uuid.UUID) -> Claim:
+    """Marks the claim as SIMULATED-submitted only if the CURRENT contents were approved."""
+    claim = get_claim(session, claim_id)
+    if claim.status != "draft":
+        raise ClaimError("NOT_DRAFT", "This claim is already finished.")
+    decision = latest_decision(session, SUBJECT, str(claim.claim_id))
+    if decision is None or not decision.approved:
+        raise ClaimError("APPROVAL_REQUIRED", "A family member must approve this claim first.")
+    if decision.action_hash != claim_hash(claim):
+        raise ClaimError(
+            "REAPPROVAL_REQUIRED", "The claim changed after approval. Approve it again."
+        )
+    if missing_fields(claim.payload):
+        raise ClaimError("INCOMPLETE", "The claim is incomplete.")
+    claim.status = "submitted_simulated"
+    claim.simulated_reference = f"SIM-{uuid.uuid4().hex[:10].upper()}"
+    session.commit()
+    session.refresh(claim)
+    return claim

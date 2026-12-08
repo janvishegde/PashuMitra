@@ -2,10 +2,14 @@
 
 import hashlib
 import json
-from typing import Any
+import re
+from collections.abc import Callable
+from datetime import UTC, datetime
+from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import ValidationError
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -20,7 +24,23 @@ from app.schemas.sync import (
     SyncBatchResponse,
 )
 
-SUPPORTED_ACTIONS = frozenset({"animal.upsert", "case.upsert"})
+HandlerOutcome = Literal["applied", "superseded"]
+
+
+def _as_utc(value: datetime) -> datetime:
+    """Normalise to timezone-aware UTC (SQLite returns naive datetimes)."""
+    if value.tzinfo is None:
+        return value.replace(tzinfo=UTC)
+    return value.astimezone(UTC)
+
+
+def _effective_change_time(item: "SyncBatchItemRequest") -> datetime:
+    """Client timestamp, clamped so a device clock in the future cannot always win."""
+    return min(_as_utc(item.created_at), datetime.now(UTC))
+
+
+def _is_stale(stored: datetime | None, incoming: datetime) -> bool:
+    return stored is not None and incoming < _as_utc(stored)
 
 
 class SyncBatchTooLargeError(ValueError):
@@ -48,7 +68,7 @@ def _parse_uuid(value: Any, field_name: str) -> UUID:
         ) from exc
 
 
-def _upsert_animal(session: Session, item: SyncBatchItemRequest) -> None:
+def _upsert_animal(session: Session, item: SyncBatchItemRequest) -> HandlerOutcome:
     payload = item.payload
     household_id = _parse_uuid(payload.get("household_id"), "household_id")
     species = payload.get("species")
@@ -69,6 +89,20 @@ def _upsert_animal(session: Session, item: SyncBatchItemRequest) -> None:
             "VALIDATION_ERROR", "Field 'gov_tag_id' must be a string."
         )
 
+    if isinstance(gov_tag_id, str):
+        gov_tag_id = re.sub(r"[\s-]+", "", gov_tag_id).upper() or None
+    if gov_tag_id is not None:
+        clash = session.scalar(
+            select(Animal.animal_id).where(
+                Animal.gov_tag_id == gov_tag_id, Animal.animal_id != item.entity_id
+            )
+        )
+        if clash is not None:
+            raise ItemValidationError(
+                "DUPLICATE_TAG", "Another animal already uses this tag number."
+            )
+
+    changed_at = _effective_change_time(item)
     existing = session.get(Animal, item.entity_id)
     if existing is None:
         session.add(
@@ -78,16 +112,21 @@ def _upsert_animal(session: Session, item: SyncBatchItemRequest) -> None:
                 species=species.strip(),
                 name_or_label=name_or_label,
                 gov_tag_id=gov_tag_id,
+                client_changed_at=changed_at,
             )
         )
     else:
+        if _is_stale(existing.client_changed_at, changed_at):
+            return "superseded"
+        existing.client_changed_at = changed_at
         existing.household_id = household_id
         existing.species = species.strip()
         existing.name_or_label = name_or_label
         existing.gov_tag_id = gov_tag_id
+    return "applied"
 
 
-def _upsert_case(session: Session, item: SyncBatchItemRequest) -> None:
+def _upsert_case(session: Session, item: SyncBatchItemRequest) -> HandlerOutcome:
     payload = item.payload
     animal_id = _parse_uuid(payload.get("animal_id"), "animal_id")
     observations = payload.get("farmer_observations")
@@ -121,6 +160,7 @@ def _upsert_case(session: Session, item: SyncBatchItemRequest) -> None:
             "VALIDATION_ERROR", "Field 'triage_metadata' must be an object."
         )
 
+    changed_at = _effective_change_time(item)
     existing = session.get(Case, item.entity_id)
     if existing is None:
         session.add(
@@ -131,14 +171,26 @@ def _upsert_case(session: Session, item: SyncBatchItemRequest) -> None:
                 farmer_observations=observations.strip(),
                 triage_metadata=triage_metadata,
                 family_approval_status=approval_status.strip(),
+                client_changed_at=changed_at,
             )
         )
     else:
+        if _is_stale(existing.client_changed_at, changed_at):
+            return "superseded"
+        existing.client_changed_at = changed_at
         existing.animal_id = animal_id
         existing.status = case_status.strip()
         existing.farmer_observations = observations.strip()
         existing.triage_metadata = triage_metadata
         existing.family_approval_status = approval_status.strip()
+    return "applied"
+
+
+ACTION_HANDLERS: dict[str, Callable[[Session, SyncBatchItemRequest], HandlerOutcome]] = {
+    "animal.upsert": _upsert_animal,
+    "case.upsert": _upsert_case,
+}
+SUPPORTED_ACTIONS = frozenset(ACTION_HANDLERS)
 
 
 def _build_malformed_result(raw_item: dict[str, Any]) -> SyncBatchItemResult:
@@ -234,17 +286,18 @@ def _process_single_item(
                     item, existing_idem, request_hash
                 )
 
-            if item.action_type == "animal.upsert":
-                _upsert_animal(session, item)
-            elif item.action_type == "case.upsert":
-                _upsert_case(session, item)
+            outcome = ACTION_HANDLERS[item.action_type](session, item)
 
             accepted_result = SyncBatchItemResult(
                 queue_item_id=item.queue_item_id,
                 idempotency_key=item.idempotency_key,
-                status="accepted",
+                status="superseded" if outcome == "superseded" else "accepted",
                 entity_id=item.entity_id,
-                message="Processed successfully.",
+                message=(
+                    "A newer change already exists on the server; this one was not applied."
+                    if outcome == "superseded"
+                    else "Processed successfully."
+                ),
             )
 
             session.add(
@@ -255,7 +308,7 @@ def _process_single_item(
                     entity_type=item.entity_type,
                     entity_id=item.entity_id,
                     request_hash=request_hash,
-                    result_status="accepted",
+                    result_status=accepted_result.status,
                     response_payload=accepted_result.model_dump(mode="json"),
                 )
             )
@@ -315,3 +368,31 @@ def process_sync_batch(
         schema_version=batch.schema_version,
         results=results,
     )
+
+
+def list_vets_for_pull(session: Session) -> list[dict[str, Any]]:
+    """Return the vet directory (id, contact, coordinates) for offline caching."""
+    from geoalchemy2 import Geometry
+    from sqlalchemy import cast, func, select
+
+    from app.models.vet import Vet
+
+    geom = cast(Vet.location, Geometry(geometry_type="POINT", srid=4326))
+    rows = session.execute(
+        select(Vet, func.ST_Y(geom).label("lat"), func.ST_X(geom).label("lon")).order_by(
+            Vet.name
+        )
+    ).all()
+    return [
+        {
+            "vet_id": vet.vet_id,
+            "name": vet.name,
+            "role": vet.role,
+            "contact_phone": vet.contact_phone,
+            "latitude": float(lat),
+            "longitude": float(lon),
+            "is_available": vet.is_available,
+            "is_simulated": vet.is_simulated,
+        }
+        for vet, lat, lon in rows
+    ]

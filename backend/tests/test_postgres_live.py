@@ -1,0 +1,383 @@
+"""Live PostgreSQL/PostGIS checks (BL-1.5).
+
+Skipped unless TEST_DATABASE_URL points at a database whose name ends with
+``_test``. The schema is DROPPED and rebuilt with Alembic, so never point this
+at real data. Local run::
+
+    docker compose up -d      # from backend/
+    docker compose exec postgres psql -U pashumitra -c "CREATE DATABASE pashumitra_test"
+    TEST_DATABASE_URL=postgresql+psycopg://pashumitra:<password>@localhost:5432/pashumitra_test \\
+        ../pashumitra/bin/pytest -m postgres -v
+"""
+
+import os
+import subprocess
+import sys
+import uuid
+from collections.abc import Generator
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import pytest
+from alembic.config import Config
+from alembic.script import ScriptDirectory
+from fastapi.testclient import TestClient
+from sqlalchemy import Engine, create_engine, inspect, text
+from sqlalchemy.orm import Session, sessionmaker
+
+from app.db.session import get_db
+from app.main import create_app
+from app.models.animal import Animal
+from app.models.sync_idempotency import SyncIdempotencyRecord
+from app.services.seed_vets import SIMULATED_VET_SEEDS, seed_simulated_vets
+
+pytestmark = pytest.mark.postgres
+
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+
+
+@pytest.fixture(scope="module")
+def pg_engine() -> Generator[Engine, None, None]:
+    url = os.environ.get("TEST_DATABASE_URL")
+    if not url:
+        pytest.skip("TEST_DATABASE_URL not set; live PostgreSQL tests skipped.")
+
+    engine = create_engine(url)
+    database_name = engine.url.database or ""
+    if not database_name.endswith("_test"):
+        engine.dispose()
+        pytest.fail(
+            "Refusing to run: TEST_DATABASE_URL database name must end with '_test' "
+            f"(got '{database_name}'). The schema is dropped by these tests."
+        )
+
+    with engine.begin() as conn:
+        conn.execute(text("DROP SCHEMA public CASCADE"))
+        conn.execute(text("CREATE SCHEMA public"))
+
+    result = subprocess.run(
+        [sys.executable, "-m", "alembic", "upgrade", "head"],
+        cwd=BACKEND_DIR,
+        env={**os.environ, "DATABASE_URL": url},
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+
+    yield engine
+    engine.dispose()
+
+
+def test_migrations_reach_head_and_postgis_is_available(pg_engine: Engine) -> None:
+    config = Config(str(BACKEND_DIR / "alembic.ini"))
+    config.set_main_option("script_location", str(BACKEND_DIR / "app/db/migrations"))
+    expected_head = ScriptDirectory.from_config(config).get_current_head()
+
+    with pg_engine.connect() as conn:
+        current = conn.execute(text("SELECT version_num FROM alembic_version")).scalar()
+        assert current == expected_head
+        assert conn.execute(text("SELECT postgis_version()")).scalar()
+
+    tables = set(inspect(pg_engine).get_table_names())
+    assert {"animals", "cases", "vets", "agent_runs"} <= tables
+
+
+def test_vet_seed_is_idempotent_on_postgis(pg_engine: Engine) -> None:
+    with Session(pg_engine) as session:
+        first = seed_simulated_vets(session)
+        second = seed_simulated_vets(session)
+    assert first in (0, len(SIMULATED_VET_SEEDS))
+    assert second == 0
+
+    with pg_engine.connect() as conn:
+        count = conn.execute(text("SELECT count(*) FROM vets WHERE is_simulated")).scalar()
+    assert count == len(SIMULATED_VET_SEEDS)
+
+
+def test_geography_distance_query_ranks_nearest_first(pg_engine: Engine) -> None:
+    with Session(pg_engine) as session:
+        seed_simulated_vets(session)
+
+    here = "SRID=4326;POINT(77.5946 12.9716)"  # central Bengaluru
+    with pg_engine.connect() as conn:
+        rows = conn.execute(
+            text(
+                "SELECT name, ST_Distance(location, ST_GeogFromText(:here)) AS metres "
+                "FROM vets WHERE ST_DWithin(location, ST_GeogFromText(:here), 5000) "
+                "ORDER BY metres"
+            ),
+            {"here": here},
+        ).all()
+
+    assert len(rows) == 3  # only the three central-Bengaluru seeds are within 5 km
+    assert rows[0][0].startswith("Dr. Asha Demo")
+    assert rows[0][1] < 1.0
+    assert [r[1] for r in rows] == sorted(r[1] for r in rows)
+
+
+def test_concurrent_duplicate_sync_executes_once_on_postgres(pg_engine: Engine) -> None:
+    factory = sessionmaker(
+        bind=pg_engine, autoflush=False, autocommit=False, expire_on_commit=False
+    )
+
+    def override_get_db() -> Generator[Session, None, None]:
+        db = factory()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    app = create_app()
+    app.dependency_overrides[get_db] = override_get_db
+    client = TestClient(app)
+
+    entity_id = str(uuid.uuid4())
+    idem_key = str(uuid.uuid4())
+    queue_item_id = str(uuid.uuid4())
+    household_id = str(uuid.uuid4())  # identical payload on every attempt
+
+    def send_once() -> str:
+        body = {
+            "batch_id": str(uuid.uuid4()),
+            "schema_version": 1,
+            "items": [
+                {
+                    "queue_item_id": queue_item_id,
+                    "idempotency_key": idem_key,
+                    "action_type": "animal.upsert",
+                    "entity_type": "animal",
+                    "entity_id": entity_id,
+                    "payload": {
+                        "household_id": household_id,
+                        "species": "cattle",
+                        "name_or_label": "Gauri",
+                    },
+                    "created_at": "2026-12-08T09:00:00Z",
+                }
+            ],
+        }
+        res = client.post("/api/v1/sync/batch", json=body)
+        assert res.status_code == 200
+        return res.json()["results"][0]["status"]
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        statuses = list(pool.map(lambda _: send_once(), range(2)))
+
+    assert statuses.count("accepted") == 1
+    assert all(s in {"accepted", "duplicate", "retryable_error"} for s in statuses)
+
+    # Once committed, replaying the same request must deterministically be a duplicate.
+    assert send_once() == "duplicate"
+
+    with factory() as db:
+        assert db.query(Animal).filter(Animal.animal_id == uuid.UUID(entity_id)).count() == 1
+        assert (
+            db.query(SyncIdempotencyRecord)
+            .filter(SyncIdempotencyRecord.idempotency_key == idem_key)
+            .count()
+            == 1
+        )
+
+    app.dependency_overrides.clear()
+
+
+def test_vet_pull_endpoint_returns_coordinates_on_postgis(pg_engine: Engine) -> None:
+    factory = sessionmaker(
+        bind=pg_engine, autoflush=False, autocommit=False, expire_on_commit=False
+    )
+    with factory() as session:
+        seed_simulated_vets(session)
+
+    def override_get_db() -> Generator[Session, None, None]:
+        db = factory()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    app = create_app()
+    app.dependency_overrides[get_db] = override_get_db
+    res = TestClient(app).get("/api/v1/sync/vets")
+    app.dependency_overrides.clear()
+
+    assert res.status_code == 200
+    vets = res.json()["vets"]
+    assert len(vets) >= len(SIMULATED_VET_SEEDS)
+    first = vets[0]
+    assert 11 < first["latitude"] < 14 and 76 < first["longitude"] < 79
+    assert first["is_simulated"] is True
+
+
+def _pg_client(pg_engine: Engine):
+    factory = sessionmaker(
+        bind=pg_engine, autoflush=False, autocommit=False, expire_on_commit=False
+    )
+
+    def override_get_db() -> Generator[Session, None, None]:
+        db = factory()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    app = create_app()
+    app.dependency_overrides[get_db] = override_get_db
+    return app, TestClient(app), factory
+
+
+def _make_case(factory, urgent: bool = False) -> str:
+    from app.models.case import Case
+
+    animal_id, case_id = uuid.uuid4(), uuid.uuid4()
+    with factory() as db:
+        db.add(Animal(animal_id=animal_id, household_id=uuid.uuid4(), species="cattle"))
+        db.flush()
+        db.add(
+            Case(
+                case_id=case_id,
+                animal_id=animal_id,
+                farmer_observations="Cannot stand",
+                triage_metadata={"urgency": "urgent"} if urgent else None,
+            )
+        )
+        db.commit()
+    return str(case_id)
+
+
+def test_agent_vet_loop_and_resume_on_postgres(pg_engine: Engine) -> None:
+    app, client, factory = _pg_client(pg_engine)
+    case_id = _make_case(factory, urgent=True)
+    run = client.post(
+        "/api/v1/agent/runs",
+        json={
+            "case_id": case_id,
+            "objective": "Get a vet",
+            "requested_action_type": "vet_dispatch_simulated",
+            "retry_limit": 1,
+        },
+    ).json()
+    assert run["current_state"] == "WAITING_FOR_EXTERNAL_RESPONSE"
+    action_id = run["planned_action"]["action_id"]
+    url = f"/api/v1/agent/runs/{run['run_id']}/external-response"
+    declined = client.post(url, json={"action_id": action_id, "response": "vet_declined"}).json()
+    assert declined["retry_count"] == 1
+    fetched = client.get(f"/api/v1/agent/runs/{run['run_id']}").json()
+    assert fetched["current_state"] == "WAITING_FOR_EXTERNAL_RESPONSE"
+    done = client.post(url, json={"action_id": action_id, "response": "vet_accepted"}).json()
+    assert done["current_state"] == "COMPLETED"
+    app.dependency_overrides.clear()
+
+
+def test_one_active_run_per_case_enforced_by_postgres_index(pg_engine: Engine) -> None:
+    app, client, factory = _pg_client(pg_engine)
+    case_id = _make_case(factory)
+    body = {"case_id": case_id, "objective": "a", "requested_action_type": "x"}
+    assert client.post("/api/v1/agent/runs", json=body).status_code == 201
+    assert client.post("/api/v1/agent/runs", json=body).status_code == 409
+
+    # The database itself must refuse a second unfinished run even if the app check is bypassed.
+    from sqlalchemy.exc import IntegrityError
+
+    from app.models.agent_run import AgentRun
+
+    with factory() as db:
+        existing = db.query(AgentRun).filter(AgentRun.case_id == uuid.UUID(case_id)).one()
+        db.add(
+            AgentRun(
+                run_id=uuid.uuid4(),
+                case_id=existing.case_id,
+                animal_id=existing.animal_id,
+                current_state="PLAN",
+                objective="raw",
+                executed_action_ids=[],
+                action_history=[],
+                approval_required=False,
+                approval_status="not_required",
+                retry_count=0,
+                retry_limit=1,
+                external_response_status="none",
+            )
+        )
+        with pytest.raises(IntegrityError):
+            db.commit()
+    app.dependency_overrides.clear()
+
+
+def test_nearby_vets_ranked_filtered_and_bounded_on_postgis(pg_engine: Engine) -> None:
+    app, client, factory = _pg_client(pg_engine)
+    with factory() as session:
+        seed_simulated_vets(session)
+    here = {"lat": 12.9716, "lon": 77.5946}
+
+    near = client.get("/api/v1/vets/nearby", params={**here, "radius_km": 10})
+    assert near.status_code == 200
+    vets = near.json()["vets"]
+    assert [v["name"].split(" ")[0] for v in vets][0] == "Dr."
+    distances = [v["distance_km"] for v in vets]
+    assert distances == sorted(distances) and distances[0] < 0.1
+    assert all(d <= 10 for d in distances) and len(vets) == 3
+
+    wide = client.get(
+        "/api/v1/vets/nearby", params={**here, "radius_km": 200, "limit": 50}
+    )
+    names = {v["name"] for v in wide.json()["vets"]}
+    assert len(names) == len(SIMULATED_VET_SEEDS)  # every district seed is reachable
+
+    paravets = client.get(
+        "/api/v1/vets/nearby",
+        params={**here, "radius_km": 200, "role": "paravet"},
+    ).json()["vets"]
+    assert paravets and all(v["role"] == "paravet" for v in paravets)
+
+    limited = client.get(
+        "/api/v1/vets/nearby", params={**here, "radius_km": 200, "limit": 2}
+    )
+    assert len(limited.json()["vets"]) == 2
+
+    # Unavailable vets are hidden by default and shown on request.
+    with factory() as session:
+        session.execute(text("UPDATE vets SET is_available = false WHERE name LIKE 'Dr. Asha%'"))
+        session.commit()
+    url = "/api/v1/vets/nearby"
+    hidden = client.get(url, params={**here, "radius_km": 10}).json()["vets"]
+    assert all("Asha" not in v["name"] for v in hidden)
+    shown = client.get(
+        "/api/v1/vets/nearby",
+        params={**here, "radius_km": 10, "available_only": "false"},
+    ).json()["vets"]
+    assert any("Asha" in v["name"] for v in shown)
+    with factory() as session:
+        session.execute(text("UPDATE vets SET is_available = true"))
+        session.commit()
+    app.dependency_overrides.clear()
+
+
+
+def test_claim_flow_with_reapproval_on_postgres(pg_engine: Engine) -> None:
+    app, client, factory = _pg_client(pg_engine)
+    case_id = _make_case(factory)
+    cid = client.post("/api/v1/claims", json={"case_id": case_id}).json()["claim_id"]
+    fields = {
+        "insurer_name": "Demo Insurer",
+        "policy_number": "POL-1",
+        "incident_date": "2026-12-08",
+        "incident_description": "Collapsed",
+    }
+    # The animal has no ear tag here, so the draft must say so and block approval.
+    assert "animal.gov_tag_id" in client.get(f"/api/v1/claims/{cid}").json()["missing_fields"]
+    with factory() as db:
+        db.execute(text("UPDATE animals SET gov_tag_id = 'KA9' WHERE animal_id IN "
+                        "(SELECT animal_id FROM cases WHERE case_id = :c)"), {"c": case_id})
+        db.commit()
+    # Draft payload was built before the tag existed; a new draft picks it up.
+    cid = client.post("/api/v1/claims", json={"case_id": case_id}).json()["claim_id"]
+    assert client.patch(f"/api/v1/claims/{cid}", json=fields).status_code == 200
+    ok = {"approved": True, "approver_label": "Asha"}
+    assert client.post(f"/api/v1/claims/{cid}/approval", json=ok).status_code == 200
+    client.patch(f"/api/v1/claims/{cid}", json={"policy_number": "POL-2"})
+    assert client.post(f"/api/v1/claims/{cid}/submit-simulated").status_code == 409
+    assert client.post(f"/api/v1/claims/{cid}/approval", json=ok).status_code == 200
+    done = client.post(f"/api/v1/claims/{cid}/submit-simulated").json()
+    assert done["status"] == "submitted_simulated"
+    assert done["payload"]["family_input"]["policy_number"] == "POL-2"
+    app.dependency_overrides.clear()
