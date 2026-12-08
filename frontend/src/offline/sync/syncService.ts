@@ -106,7 +106,11 @@ async function localVersion(database: PashuMitraDB, type: string, id: string): P
       ? await database.animals.get(id)
       : type === 'case'
         ? await database.cases.get(id)
-        : undefined
+        : type === 'vaccination'
+          ? await database.vaccinations.get(id)
+          : type === 'breeding'
+            ? await database.breedings.get(id)
+            : undefined
   return row?.version ?? 0
 }
 
@@ -117,6 +121,10 @@ async function recordServerVersion(
 ): Promise<void> {
   if (item.entity_type === 'animal') await database.animals.update(item.entity_id, { version })
   else if (item.entity_type === 'case') await database.cases.update(item.entity_id, { version })
+  else if (item.entity_type === 'vaccination')
+    await database.vaccinations.update(item.entity_id, { version })
+  else if (item.entity_type === 'breeding')
+    await database.breedings.update(item.entity_id, { version })
 }
 
 export function createSyncService(options: SyncServiceOptions = {}) {

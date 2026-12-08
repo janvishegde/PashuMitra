@@ -31,4 +31,4 @@ Honest list of what does not work, is unverified, or is simulated. Update it whe
 - The GitHub CI workflow has never run (MV-1.4); nothing is pushed.
 - Offline end-to-end browser tests (Playwright) do not exist; checks use unit tests and manual browser runs.
 - Accessibility has not been audited (MV-10.2). Kannada text is an unreviewed draft (MV-10.3); many strings (sign-in, errors) have no Kannada.
-- Reminders, vaccination and breeding records, outbreak map, cooperative views, paravet mode, notification centre and settings screens are not built.
+- Vaccination/breeding records and reminders exist but are partial: reminders are derived on screen only (no notifications), breeding intervals are unreviewed placeholders (MV-5.3), no history screens, `rec.*` strings are English only. Outbreak map, cooperative views, paravet mode, notification centre and settings screens are not built.

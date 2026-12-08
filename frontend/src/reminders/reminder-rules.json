@@ -1,0 +1,10 @@
+{
+  "rules_version": "0.1.0-draft",
+  "review_status": "unreviewed",
+  "review_note": "Placeholder intervals written without veterinary review (MV-5.3). Vaccination reminders use only the due date someone typed in; the app invents no vaccine schedule.",
+  "due_soon_days": 7,
+  "breeding": {
+    "pregnancy_check_after_insemination_days": 60,
+    "expected_calving_after_insemination_days": 283
+  }
+}

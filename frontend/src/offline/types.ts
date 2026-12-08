@@ -140,6 +140,29 @@ export interface ConflictRecord {
   created_at: string
 }
 
+export interface VaccinationRecord {
+  record_id: string
+  animal_id: string
+  vaccine_name: string
+  given_on: string // YYYY-MM-DD
+  next_due_on?: string | null
+  notes?: string | null
+  version?: number
+  created_at: string
+}
+
+export type BreedingEventType = 'heat' | 'insemination' | 'pregnancy_confirmed' | 'calving'
+
+export interface BreedingRecord {
+  record_id: string
+  animal_id: string
+  event_type: BreedingEventType
+  event_on: string // YYYY-MM-DD
+  notes?: string | null
+  version?: number
+  created_at: string
+}
+
 export type SyncStatus =
   | 'pending'
   | 'syncing'
@@ -156,7 +179,13 @@ export type QueueActionType =
   | 'record_approval'
   | 'paravet_batch_sync'
 
-export type QueueEntityType = 'animal' | 'case' | 'approval' | 'batch'
+export type QueueEntityType =
+  | 'animal'
+  | 'case'
+  | 'approval'
+  | 'batch'
+  | 'vaccination'
+  | 'breeding'
 
 export interface SyncQueueItemRecord {
   queue_item_id: string

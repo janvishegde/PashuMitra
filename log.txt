@@ -1063,3 +1063,7 @@ Docs: KNOWN-ISSUES, DEPLOYMENT, DEMO-SCRIPT, RELEASE-CHECKLIST.
 Backend 194 passed + 9 skipped + 1 xfail. NOT built: reminders, vaccination/breeding records,
  paravet mode, consent, cooperative/outbreak views, conflict UI, Playwright E2E, notification centre,
  settings, accessibility fixes, photo capture. Real-phone/vet/translator items remain manual.
+
+[2026-12-08] Reminders + records: backend models/migration 0012/handlers, frontend Dexie v5, reminder engine (unreviewed rules), RecordsPanel on WATCH.
+ Live check: animal + vaccination synced to Postgres at version 1 (breeding row 'heat' also synced); test rows deleted; servers stopped.
+ scripts/check.sh passed. Partial: no notifications, no history screens, English-only rec.* strings. Reminder schedules still need vet review (MV-5.3).

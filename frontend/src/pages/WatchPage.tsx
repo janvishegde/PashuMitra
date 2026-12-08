@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { liveQuery } from 'dexie'
+import { RecordsPanel } from '../components/RecordsPanel'
 import { useI18n } from '../i18n/useI18n'
 import { db } from '../offline/db'
 import type { AnimalRecord } from '../offline/types'
@@ -91,6 +92,7 @@ export function WatchPage() {
       </button>
       {saved ? <p role="status" className="form-ok">{t('watch.saved')}</p> : null}
       {error ? <p role="alert" className="form-error">{error}</p> : null}
+      <RecordsPanel />
     </section>
   )
 }

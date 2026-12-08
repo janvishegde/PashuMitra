@@ -3,15 +3,17 @@ import {
   LocalStorageError,
   type AnimalRecord,
   type CaseRecord,
+  type BreedingRecord,
   type ConflictRecord,
   type MetaRecord,
   type QuestionRecord,
   type SyncQueueItemRecord,
+  type VaccinationRecord,
   type VetRecord,
 } from './types'
 
 export const PASHUMITRA_DB_NAME = 'pashumitra_local'
-export const PASHUMITRA_DB_VERSION = 4
+export const PASHUMITRA_DB_VERSION = 5
 
 export class PashuMitraDB extends Dexie {
   animals!: Table<AnimalRecord, string>
@@ -21,6 +23,8 @@ export class PashuMitraDB extends Dexie {
   meta!: Table<MetaRecord, string>
   questions!: Table<QuestionRecord, string>
   conflicts!: Table<ConflictRecord, string>
+  vaccinations!: Table<VaccinationRecord, string>
+  breedings!: Table<BreedingRecord, string>
 
   constructor(dbName: string = PASHUMITRA_DB_NAME) {
     super(dbName)
@@ -50,11 +54,21 @@ export class PashuMitraDB extends Dexie {
     })
 
     // Version 4: changes the server refused as version conflicts, kept for resolution.
+    this.version(4).stores({
+      ...stores,
+      meta: 'key',
+      questions: 'question_id, status, created_at',
+      conflicts: 'conflict_id, entity_id, status, created_at',
+    })
+
+    // Version 5: vaccination and breeding records.
     this.version(PASHUMITRA_DB_VERSION).stores({
       ...stores,
       meta: 'key',
       questions: 'question_id, status, created_at',
       conflicts: 'conflict_id, entity_id, status, created_at',
+      vaccinations: 'record_id, animal_id, given_on',
+      breedings: 'record_id, animal_id, event_on',
     })
   }
 }
