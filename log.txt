@@ -1038,3 +1038,12 @@ Backend: version columns, base_version on sync items, conflict result with serve
  create v1, update v2, stale update -> conflict (server_version 2). Test data removed.
 Frontend: base_version chaining, Dexie v4 conflicts table, accepted versions stored locally.
 Not done: conflict resolution UX/API (undecided), BL-9.6 screen.
+
+=== 2026-12-09: auth, owner approval, contact-attempt log ===
+Backend: users/household_members/otp_challenges/auth_sessions (migration 0010), MOCK OTP provider
+ (labelled, refused in production, hashed codes, lockout), /api/v1/auth/*, owner-only verified
+ approvals for agent runs and claims when a bearer token is sent (typed-name path unchanged and
+ unverified), vet_contact_attempts (migration 0011) + GET .../contact-attempts.
+Checks: ruff/mypy clean; backend 178 passed + 9 skipped + 1 xfail; live PostgreSQL 9 passed;
+ migrations 0008-0011 applied to the dev database.
+Not done: frontend sign-in screen, sync endpoint authorization (BL-11.2), real SMS.

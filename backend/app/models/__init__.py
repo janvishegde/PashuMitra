@@ -8,6 +8,7 @@ from app.models.knowledge import KnowledgeChunk, KnowledgeSource
 from app.models.sync_conflict import SyncConflict
 from app.models.sync_idempotency import SyncIdempotencyRecord
 from app.models.vet import Vet
+from app.models.vet_contact import VetContactAttempt
 
 __all__ = [
     "AgentRun",
@@ -24,4 +25,5 @@ __all__ = [
     "SyncConflict",
     "SyncIdempotencyRecord",
     "Vet",
+    "VetContactAttempt",
 ]

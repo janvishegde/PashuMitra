@@ -1,6 +1,8 @@
+from datetime import datetime
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.agents import (
@@ -12,6 +14,7 @@ from app.agents import (
     AgentSafetyError,
     AgentTransitionError,
     get_agent_run,
+    list_contact_attempts,
     record_action_outcome,
     record_external_response,
     start_agent_run,
@@ -161,3 +164,24 @@ def record_vet_response(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=str(exc)
         ) from exc
+
+
+class ContactAttemptOut(BaseModel):
+    attempt_number: int
+    vet_id: UUID | None
+    is_simulated: bool
+    outcome: str
+    note: str | None
+    started_at: datetime
+    finished_at: datetime | None
+
+
+@router.get("/runs/{run_id}/contact-attempts", response_model=list[ContactAttemptOut])
+def contact_attempts(run_id: UUID, db: Session = Depends(get_db)) -> list[ContactAttemptOut]:
+    """Every vet contact attempt for the run and what came of it. Simulated until real
+    contact exists; the flag is always shown so no one assumes help was sent."""
+    try:
+        rows = list_contact_attempts(db, run_id)
+    except AgentRunNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    return [ContactAttemptOut.model_validate(r, from_attributes=True) for r in rows]

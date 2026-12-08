@@ -16,9 +16,11 @@ from app.models.approval import Approval
 from app.models.auth import AuthSession, HouseholdMember, OtpChallenge, User
 from app.models.case import Case
 from app.models.claim import Claim
+from app.models.vet_contact import VetContactAttempt
 
 TABLES = (
-    Animal, Case, AgentRun, Approval, Claim, User, HouseholdMember, OtpChallenge, AuthSession
+    Animal, Case, AgentRun, Approval, Claim, User, HouseholdMember, OtpChallenge, AuthSession,
+    VetContactAttempt,
 )
 FAMILY = {
     "insurer_name": "Demo Insurer", "policy_number": "POL-1", "incident_date": "2026-12-09",

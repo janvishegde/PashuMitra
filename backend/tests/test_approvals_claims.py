@@ -14,6 +14,7 @@ from app.models.animal import Animal
 from app.models.approval import Approval
 from app.models.case import Case
 from app.models.claim import Claim
+from app.models.vet_contact import VetContactAttempt
 
 
 @pytest.fixture()
@@ -22,7 +23,8 @@ def env(tmp_path: Path):
         f"sqlite:///{tmp_path / 'ac.db'}", connect_args={"check_same_thread": False}
     )
     for tbl in (
-        Animal.__table__, Case.__table__, AgentRun.__table__, Approval.__table__, Claim.__table__
+        Animal.__table__, Case.__table__, AgentRun.__table__, Approval.__table__, Claim.__table__,
+        VetContactAttempt.__table__
     ):
         tbl.create(bind=engine)
     factory = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)

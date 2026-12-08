@@ -18,6 +18,7 @@ from app.models.agent_run import AgentRun
 from app.models.animal import Animal
 from app.models.approval import Approval
 from app.models.case import Case
+from app.models.vet_contact import VetContactAttempt
 
 
 @pytest.fixture()
@@ -27,7 +28,8 @@ def agent_env(tmp_path: Path):
         f"sqlite:///{db_file}",
         connect_args={"check_same_thread": False},
     )
-    for tbl in (Animal.__table__, Case.__table__, AgentRun.__table__, Approval.__table__):
+    for tbl in (Animal.__table__, Case.__table__, AgentRun.__table__, Approval.__table__,
+                VetContactAttempt.__table__):
         tbl.create(bind=engine)
 
     TestingSessionLocal = sessionmaker(
@@ -459,3 +461,54 @@ def test_run_survives_restart_and_can_resume(agent_env) -> None:
         stored = db.get(AgentRun, uuid.UUID(run["run_id"]))
         assert stored is not None and stored.current_state == "WAITING_FOR_EXTERNAL_RESPONSE"
     assert _respond(client, run, "vet_accepted").json()["current_state"] == "COMPLETED"
+
+
+# --- Contact-attempt log (ADR-016 safeguard 3) -------------------------------
+
+
+def _attempts(client, run: dict) -> list[dict]:
+    res = client.get(f"/api/v1/agent/runs/{run['run_id']}/contact-attempts")
+    assert res.status_code == 200
+    return res.json()
+
+
+def test_every_vet_contact_attempt_and_outcome_is_recorded(agent_env) -> None:
+    client, _, case_id, _ = agent_env
+    run = _start(client, case_id, urgent_warning_signs=True, retry_limit=2)
+    first = _attempts(client, run)
+    assert [(a["attempt_number"], a["outcome"]) for a in first] == [(1, "pending")]
+    assert first[0]["is_simulated"] is True and first[0]["finished_at"] is None
+
+    _respond(client, run, "no_response")
+    _respond(client, run, "vet_declined")
+    done = _respond(client, run, "vet_accepted")
+    assert done.json()["current_state"] == "COMPLETED"
+    rows = _attempts(client, run)
+    assert [(a["attempt_number"], a["outcome"]) for a in rows] == [
+        (1, "no_response"), (2, "vet_declined"), (3, "vet_accepted")]
+    assert all(a["finished_at"] and a["is_simulated"] for a in rows)
+
+
+def test_exhausted_attempts_are_all_logged_and_run_hands_back_to_farmer(agent_env) -> None:
+    client, _, case_id, _ = agent_env
+    run = _start(client, case_id, urgent_warning_signs=True, retry_limit=1)
+    _respond(client, run, "no_response")
+    last = _respond(client, run, "no_response")
+    assert last.json()["current_state"] == "ESCALATED"
+    assert [a["outcome"] for a in _attempts(client, run)] == ["no_response", "no_response"]
+    assert all(a["outcome"] != "pending" for a in _attempts(client, run))
+
+
+def test_non_urgent_run_has_no_vet_contact_attempts(agent_env) -> None:
+    client, factory, case_id, _ = agent_env
+    with factory() as db:
+        db.query(Case).update({"triage_metadata": None})
+        db.commit()
+    run = _start(client, case_id)
+    assert _attempts(client, run) == []
+
+
+def test_contact_attempts_for_unknown_run_is_404(agent_env) -> None:
+    client, *_ = agent_env
+    res = client.get(f"/api/v1/agent/runs/{uuid.uuid4()}/contact-attempts")
+    assert res.status_code == 404

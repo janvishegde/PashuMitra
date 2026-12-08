@@ -10,6 +10,7 @@ from app.agents.state_machine import TERMINAL_STATES, AgentState, validate_trans
 from app.models.agent_run import AgentRun
 from app.models.auth import User
 from app.models.case import Case
+from app.models.vet_contact import VetContactAttempt
 from app.schemas.agent import (
     AgentApprovalRequest,
     AgentExternalResponseRequest,
@@ -232,6 +233,7 @@ def start_agent_run(session: Session, req: AgentStartRequest) -> AgentRun:
             action_id=action_id,
             is_simulated=True,
         )
+        _open_attempt(session, run, 1)
         _commit_new_run(session, run)
         return run
 
@@ -272,6 +274,35 @@ def start_agent_run(session: Session, req: AgentStartRequest) -> AgentRun:
 
     _commit_new_run(session, run)
     return run
+
+
+def _open_attempt(session: Session, run: AgentRun, number: int) -> None:
+    """Record that a (simulated) vet contact attempt has started."""
+    session.add(VetContactAttempt(run_id=run.run_id, attempt_number=number, is_simulated=True))
+
+
+def _close_attempt(session: Session, run: AgentRun, outcome: str, note: str | None) -> None:
+    attempt = session.scalars(
+        select(VetContactAttempt)
+        .where(VetContactAttempt.run_id == run.run_id, VetContactAttempt.outcome == "pending")
+        .order_by(VetContactAttempt.attempt_number.desc())
+        .limit(1)
+    ).first()
+    if attempt is not None:
+        attempt.outcome = outcome
+        attempt.note = note
+        attempt.finished_at = datetime.now(UTC)
+
+
+def list_contact_attempts(session: Session, run_id: UUID) -> list[VetContactAttempt]:
+    get_agent_run(session, run_id)
+    return list(
+        session.scalars(
+            select(VetContactAttempt)
+            .where(VetContactAttempt.run_id == run_id)
+            .order_by(VetContactAttempt.attempt_number)
+        )
+    )
 
 
 def _commit_new_run(session: Session, run: AgentRun) -> None:
@@ -459,6 +490,7 @@ def record_external_response(
     if planned_action_id != req.action_id:
         raise AgentApprovalError("Response action_id does not match the planned action.")
 
+    _close_attempt(session, run, req.response, req.note)
     if req.response == "vet_accepted":
         _transition(
             run, AgentState.CHECK, event="vet_response_received", outcome="vet_accepted",
@@ -473,6 +505,7 @@ def record_external_response(
         )
     elif run.retry_count < run.retry_limit:
         run.retry_count += 1
+        _open_attempt(session, run, run.retry_count + 1)
         run.last_error = req.note or f"Vet {req.response}."
         _transition(
             run, AgentState.PLAN, event="next_vet_selected",
