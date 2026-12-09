@@ -7,9 +7,11 @@ import { ActPage } from './pages/ActPage'
 import { WatchPage } from './pages/WatchPage'
 import { KnowPage } from './pages/KnowPage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
+import { useReminderNotifications } from './reminders/useReminderNotifications'
 
 export function App() {
   const [activeSection, setActiveSection] = useState<NavSection>('home')
+  useReminderNotifications()
 
   return (
     <div className="app-shell">

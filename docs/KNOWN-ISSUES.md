@@ -104,3 +104,8 @@ Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: savin
 ## Edit history (2026-12-09)
 - Accepted sync changes to animals and cases are now logged (who, when, field before/after) in `record_changes`; the animal profile shows them for signed-in members. Not logged: vaccination and breeding records, claims, consents, and changes made before this migration. Rejected (conflicting) changes are kept in the conflicts table, not in history. Anonymous development syncs record "someone".
 - The log is append-only by convention (no update/delete API); the database itself does not forbid edits, so it is not tamper-proof evidence.
+
+## Phone reminder notifications (2026-12-10)
+- Opt-in button in the Notifications panel. Uses the browser Notification API (service worker when present). One summary notice per check; each reminder is announced once per status (due soon, then overdue).
+- HONEST LIMIT: notices appear only while the app is open or running in the phone's background. Nothing arrives if the app is fully closed; that needs a push server (not built). Reminder rules are still unreviewed drafts (MV-5.3); the text says so.
+- Tested with a fake Notification in Chromium. Whether a real phone shows it is a manual check (not closed).

@@ -5,6 +5,14 @@ import { db } from '../offline/db'
 import type { BreedingRecord, VaccinationRecord } from '../offline/types'
 import { computeReminders } from '../reminders/reminders'
 import type { StringKey } from '../i18n/i18n'
+import {
+  browserNotifier,
+  enableNotifications,
+  isNotifyEnabled,
+  notifyDueReminders,
+  setNotifyEnabled,
+  type NotifySupport,
+} from '../reminders/phoneNotify'
 
 /** Overdue and due-soon reminders, shown in the app only (no phone notifications yet). */
 export function NotificationCentre() {
@@ -12,6 +20,24 @@ export function NotificationCentre() {
   const [vaccs, setVaccs] = useState<VaccinationRecord[]>([])
   const [breeds, setBreeds] = useState<BreedingRecord[]>([])
   const [today] = useState(() => new Date().toISOString().slice(0, 10))
+  const [enabled, setEnabled] = useState(false)
+  const [support, setSupport] = useState<NotifySupport>(() => browserNotifier.permission())
+  useEffect(() => {
+    let live = true
+    void isNotifyEnabled().then((v) => live && setEnabled(v))
+    return () => { live = false }
+  }, [])
+
+  async function turnOn() {
+    const state = await enableNotifications()
+    setSupport(state)
+    setEnabled(state === 'granted')
+    if (state === 'granted') void notifyDueReminders().catch(() => {})
+  }
+  async function turnOff() {
+    await setNotifyEnabled(false)
+    setEnabled(false)
+  }
   useEffect(() => {
     const subs = [
       liveQuery(() => db.vaccinations.toArray()).subscribe({ next: setVaccs, error: () => {} }),
@@ -33,6 +59,14 @@ export function NotificationCentre() {
             </li>
           ))}
         </ul>
+      )}
+      {support === 'unsupported' ? <p>{t('notify.unsupported')}</p> : support === 'denied' ? <p role="alert">{t('notify.denied')}</p> : enabled ? (
+        <>
+          <p role="status">{t('notify.on')}</p>
+          <button type="button" onClick={() => void turnOff()}>{t('notify.disable')}</button>
+        </>
+      ) : (
+        <button type="button" onClick={() => void turnOn()}>{t('notify.enable')}</button>
       )}
     </section>
   )
