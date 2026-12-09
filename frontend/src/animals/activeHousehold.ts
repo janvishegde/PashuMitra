@@ -23,10 +23,12 @@ export async function setActiveHouseholdId(
 
 /** Animals of the active household only. With no active household yet, all local animals. */
 export async function listActiveAnimals(database: PashuMitraDB = defaultDb): Promise<AnimalRecord[]> {
-  await ensureDbOpen(database)
-  const active = await getActiveHouseholdId(database)
-  const all = await database.animals.toArray()
-  return active ? all.filter((a) => a.household_id === active) : all
+  // No ensureDbOpen here: awaiting a non-Dexie promise inside liveQuery loses its tracking.
+  return database.transaction('r', database.meta, database.animals, async () => {
+    const active = (await database.meta.get(ACTIVE_HOUSEHOLD_KEY))?.value ?? null
+    const all = await database.animals.toArray()
+    return active ? all.filter((a) => a.household_id === active) : all
+  })
 }
 
 export async function listLocalHouseholds(database: PashuMitraDB = defaultDb): Promise<string[]> {
