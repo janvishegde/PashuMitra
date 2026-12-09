@@ -172,3 +172,14 @@ def create_household(
     except auth_service.AuthError as exc:
         raise _raise(exc) from exc
     return HouseholdOut(household_id=hid, role="owner")
+
+
+@router.get("/households", response_model=list[HouseholdOut])
+def my_households(user: User = Depends(require_user), db: Session = Depends(get_db)) -> list:
+    """Households the signed-in user belongs to, so a new phone knows what to download."""
+    from sqlalchemy import select
+
+    from app.models.auth import HouseholdMember
+
+    rows = db.scalars(select(HouseholdMember).where(HouseholdMember.user_id == user.user_id))
+    return [HouseholdOut(household_id=m.household_id, role=m.role) for m in rows]

@@ -1,4 +1,5 @@
 import { PhotoPanel } from '../components/PhotoPanel'
+import { AnimalProfilePanel } from '../components/AnimalProfilePanel'
 import { useEffect, useState, type FormEvent } from 'react'
 import { liveQuery } from 'dexie'
 import { SPECIES_OPTIONS, AnimalFormError, animalService } from '../animals/animalService'
@@ -17,6 +18,7 @@ export function KnowPage() {
   const [tag, setTag] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
+  const [openId, setOpenId] = useState<string | null>(null)
 
   useEffect(() => {
     const sub = liveQuery(() => db.animals.toArray()).subscribe({
@@ -89,13 +91,16 @@ export function KnowPage() {
         <ul className="animal-list">
           {animals.map((a) => (
             <li key={a.animal_id}>
-              <strong>{a.name_or_label || t('know.unnamed')}</strong>
+              <button type="button" className="link-button" onClick={() => setOpenId(a.animal_id)}>
+                <strong>{a.name_or_label || t('know.unnamed')}</strong>
+              </button>
               <span>{a.species}</span>
               <span>{a.gov_tag_id ? `${t('know.tagLabel')} ${a.gov_tag_id}` : t('know.noTag')}</span>
             </li>
           ))}
         </ul>
       )}
+      {openId ? <AnimalProfilePanel animalId={openId} onClose={() => setOpenId(null)} /> : null}
       <PhotoPanel />
       <AskPanel />
     </section>

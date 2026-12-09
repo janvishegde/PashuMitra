@@ -1091,3 +1091,5 @@ Backend 194 passed + 9 skipped + 1 xfail. NOT built: reminders, vaccination/bree
 [2026-12-09] Added docs/PHASE-STATUS-AND-TODO.md (all 12 phases, to-do, stale-backlog note).
 
 [2026-12-09] Agent: case memory (agents/context.py, agent_runs.context, migration 0014), executor registry (agents/executors.py, POST /runs/{id}/execute, all SIMULATED), nearest-vet candidates with location consent on PostGIS (agents/vet_candidates.py), no-response timeout tick (POST /agent/maintenance/expire-vet-attempts; no scheduler), household membership checks on all agent run endpoints. Backend 209 passed; live Postgres 10 passed.
+
+[2026-12-09] Records pull: GET /api/v1/auth/households, GET /api/v1/sync/households/{id}/records (members only, full snapshot); frontend recordsPull.ts (newer version only, never over unsent changes), Settings 'Download my household records'. Animal profile panel (KNOW, click name) with cases/vaccinations/breeding/local changes; photo confirm buttons. Server edit history NOT kept.

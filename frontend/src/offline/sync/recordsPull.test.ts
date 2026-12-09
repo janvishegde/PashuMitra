@@ -1,0 +1,54 @@
+import 'fake-indexeddb/auto'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { PASHUMITRA_DB_NAME, createPashuMitraDB, ensureDbOpen, type PashuMitraDB } from '../db'
+import { createOfflineQueueService } from '../queue'
+import { pullHouseholdRecords } from './recordsPull'
+
+let d: PashuMitraDB
+beforeEach(async () => {
+  d = createPashuMitraDB(`${PASHUMITRA_DB_NAME}_rp_${crypto.randomUUID()}`)
+  await ensureDbOpen(d)
+})
+afterEach(async () => { await d.delete() })
+
+const snapshot = (name: string, version: number) => ({
+  animals: [{ animal_id: 'a1', household_id: 'h', species: 'cattle', name_or_label: name, version }],
+  cases: [{ case_id: 'c1', animal_id: 'a1', status: 'open', farmer_observations: 'Not eating',
+    triage_metadata: { urgency: 'urgent' }, family_approval_status: 'not_required', version: 1 }],
+  vaccinations: [{ record_id: 'v1', animal_id: 'a1', vaccine_name: 'FMD', given_on: '2026-06-01', next_due_on: null, version: 1 }],
+  breedings: [{ record_id: 'b1', animal_id: 'a1', event_type: 'heat', event_on: '2026-09-01', version: 1 }],
+})
+const fake = (body: unknown) => (async () => body) as never
+
+describe('pullHouseholdRecords', () => {
+  it('fills an empty phone', async () => {
+    const r = await pullHouseholdRecords('h', { database: d, getJson: fake(snapshot('Gauri', 2)) })
+    expect(r).toMatchObject({ outcome: 'updated', applied: 4, skippedUnsent: 0 })
+    expect((await d.animals.get('a1'))?.name_or_label).toBe('Gauri')
+    expect((await d.cases.get('c1'))?.triage_urgency).toBe('urgent')
+    expect((await d.vaccinations.get('v1'))?.vaccine_name).toBe('FMD')
+  })
+  it('only replaces with a newer version', async () => {
+    await pullHouseholdRecords('h', { database: d, getJson: fake(snapshot('New', 2)) })
+    const again = await pullHouseholdRecords('h', { database: d, getJson: fake(snapshot('Old', 1)) })
+    expect(again.applied).toBe(0)
+    expect((await d.animals.get('a1'))?.name_or_label).toBe('New')
+  })
+  it('never overwrites a record with an unsent local change', async () => {
+    await d.animals.put({ animal_id: 'a1', household_id: 'h', species: 'cattle', name_or_label: 'Mine',
+      version: 1, created_at: 'x', updated_at: 'x' })
+    await createOfflineQueueService(d).enqueueAction({
+      action_type: 'animal.upsert', entity_type: 'animal', entity_id: 'a1',
+      payload: { household_id: 'h', species: 'cattle' },
+    })
+    const r = await pullHouseholdRecords('h', { database: d, getJson: fake(snapshot('Server', 5)) })
+    expect(r.skippedUnsent).toBe(1)
+    expect((await d.animals.get('a1'))?.name_or_label).toBe('Mine')
+  })
+  it('fails safely on errors or junk', async () => {
+    const boom = (async () => { throw new Error('down') }) as never
+    expect((await pullHouseholdRecords('h', { database: d, getJson: boom })).outcome).toBe('failed')
+    expect((await pullHouseholdRecords('h', { database: d, getJson: fake({ nope: 1 }) })).outcome).toBe('failed')
+    expect(await d.animals.count()).toBe(0)
+  })
+})

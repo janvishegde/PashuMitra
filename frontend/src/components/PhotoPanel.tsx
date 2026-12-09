@@ -81,6 +81,16 @@ export function PhotoPanel() {
           {decision.kind === 'unavailable' ? decision.reason : null}
         </p>
       ) : null}
+      {decision && (decision.kind === 'match' || decision.kind === 'confirm') ? (
+        <p>
+          {(decision.kind === 'match' ? [decision.animal_id] : decision.candidates.map((c) => c.animal_id)).map((id) => (
+            <button key={id} type="button" onClick={() => { setAnimalId(id); setDecision(null) }}>
+              Yes, it is {nameOf(id)}
+            </button>
+          ))}{' '}
+          <button type="button" onClick={() => setDecision(null)}>None of these</button>
+        </p>
+      ) : null}
     </section>
   )
 }
