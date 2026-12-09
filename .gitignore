@@ -27,4 +27,6 @@ htmlcov/
 *.db
 *.sqlite3
 !.env.example
-models/
+/models/
+frontend/public/models/
+!backend/app/models/
