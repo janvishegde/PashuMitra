@@ -109,3 +109,8 @@ Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: savin
 - Opt-in button in the Notifications panel. Uses the browser Notification API (service worker when present). One summary notice per check; each reminder is announced once per status (due soon, then overdue).
 - HONEST LIMIT: notices appear only while the app is open or running in the phone's background. Nothing arrives if the app is fully closed; that needs a push server (not built). Reminder rules are still unreviewed drafts (MV-5.3); the text says so.
 - Tested with a fake Notification in Chromium. Whether a real phone shows it is a manual check (not closed).
+
+## Clean-checkout run (2026-12-10)
+- Cloned the repo fresh and ran migrations (to head), demo seed, the full backend suite (251 pass) and the API on another port (health 200, coop summary 200). It reused the existing venv and `.env` (not rebuilt) and the existing dev database.
+- Found and fixed a real defect: `.gitignore` rule `models/` hid `backend/app/models/animal_photo.py` and `record_change.py`, so a fresh clone could not start the backend. Now tracked.
+- NOT done: a fresh `npm install` + frontend build/dev server from the clone (needs a package download, so it needs your go-ahead), and a fresh Python venv build. `scripts/demo.sh` itself was not run end to end.

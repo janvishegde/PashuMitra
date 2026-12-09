@@ -1121,3 +1121,5 @@ Backend 194 passed + 9 skipped + 1 xfail. NOT built: reminders, vaccination/bree
 [2026-12-10] Edit history: record_changes (migration 0018 up/down verified), written on accepted animal/case syncs (diff, version, user), GET /api/v1/animals/{id}/history (member-only, newest first, <=200), shown in animal profile; 4 backend tests + live PG test, contract manifest entry, e2e asserts it against the real backend (15 e2e pass). Backend 251 + 15 PG, frontend 270.
 
 [2026-12-10] Phone notifications: phoneNotify.ts (permission, opt-in stored in meta, once-per-status dedupe, summary notice), startup/30-min/visibility check hook, NotificationCentre button, EN+KN strings, 6 unit tests + e2e with fake Notification. Limits documented.
+
+[2026-12-10] Clean-checkout test (git clone to scratch): found gitignore 'models/' hiding two backend model files -> fixed + committed. Backend suite 251 pass in clone, API health OK. Frontend install/venv rebuild not done (downloads).
