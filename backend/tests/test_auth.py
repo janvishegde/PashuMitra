@@ -17,13 +17,15 @@ from app.models.auth import AuthSession, HouseholdMember, OtpChallenge, User
 from app.models.case import Case
 from app.models.claim import Claim
 from app.models.knowledge import KnowledgeChunk, KnowledgeSource
+from app.models.record_change import RecordChange
 from app.models.sync_conflict import SyncConflict
 from app.models.sync_idempotency import SyncIdempotencyRecord
 from app.models.vet_contact import VetContactAttempt
 
 TABLES = (
     Animal, Case, AgentRun, Approval, Claim, User, HouseholdMember, OtpChallenge, AuthSession,
-    VetContactAttempt, SyncIdempotencyRecord, SyncConflict, KnowledgeSource, KnowledgeChunk,
+    VetContactAttempt, SyncIdempotencyRecord, SyncConflict, RecordChange, KnowledgeSource,
+    KnowledgeChunk,
 )
 FAMILY = {
     "insurer_name": "Demo Insurer", "policy_number": "POL-1", "incident_date": "2026-12-09",

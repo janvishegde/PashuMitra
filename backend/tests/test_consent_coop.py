@@ -14,6 +14,7 @@ from app.models.animal import Animal
 from app.models.auth import AuthSession, HouseholdMember, OtpChallenge, User
 from app.models.case import Case
 from app.models.consent import Consent
+from app.models.record_change import RecordChange
 from app.models.sync_conflict import SyncConflict
 from app.models.sync_idempotency import SyncIdempotencyRecord
 
@@ -27,6 +28,7 @@ TABLES = (
     Consent,
     SyncIdempotencyRecord,
     SyncConflict,
+    RecordChange,
 )
 
 

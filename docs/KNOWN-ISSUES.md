@@ -100,3 +100,7 @@ Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: savin
 - HOME now has "Households and helpers": switch the household this phone works on (downloads its records), and, for owners, add or remove family members and paravets by phone. The person must have signed in once. Real-backend e2e covers add, refusal of unknown numbers, the paravet-consent warning and removal.
 - English only (like the claim, cooperative and run-viewer panels): Kannada strings for these newer panels are not written yet.
 - Switching households is not offline-capable (needs the list from the server). Roles remain provisional (MV-11.2).
+
+## Edit history (2026-12-09)
+- Accepted sync changes to animals and cases are now logged (who, when, field before/after) in `record_changes`; the animal profile shows them for signed-in members. Not logged: vaccination and breeding records, claims, consents, and changes made before this migration. Rejected (conflicting) changes are kept in the conflicts table, not in history. Anonymous development syncs record "someone".
+- The log is append-only by convention (no update/delete API); the database itself does not forbid edits, so it is not tamper-proof evidence.

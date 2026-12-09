@@ -37,6 +37,8 @@
      "fields": ["claim_id", "status", "payload", "missing_fields", "simulated_reference", "notice"]},
     {"method": "post", "path": "/api/v1/claims/{claim_id}/submit-simulated", "status": "200", "file": "frontend/src/components/ClaimPanel.tsx",
      "fields": ["claim_id", "status", "payload", "missing_fields", "simulated_reference", "notice"]},
+    {"method": "get", "path": "/api/v1/animals/{animal_id}/history", "status": "200", "file": "frontend/src/components/AnimalProfilePanel.tsx",
+     "items": true, "fields": ["change_id", "entity_type", "version", "kind", "changes", "changed_by", "created_at"]},
     {"method": "get", "path": "/api/v1/coop/summary", "status": "200", "file": "frontend/src/components/CoopPanel.tsx",
      "fields": ["animals_by_species", "cases_by_status", "min_group_size"]},
     {"method": "get", "path": "/api/v1/coop/outbreak", "status": "200", "file": "frontend/src/components/CoopPanel.tsx",

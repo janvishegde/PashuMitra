@@ -63,6 +63,12 @@ test('registers an animal, signs in, becomes owner and sets consent', async ({ p
   await expect(page.getByLabel(/Share my location with a vet/)).toBeChecked({ timeout: 10_000 })
   await expect(page.getByLabel(/Back up my animal photos/)).not.toBeChecked() // off by default
   await expectNoAxeViolations(page) // signed-in HOME page with consent and cooperative panels
+
+  await nav(page, /know/i)
+  await page.getByRole('button', { name: NAME }).click()
+  await expect(page.getByRole('heading', { name: 'Changes recorded on the server' })).toBeVisible()
+  await expect(page.getByText(/animal created \(v1\)/)).toBeVisible({ timeout: 10_000 })
+  await expect(page.getByText(/name_or_label: \(empty\) → E2E-FS-/)).toBeVisible()
 })
 
 test('saves a case, drafts an insurance claim and submits it as SIMULATED', async ({ page }) => {

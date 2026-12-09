@@ -9,6 +9,7 @@ from app.api.consents import members_router
 from app.api.consents import router as consents_router
 from app.api.coop import router as coop_router
 from app.api.health import router as health_router
+from app.api.history import router as history_router
 from app.api.knowledge import router as knowledge_router
 from app.api.photos import router as photos_router
 from app.api.sync import router as sync_router
@@ -50,6 +51,7 @@ def create_app() -> FastAPI:
     application.include_router(cases_router)
     application.include_router(coop_router)
     application.include_router(photos_router)
+    application.include_router(history_router)
     return application
 
 

@@ -537,6 +537,65 @@
         "title": "CaseSummaryOut",
         "type": "object"
       },
+      "ChangeOut": {
+        "properties": {
+          "change_id": {
+            "format": "uuid",
+            "title": "Change Id",
+            "type": "string"
+          },
+          "changed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed By"
+          },
+          "changes": {
+            "additionalProperties": true,
+            "title": "Changes",
+            "type": "object"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "entity_id": {
+            "format": "uuid",
+            "title": "Entity Id",
+            "type": "string"
+          },
+          "entity_type": {
+            "title": "Entity Type",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "change_id",
+          "entity_type",
+          "entity_id",
+          "version",
+          "kind",
+          "changes",
+          "changed_by",
+          "created_at"
+        ],
+        "title": "ChangeOut",
+        "type": "object"
+      },
       "CitationOut": {
         "properties": {
           "chunk_id": {
@@ -3094,6 +3153,70 @@
         "summary": "Record Run Outcome",
         "tags": [
           "agent"
+        ]
+      }
+    },
+    "/api/v1/animals/{animal_id}/history": {
+      "get": {
+        "description": "Newest first, at most 200 entries. Members of the animal's household only.",
+        "operationId": "animal_history_api_v1_animals__animal_id__history_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "animal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Animal Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChangeOut"
+                  },
+                  "title": "Response Animal History Api V1 Animals  Animal Id  History Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Animal History",
+        "tags": [
+          "history"
         ]
       }
     },

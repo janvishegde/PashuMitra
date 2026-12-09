@@ -525,3 +525,28 @@ def test_simultaneous_claim_edits_do_not_lose_fields_on_postgres(pg_engine: Engi
         "incident_date": "2026-12-08", "incident_description": "Collapsed.",
     }
     app.dependency_overrides.clear()
+
+
+def test_edit_history_on_postgres(pg_engine: Engine) -> None:
+    app, client, factory = _pg_client(pg_engine)
+    code = client.post("/api/v1/auth/otp/request", json={"phone": "9845067890"}).json()["mock_code"]
+    tok = client.post("/api/v1/auth/otp/verify", json={"phone": "9845067890", "code": code}).json()
+    headers = {"Authorization": f"Bearer {tok['token']}"}
+    hid, aid = uuid.uuid4(), uuid.uuid4()
+    client.post("/api/v1/auth/households", json={"household_id": str(hid)}, headers=headers)
+
+    def push(name: str, base: int) -> str:
+        res = client.post("/api/v1/sync/batch", headers=headers, json={
+            "batch_id": str(uuid.uuid4()), "schema_version": 1, "items": [{
+                "queue_item_id": str(uuid.uuid4()), "idempotency_key": str(uuid.uuid4()),
+                "action_type": "animal.upsert", "entity_type": "animal", "entity_id": str(aid),
+                "base_version": base, "created_at": "2026-12-09T10:00:00Z",
+                "payload": {"household_id": str(hid), "species": "cattle", "name_or_label": name},
+            }]})
+        return res.json()["results"][0]["status"]
+
+    assert push("A", 0) == "accepted" and push("B", 1) == "accepted"
+    history = client.get(f"/api/v1/animals/{aid}/history", headers=headers).json()
+    assert [h["kind"] for h in history] == ["updated", "created"]
+    assert history[0]["changes"] == {"name_or_label": ["A", "B"]}
+    app.dependency_overrides.clear()

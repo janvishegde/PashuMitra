@@ -14,6 +14,7 @@ from app.main import create_app
 from app.models.animal import Animal
 from app.models.animal_records import BreedingRecord, VaccinationRecord
 from app.models.case import Case
+from app.models.record_change import RecordChange
 from app.models.sync_conflict import SyncConflict
 from app.models.sync_idempotency import SyncIdempotencyRecord
 from app.schemas.sync import MAX_SYNC_BATCH_SIZE
@@ -32,6 +33,7 @@ def sync_env(tmp_path: Path):
         Case.__table__,
         SyncIdempotencyRecord.__table__,
         SyncConflict.__table__,
+        RecordChange.__table__,
         VaccinationRecord.__table__,
         BreedingRecord.__table__,
     ]

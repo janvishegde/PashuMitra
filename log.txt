@@ -1117,3 +1117,5 @@ Backend 194 passed + 9 skipped + 1 xfail. NOT built: reminders, vaccination/bree
 [2026-12-09] Playwright: fullstack.e2e.ts (2 real-backend flows), a11y on en+kn tabs and signed-in screens (14 e2e pass). Found+fixed: lost-update race on claim edits (row lock; live PG test fails 3/3 without, passes 3/3 with) and ClaimPanel out-of-order replies / stale e.target read. scripts/clean_e2e_data.py added.
 
 [2026-12-09] HouseholdPanel (HOME): list my households+role, switch active household (+full pull), owner add/remove members/paravets; apiClient.deleteRequest (204). e2e #3 against real backend passes (3/3 fullstack). English only.
+
+[2026-12-10] Edit history: record_changes (migration 0018 up/down verified), written on accepted animal/case syncs (diff, version, user), GET /api/v1/animals/{id}/history (member-only, newest first, <=200), shown in animal profile; 4 backend tests + live PG test, contract manifest entry, e2e asserts it against the real backend (15 e2e pass). Backend 251 + 15 PG, frontend 270.

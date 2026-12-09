@@ -62,6 +62,55 @@ def _case_snapshot(c: Case) -> dict[str, Any]:
     }
 
 
+_HISTORY_SKIP = {"version", "animal_id", "case_id", "household_id"}
+
+
+def _record_history(
+    session: Session,
+    item: SyncBatchItemRequest,
+    before: dict[str, Any] | None,
+    user: User | None,
+) -> None:
+    """Append what an accepted change did (BL-3.12). Only animals and cases; never raises
+    for a missing entity (the handler already validated it)."""
+    from app.models.record_change import RecordChange
+
+    if item.action_type == "animal.upsert":
+        entity = session.get(Animal, item.entity_id)
+        if entity is None:
+            return
+        after, kind, animal_id, household_id = (
+            _animal_snapshot(entity), "animal", entity.animal_id, entity.household_id,
+        )
+    elif item.action_type == "case.upsert":
+        entity_case = session.get(Case, item.entity_id)
+        animal = session.get(Animal, entity_case.animal_id) if entity_case else None
+        if entity_case is None or animal is None:
+            return
+        after, kind, animal_id, household_id = (
+            _case_snapshot(entity_case), "case", entity_case.animal_id, animal.household_id,
+        )
+    else:
+        return
+    keys = [k for k in after if k not in _HISTORY_SKIP]
+    old = before or {}
+    changes = {k: [old.get(k), after[k]] for k in keys if before is None or old.get(k) != after[k]}
+    if before is not None and not changes:
+        return  # accepted but nothing actually changed
+    session.add(
+        RecordChange(
+            entity_type=kind,
+            entity_id=item.entity_id,
+            animal_id=animal_id,
+            household_id=household_id,
+            version=after["version"],
+            kind="created" if before is None else "updated",
+            changes=changes,
+            changed_by=user.user_id if user is not None else None,
+        )
+    )
+
+
 def _conflict(
     session: Session,
     item: SyncBatchItemRequest,
@@ -418,6 +467,16 @@ def _duplicate_or_conflict_result(
     )
 
 
+def _history_before(session: Session, item: SyncBatchItemRequest) -> dict[str, Any] | None:
+    if item.action_type == "animal.upsert":
+        existing = session.get(Animal, item.entity_id)
+        return _animal_snapshot(existing) if existing else None
+    if item.action_type == "case.upsert":
+        existing_case = session.get(Case, item.entity_id)
+        return _case_snapshot(existing_case) if existing_case else None
+    return None
+
+
 def _authorize_item(session: Session, user: User, item: SyncBatchItemRequest) -> None:
     """A signed-in caller may only touch records of households they belong to (BL-11.2)."""
     from app.services.auth import role_in_household
@@ -476,9 +535,12 @@ def _process_single_item(
 
             if user is not None:
                 _authorize_item(session, user, item)
+            before = _history_before(session, item)
             outcome = ACTION_HANDLERS[item.action_type](session, item)
 
             if outcome.applied:
+                session.flush()
+                _record_history(session, item, before, user)
                 accepted_result = SyncBatchItemResult(
                     queue_item_id=item.queue_item_id,
                     idempotency_key=item.idempotency_key,

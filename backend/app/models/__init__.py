@@ -8,6 +8,7 @@ from app.models.claim import Claim
 from app.models.animal_photo import AnimalPhoto
 from app.models.consent import Consent
 from app.models.knowledge import KnowledgeChunk, KnowledgeSource
+from app.models.record_change import RecordChange
 from app.models.sync_conflict import SyncConflict
 from app.models.sync_idempotency import SyncIdempotencyRecord
 from app.models.vet import Vet
@@ -26,6 +27,7 @@ __all__ = [
     "Claim",
     "AnimalPhoto",
     "Consent",
+    "RecordChange",
     "KnowledgeChunk",
     "KnowledgeSource",
     "SyncConflict",
