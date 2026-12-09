@@ -1099,3 +1099,5 @@ Backend 194 passed + 9 skipped + 1 xfail. NOT built: reminders, vaccination/bree
 [2026-12-09] Outbreak map: cases.area_lat/area_lon (migration 0015, rounded to 0.1 deg, stored only with location_sharing consent), GET /api/v1/coop/outbreak (cells < 3 cases hidden), 3 more DEMO cases with a fictional area; WATCH opt-in area checkbox; CoopPanel (home) with counts + SVG area map; AgentRunViewer (ACT). Backend 225 passed, live Postgres 10 passed, frontend 203.
 
 [2026-12-09] Provisional roles (UNCONFIRMED, MV-11.2): paravet role needs owner's assisted_entry consent; owner-only member add/remove (/households/{id}/members); active-household switching helper (activeHousehold.ts) used by animal lists. Cross-household checks on claims/approvals. Real role rules need user/insurer input.
+
+[2026-12-09] Backlog statuses synced for BL-6.2/6.4/6.6/7.7/3.1; demo.sh seeds data; smoke-tested backend steps; KNOWN-ISSUES and PHASE-STATUS updated.

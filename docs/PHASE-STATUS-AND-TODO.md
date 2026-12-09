@@ -22,3 +22,6 @@ Version-based sync conflicts and a basic resolution panel; sign-in (mock OTP) an
 
 ## Explicitly not claimed
 Triage rules, reminder timings, Kannada text and the knowledge corpus are unreviewed. The identification model's accuracy on muzzles is unknown. Vet contact, claims submission and sign-in codes are simulated or mock. Nothing has been tested on a real phone or pushed to GitHub.
+
+## Update 2026-12-09 (end of "do everything AI can" pass)
+Built and unit/integration tested, still needing real-device or human validation: records pull + animal profile, photo confirm, agent executors/case memory/vet fallback, notifier (simulated only), claim checklist/export, outbreak map + coop dashboard, agent run viewer, provisional roles. All MV items remain pending in docs/MANUAL-VERIFICATION-REGISTER.md. Not done: axe tests, scheduler, member UI, real insurer/vet/SMS integrations, model accuracy validation.

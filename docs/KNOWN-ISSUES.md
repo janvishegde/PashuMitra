@@ -68,3 +68,13 @@ Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: savin
 - Verified in a real browser (Playwright) that the model loads, returns a 384-number vector and the match rules run, using a 1×1 synthetic image. That proves plumbing only. ACCURACY ON MUZZLES IS UNKNOWN: DINOv2 is a general image model, not trained on muzzle prints. "Who is this?" results are labelled draft and always ask for confirmation.
 - `scripts/eval_identification.py <dir>` scores any photo folder (top-1, false accept, false reject per threshold). It was smoke-tested on synthetic noise only; those numbers mean nothing. Real photos (MV-3.1) are needed before any claim or threshold choice (MV-3.3).
 - Not tested on a phone (WASM speed, memory, camera). The first model load downloads 24 MB, so it should happen on Wi-Fi; there is no offline caching of the model file yet.
+
+## Added 2026-12-09 (records pull, claims, outbreak map, roles)
+- Records pull is a full snapshot per household, not incremental; large households will be slow.
+- Server keeps no edit history; the animal profile shows only changes still queued on this phone.
+- Claim document checklist is a placeholder list (MV-8.2); no files are stored; export is text/JSON, no PDF.
+- Outbreak map: areas are ~11 km cells, only from cases saved after this change with location_sharing consent; demo cells are fictional. It shows farmer reports, not diagnoses. Basic SVG, no real basemap.
+- Roles (owner/member/paravet) are PROVISIONAL and UNCONFIRMED (MV-11.2). A paravet needs the owner's assisted_entry consent. There is no UI for member management or household switching yet (helpers exist).
+- Nothing calls the vet no-response expiry tick on a schedule.
+- axe-core accessibility tests NOT done (needs a download; awaiting approval). Nothing tested on a real phone. KN text unreviewed.
+- `scripts/demo.sh` now seeds demo data; only its backend steps were exercised (migrate, seed, serve), not a clean-checkout run.
