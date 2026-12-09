@@ -84,3 +84,8 @@ Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: savin
 - New household consent `photo_backup` (off by default, owner only). Photos upload only through the "Back up photos now" button, never automatically, and only if the owner agreed to keep the photo locally AND turned on backup. Withdrawing backup deletes the server copies and the phone offers its photos for upload again.
 - Server stores photos in the database (BYTEA, 3 MB max, JPEG/PNG/WebP checked from the real bytes). Fine for a pilot; use object storage before real scale. Embeddings are NOT uploaded (matching stays on the phone; whether to sync them is still a human decision).
 - No download-to-new-phone flow yet: the server can return a photo (GET /api/v1/photos/{id}) but the app does not pull them. Backups are not encrypted at rest beyond what the database provides. Not reviewed legally (MV-11.3).
+
+## Automatic sync (2026-12-09)
+- While the app is open the phone syncs on start, on every queue change, when the connection returns, when the app becomes visible again, and every 5 minutes while visible and online. Failed runs back off (15 s doubling to 5 min). After a successful upload sync, household records are downloaded incrementally (at most once a minute).
+- NOT done: true Service-Worker Background Sync, so nothing syncs while the app is closed or the phone is asleep (Chromium-only API; needs a real Android phone to verify, BL-2.7). Photo backup stays an explicit button on purpose.
+- `e2e/autosync.e2e.ts` needs the backend on :8000 and is skipped otherwise; each run leaves one `AUTO-*` animal in the dev database.

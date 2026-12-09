@@ -16,3 +16,7 @@ export const API_BASE_URL: string = normalizeBaseUrl(
 
 export const SYNC_RETRY_BASE_MS = 15_000
 export const SYNC_RETRY_MAX_MS = 5 * 60_000
+/** While the app is open and visible, check for changes this often (picks up other phones' edits). */
+export const SYNC_POLL_MS = 5 * 60_000
+/** Minimum gap between automatic household downloads. */
+export const RECORDS_PULL_MIN_GAP_MS = 60_000

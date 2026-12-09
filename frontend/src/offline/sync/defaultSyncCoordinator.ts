@@ -3,6 +3,7 @@ import { db } from '../db'
 import { getQueueCounts, purgeCompleted } from '../queue'
 import { createSyncCoordinator } from './syncCoordinator'
 import { runSync } from './syncService'
+import { pullMyHouseholds } from './householdPull'
 import { pullVets } from './vetPull'
 
 const COMPLETED_RETENTION_MS = 7 * 24 * 60 * 60_000
@@ -15,6 +16,10 @@ export const defaultSyncCoordinator = createSyncCoordinator({
       // Housekeeping; both are best-effort and must never fail a sync run.
       void purgeCompleted(COMPLETED_RETENTION_MS).catch(() => {})
       void pullVets()
+      // Only after our own changes went up, so a download never races an unsent edit.
+      if (summary.outcome === 'idle' || (await getQueueCounts()).pending === 0) {
+        void pullMyHouseholds()
+      }
     }
     return summary
   },
@@ -29,6 +34,7 @@ export const defaultSyncCoordinator = createSyncCoordinator({
     })
     return () => subscription.unsubscribe()
   },
+  isVisible: () => typeof document === 'undefined' || document.visibilityState === 'visible',
   isOnline: () => (typeof navigator === 'undefined' ? true : navigator.onLine),
   observeConnectivity(onOnline, onOffline) {
     window.addEventListener('online', onOnline)

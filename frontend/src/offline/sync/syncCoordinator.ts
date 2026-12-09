@@ -1,4 +1,4 @@
-import { SYNC_RETRY_BASE_MS, SYNC_RETRY_MAX_MS } from '../../config'
+import { SYNC_POLL_MS, SYNC_RETRY_BASE_MS, SYNC_RETRY_MAX_MS } from '../../config'
 import type { QueueCounts } from '../queue'
 import type { SyncRunSummary } from './syncService'
 
@@ -20,12 +20,16 @@ export interface SyncCoordinatorDeps {
   isOnline: () => boolean
   /** Subscribes to browser online/offline events. Returns unsubscribe. */
   observeConnectivity: (onOnline: () => void, onOffline: () => void) => () => void
+  /** False while the app is in the background; polling pauses then. Default: always visible. */
+  isVisible?: () => boolean
   now?: () => Date
 }
 
 export interface SyncCoordinatorOptions {
   retryBaseMs?: number
   retryMaxMs?: number
+  /** 0 turns periodic checks off. */
+  pollIntervalMs?: number
 }
 
 export const EMPTY_COUNTS: QueueCounts = {
@@ -95,6 +99,8 @@ export function createSyncCoordinator(
 ) {
   const retryBaseMs = options.retryBaseMs ?? SYNC_RETRY_BASE_MS
   const retryMaxMs = options.retryMaxMs ?? SYNC_RETRY_MAX_MS
+  const pollIntervalMs = options.pollIntervalMs ?? SYNC_POLL_MS
+  const isVisible = deps.isVisible ?? (() => true)
   const now = deps.now ?? (() => new Date())
 
   const listeners = new Set<() => void>()
@@ -110,6 +116,7 @@ export function createSyncCoordinator(
   let startCount = 0
   let retryAttempt = 0
   let retryTimer: ReturnType<typeof setTimeout> | null = null
+  let pollTimer: ReturnType<typeof setInterval> | null = null
   let stopCounts: (() => void) | null = null
   let stopConnectivity: (() => void) | null = null
 
@@ -239,6 +246,15 @@ export function createSyncCoordinator(
         },
       )
       void syncNow()
+      if (pollIntervalMs > 0) {
+        // Periodic check while open. Skipped when offline, hidden, busy, or already backing off
+        // (the backoff timer owns retries, so a broken server is not hammered).
+        pollTimer = setInterval(() => {
+          if (state.online && deps.isOnline() && isVisible() && !isSyncing && retryTimer === null) {
+            void syncNow()
+          }
+        }, pollIntervalMs)
+      }
     },
 
     stop(): void {
@@ -246,6 +262,8 @@ export function createSyncCoordinator(
       startCount -= 1
       if (startCount > 0) return
       clearRetry()
+      if (pollTimer !== null) clearInterval(pollTimer)
+      pollTimer = null
       stopCounts?.()
       stopConnectivity?.()
       stopCounts = null

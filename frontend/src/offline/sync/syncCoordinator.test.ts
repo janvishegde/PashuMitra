@@ -365,4 +365,59 @@ describe('Sync coordinator with the real queue and sync service', () => {
     expect(coordinator.getState().lastSyncAt).not.toBeNull()
     coordinator.stop()
   })
+
+  describe('periodic check', () => {
+    beforeEach(() => { vi.useFakeTimers() })
+    afterEach(() => { vi.useRealTimers() })
+    it('checks again every interval while online and visible', async () => {
+      const h = harness(true)
+      const c = createSyncCoordinator(h.deps, { pollIntervalMs: 1000 })
+      c.start()
+      await flush()
+      expect(h.runSync).toHaveBeenCalledTimes(1)
+      await vi.advanceTimersByTimeAsync(3000)
+      expect(h.runSync).toHaveBeenCalledTimes(4)
+      c.stop()
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(h.runSync).toHaveBeenCalledTimes(4) // stop() ends polling
+    })
+    it('skips while offline or in the background', async () => {
+      const h = harness(true)
+      let visible = false
+      const c = createSyncCoordinator({ ...h.deps, isVisible: () => visible }, { pollIntervalMs: 1000 })
+      c.start()
+      await flush()
+      await vi.advanceTimersByTimeAsync(3000)
+      expect(h.runSync).toHaveBeenCalledTimes(1) // hidden: no polls
+      visible = true
+      h.goOffline()
+      await vi.advanceTimersByTimeAsync(3000)
+      expect(h.runSync).toHaveBeenCalledTimes(1) // offline: no polls
+      h.goOnline()
+      await flush()
+      expect(h.runSync).toHaveBeenCalledTimes(2)
+      c.stop()
+    })
+    it('does not poll over a backoff retry after a failed run', async () => {
+      const h = harness(true)
+      h.runSync.mockResolvedValue(summary({ outcome: 'failed', error: 'down' }))
+      const c = createSyncCoordinator(h.deps, { pollIntervalMs: 1000, retryBaseMs: 10_000 })
+      c.start()
+      await flush()
+      await vi.advanceTimersByTimeAsync(5000) // polls would fire; backoff owns the retry
+      expect(h.runSync).toHaveBeenCalledTimes(1)
+      await vi.advanceTimersByTimeAsync(5000) // 10 s backoff elapses
+      expect(h.runSync.mock.calls.length).toBeGreaterThanOrEqual(2)
+      c.stop()
+    })
+    it('pollIntervalMs: 0 turns it off', async () => {
+      const h = harness(true)
+      const c = createSyncCoordinator(h.deps, { pollIntervalMs: 0 })
+      c.start()
+      await flush()
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(h.runSync).toHaveBeenCalledTimes(1)
+      c.stop()
+    })
+  })
 })
