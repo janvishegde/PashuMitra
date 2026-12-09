@@ -78,3 +78,4 @@ Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: savin
 - Nothing calls the vet no-response expiry tick on a schedule.
 - axe-core accessibility tests NOT done (needs a download; awaiting approval). Nothing tested on a real phone. KN text unreviewed.
 - `scripts/demo.sh` now seeds demo data; only its backend steps were exercised (migrate, seed, serve), not a clean-checkout run.
+- axe-core automated checks now exist (4 tabs, English, signed-out). Not covered: Kannada, signed-in panels, colour contrast on real devices, manual review.
