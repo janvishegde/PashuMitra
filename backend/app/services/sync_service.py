@@ -214,9 +214,12 @@ def _upsert_case(session: Session, item: SyncBatchItemRequest) -> HandlerOutcome
         if existing is None:
             return _conflict(session, item, 0, None)
         return _conflict(session, item, existing.version, _case_snapshot(existing))
+    area = _consented_area(session, animal_id, payload)
     if existing is None:
         session.add(
             Case(
+                area_lat=area[0] if area else None,
+                area_lon=area[1] if area else None,
                 case_id=item.entity_id,
                 animal_id=animal_id,
                 status=case_status.strip(),
@@ -233,7 +236,24 @@ def _upsert_case(session: Session, item: SyncBatchItemRequest) -> HandlerOutcome
     existing.farmer_observations = observations.strip()
     existing.triage_metadata = triage_metadata
     existing.family_approval_status = approval_status.strip()
+    existing.area_lat = area[0] if area else None
+    existing.area_lon = area[1] if area else None
     return HandlerOutcome(True, existing.version)
+
+
+def _consented_area(
+    session: Session, animal_id: UUID, payload: dict[str, Any]
+) -> tuple[float, float] | None:
+    """Coarse case area, kept only if the household granted location_sharing (BL-7.3)."""
+    from app.services.consent import coarse_area, has_consent_if_known
+
+    area = coarse_area(payload.get("latitude"), payload.get("longitude"))
+    if area is None:
+        return None
+    animal = session.get(Animal, animal_id)
+    if animal is None or not has_consent_if_known(session, animal.household_id, "location_sharing"):
+        return None
+    return area
 
 
 def _parse_optional_date(value: Any, field: str) -> date | None:

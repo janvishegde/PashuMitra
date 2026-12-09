@@ -1095,3 +1095,5 @@ Backend 194 passed + 9 skipped + 1 xfail. NOT built: reminders, vaccination/bree
 [2026-12-09] Records pull: GET /api/v1/auth/households, GET /api/v1/sync/households/{id}/records (members only, full snapshot); frontend recordsPull.ts (newer version only, never over unsent changes), Settings 'Download my household records'. Animal profile panel (KNOW, click name) with cases/vaccinations/breeding/local changes; photo confirm buttons. Server edit history NOT kept.
 
 [2026-12-09] Claims: supporting-document checklist (placeholder list, MV-8.2; no files stored), text/JSON export (no PDF), household membership checks on all claim routes and pending approvals; ClaimPanel on ACT page (online only). Backend 223 passed.
+
+[2026-12-09] Outbreak map: cases.area_lat/area_lon (migration 0015, rounded to 0.1 deg, stored only with location_sharing consent), GET /api/v1/coop/outbreak (cells < 3 cases hidden), 3 more DEMO cases with a fictional area; WATCH opt-in area checkbox; CoopPanel (home) with counts + SVG area map; AgentRunViewer (ACT). Backend 225 passed, live Postgres 10 passed, frontend 203.

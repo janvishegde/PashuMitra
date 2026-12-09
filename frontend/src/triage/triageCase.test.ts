@@ -39,4 +39,16 @@ describe('saveChecklistAsCase', () => {
     await expect(svc.saveChecklistAsCase('missing', allNo())).rejects.toMatchObject({ code: 'NOT_FOUND' })
     expect(await testDb.cases.count()).toBe(0)
   })
+
+  it('adds a position to the queued payload only when one is given', async () => {
+    const svc = createTriageCaseService(testDb)
+    const animal = await createAnimalService(testDb).registerAnimal({ species: 'cattle' })
+    await svc.saveChecklistAsCase(animal.animal_id, allNo())
+    await svc.saveChecklistAsCase(animal.animal_id, allNo(), { latitude: 12.97, longitude: 77.59 })
+    const payloads = (await testDb.sync_queue.toArray())
+      .filter((q) => q.action_type === 'case.upsert')
+      .map((q) => q.payload as Record<string, unknown>)
+    expect(payloads.filter((p) => 'latitude' in p)).toHaveLength(1)
+    expect(payloads.find((p) => 'latitude' in p)).toMatchObject({ latitude: 12.97, longitude: 77.59 })
+  })
 })

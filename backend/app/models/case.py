@@ -2,7 +2,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String, Text, Uuid
+from sqlalchemy import JSON, DateTime, Float, ForeignKey, Integer, String, Text, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -66,3 +66,7 @@ class Case(Base):
     )
     # Optimistic-concurrency counter (ADR-015); see Animal.version.
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
+    # Coarse area (rounded to 0.1 degree, about 11 km), stored only with location_sharing
+    # consent. Used for the outbreak map; never the exact farm position.
+    area_lat: Mapped[float | None] = mapped_column(Float, nullable=True)
+    area_lon: Mapped[float | None] = mapped_column(Float, nullable=True)

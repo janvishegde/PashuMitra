@@ -18,7 +18,7 @@ def _session(tmp_path: Path):
 
 def test_seed_is_idempotent_and_labelled(tmp_path: Path) -> None:
     with _session(tmp_path) as db:
-        assert seed_demo(db) == 3
+        assert seed_demo(db) == 6  # 2 animals, 1 case, 3 outbreak-map cases
         assert seed_demo(db) == 0
         names = db.scalars(select(Animal.name_or_label)).all()
         assert names and all(n and n.startswith("DEMO") for n in names)

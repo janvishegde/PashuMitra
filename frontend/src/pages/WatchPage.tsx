@@ -9,12 +9,25 @@ import { triageCaseService } from '../triage/triageCase'
 
 const ANSWERS: Answer[] = ['yes', 'no', 'unsure']
 
+/** One position fix, or null if unavailable or refused. Never blocks saving the case. */
+function currentPosition(): Promise<{ latitude: number; longitude: number } | null> {
+  return new Promise((resolve) => {
+    if (!('geolocation' in navigator)) return resolve(null)
+    navigator.geolocation.getCurrentPosition(
+      (p) => resolve({ latitude: p.coords.latitude, longitude: p.coords.longitude }),
+      () => resolve(null),
+      { enableHighAccuracy: false, timeout: 10_000, maximumAge: 300_000 },
+    )
+  })
+}
+
 export function WatchPage() {
   const { t, lang } = useI18n()
   const [animals, setAnimals] = useState<AnimalRecord[]>([])
   const [animalId, setAnimalId] = useState('')
   const [answers, setAnswers] = useState<Record<string, Answer>>({})
   const [saved, setSaved] = useState(false)
+  const [shareArea, setShareArea] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -29,7 +42,8 @@ export function WatchPage() {
     setError(null)
     setSaved(false)
     try {
-      await triageCaseService.saveChecklistAsCase(animalId, answers)
+      const position = shareArea ? await currentPosition() : null
+      await triageCaseService.saveChecklistAsCase(animalId, answers, position)
       setSaved(true)
       setAnswers({})
     } catch {
@@ -83,6 +97,10 @@ export function WatchPage() {
         {lang === 'kn' ? result.message.kn : result.message.en}
       </div>
 
+      <label className="consent-row">
+        <input type="checkbox" checked={shareArea} onChange={(e) => setShareArea(e.target.checked)} />
+        Add my approximate area (about 11 km) for the cooperative map. Kept only if the household agreed to location sharing.
+      </label>
       <button
         type="button"
         disabled={!animalId || result.urgency === 'incomplete'}

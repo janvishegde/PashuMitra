@@ -14,8 +14,20 @@ from app.models.animal import Animal
 from app.models.auth import AuthSession, HouseholdMember, OtpChallenge, User
 from app.models.case import Case
 from app.models.consent import Consent
+from app.models.sync_conflict import SyncConflict
+from app.models.sync_idempotency import SyncIdempotencyRecord
 
-TABLES = (Animal, Case, User, HouseholdMember, OtpChallenge, AuthSession, Consent)
+TABLES = (
+    Animal,
+    Case,
+    User,
+    HouseholdMember,
+    OtpChallenge,
+    AuthSession,
+    Consent,
+    SyncIdempotencyRecord,
+    SyncConflict,
+)
 
 
 @pytest.fixture()
@@ -126,3 +138,83 @@ def test_coop_requires_listed_viewer_when_configured(env) -> None:
     assert (
         client.get("/api/v1/coop/summary", headers=sign_in(client, "9845000001")).status_code == 200
     )
+
+
+def test_outbreak_cells_need_consent_and_minimum_count(env) -> None:
+    from app.models.case import Case as CaseModel
+
+    client, app, factory, hid, cid = env
+    with factory() as db:
+        aid = db.get(CaseModel, cid).animal_id
+        for _ in range(3):
+            db.add(
+                CaseModel(
+                    case_id=uuid.uuid4(),
+                    animal_id=aid,
+                    farmer_observations="x",
+                    triage_metadata={"urgency": "urgent"},
+                    area_lat=13.0,
+                    area_lon=77.6,
+                )
+            )
+        db.add(
+            CaseModel(
+                case_id=uuid.uuid4(),
+                animal_id=aid,
+                farmer_observations="y",
+                area_lat=12.5,
+                area_lon=77.0,
+            )
+        )
+        db.commit()
+    body = client.get("/api/v1/coop/outbreak").json()
+    assert body["cells"] == [{"lat": 13.0, "lon": 77.6, "cases": 3, "urgent": 3}]
+    assert body["hidden_cells"] == 1
+    assert client.get("/api/v1/coop/outbreak?days=0").status_code == 422
+
+
+def test_sync_stores_coarse_area_only_with_consent(env) -> None:
+    from app.models.case import Case as CaseModel
+    from app.services.consent import set_consent
+
+    client, app, factory, hid, cid = env
+    with factory() as db:
+        aid = str(db.get(CaseModel, cid).animal_id)
+
+    def push(case_id: uuid.UUID) -> None:
+        res = client.post(
+            "/api/v1/sync/batch",
+            json={
+                "batch_id": str(uuid.uuid4()),
+                "schema_version": 1,
+                "items": [
+                    {
+                        "queue_item_id": str(uuid.uuid4()),
+                        "idempotency_key": str(uuid.uuid4()),
+                        "action_type": "case.upsert",
+                        "entity_type": "case",
+                        "entity_id": str(case_id),
+                        "base_version": 0,
+                            "created_at": "2026-12-09T10:00:00Z",
+                        "payload": {
+                            "animal_id": aid,
+                            "farmer_observations": "Not eating",
+                            "latitude": 12.97123,
+                            "longitude": 77.59456,
+                        },
+                    }
+                ],
+            },
+        )
+        assert res.json()["results"][0]["status"] == "accepted", res.text
+
+    first, second = uuid.uuid4(), uuid.uuid4()
+    push(first)
+    with factory() as db:
+        set_consent(db, hid, "location_sharing", True, None)
+    push(second)
+    with factory() as db:
+        no = db.get(CaseModel, first)
+        yes = db.get(CaseModel, second)
+        assert (no.area_lat, no.area_lon) == (None, None)
+        assert (yes.area_lat, yes.area_lon) == (13.0, 77.6)

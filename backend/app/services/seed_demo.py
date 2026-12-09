@@ -19,6 +19,11 @@ DEMO_ANIMAL_IDS = (
     uuid.UUID("de000000-0000-4000-8000-0000000000a2"),
 )
 DEMO_CASE_ID = uuid.UUID("de000000-0000-4000-8000-0000000000c1")
+# Extra fictional cases with a made-up area near Bengaluru so the outbreak map has a cell.
+DEMO_AREA_CASE_IDS = tuple(
+    uuid.UUID(f"de000000-0000-4000-8000-0000000000c{n}") for n in (2, 3, 4)
+)
+DEMO_AREA = (13.0, 77.6)
 
 
 def seed_demo(session: Session) -> int:
@@ -53,6 +58,20 @@ def seed_demo(session: Session) -> int:
             )
         )
         added += 1
+    for case_id in DEMO_AREA_CASE_IDS:
+        if session.get(Case, case_id) is None:
+            session.add(
+                Case(
+                    case_id=case_id,
+                    animal_id=DEMO_ANIMAL_IDS[1],
+                    farmer_observations="DEMO: fictional case for the outbreak map.",
+                    triage_metadata={"kind": "demo", "urgency": "urgent"},
+                    area_lat=DEMO_AREA[0],
+                    area_lon=DEMO_AREA[1],
+                    version=1,
+                )
+            )
+            added += 1
     session.commit()
     return added
 

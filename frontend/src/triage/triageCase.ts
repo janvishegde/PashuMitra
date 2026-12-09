@@ -21,6 +21,8 @@ export function createTriageCaseService(database: PashuMitraDB = db) {
     async saveChecklistAsCase(
       animalId: string,
       answers: Readonly<Record<string, Answer | undefined>>,
+      /** Optional position. The server keeps only a ~11 km area, and only with consent. */
+      position?: { latitude: number; longitude: number } | null,
     ): Promise<CaseRecord> {
       const result = evaluateTriage(answers)
       if (result.urgency === 'incomplete') {
@@ -51,6 +53,7 @@ export function createTriageCaseService(database: PashuMitraDB = db) {
             status: 'open',
             family_approval_status: 'not_required',
             triage_metadata: metadata,
+            ...(position ? { latitude: position.latitude, longitude: position.longitude } : {}),
           },
         })
         return created

@@ -38,3 +38,26 @@ def list_consents(db: Session, household_id: uuid.UUID) -> dict[str, bool]:
     for row in db.scalars(select(Consent).where(Consent.household_id == household_id)):
         result[row.purpose] = row.granted
     return result
+
+
+def has_consent_if_known(db: Session, household_id: uuid.UUID, purpose: str) -> bool:
+    """Like has_consent, but False when the consents table does not exist (partial schemas)."""
+    from sqlalchemy import inspect
+
+    if not inspect(db.get_bind()).has_table(Consent.__tablename__):
+        return False
+    return has_consent(db, household_id, purpose)
+
+
+AREA_DECIMALS = 1
+
+
+def coarse_area(latitude: object, longitude: object) -> tuple[float, float] | None:
+    """Round a position to about 11 km. None if the values are not valid coordinates."""
+    if isinstance(latitude, bool) or isinstance(longitude, bool):
+        return None
+    if not isinstance(latitude, int | float) or not isinstance(longitude, int | float):
+        return None
+    if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
+        return None
+    return round(float(latitude), AREA_DECIMALS), round(float(longitude), AREA_DECIMALS)

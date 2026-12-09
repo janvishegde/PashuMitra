@@ -1,4 +1,5 @@
 import { ClaimPanel } from '../components/ClaimPanel'
+import { AgentRunViewer } from '../components/AgentRunViewer'
 import { SimulatedBadge } from '../components/SimulatedBadge'
 import { useState } from 'react'
 import { SignInPanel } from '../components/SignInPanel'
@@ -84,6 +85,7 @@ export function ActPage() {
       <ClaimPanel />
       <SignInPanel />
       <ApprovalsPanel />
+      <AgentRunViewer />
     </section>
   )
 }

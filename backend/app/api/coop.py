@@ -15,6 +15,7 @@ from app.models.case import Case
 router = APIRouter(prefix="/api/v1/coop", tags=["cooperative"])
 
 MIN_GROUP_SIZE = 5  # groups smaller than this are suppressed so no household can be singled out
+OUTBREAK_MIN_CASES = 3  # map cells with fewer cases are hidden
 
 
 def coop_viewer(
@@ -49,4 +50,41 @@ def summary(_: User | None = Depends(coop_viewer), db: Session = Depends(get_db)
         "cases_by_status": shown(case_rows),
         "min_group_size": MIN_GROUP_SIZE,
         "note": "Counts below the minimum group size are hidden (null).",
+    }
+
+
+@router.get("/outbreak")
+def outbreak(
+    days: int = 30, _: User | None = Depends(coop_viewer), db: Session = Depends(get_db)
+) -> dict:
+    """Case counts per coarse area cell (about 11 km) for the last N days. Only cases whose
+    household consented to location sharing have an area. Cells under the minimum are hidden.
+    Not a disease map: these are farmer-reported cases, not diagnoses."""
+    from datetime import UTC, datetime, timedelta
+
+    if not 1 <= days <= 365:
+        raise HTTPException(422, "days must be between 1 and 365.")
+    since = datetime.now(UTC) - timedelta(days=days)
+    rows = db.execute(
+        select(Case.area_lat, Case.area_lon, Case.triage_metadata).where(
+            Case.area_lat.is_not(None), Case.area_lon.is_not(None), Case.created_at >= since
+        )
+    ).all()
+    cells: dict[tuple[float, float], dict[str, int]] = {}
+    for lat, lon, meta in rows:
+        cell = cells.setdefault((lat, lon), {"cases": 0, "urgent": 0})
+        cell["cases"] += 1
+        if isinstance(meta, dict) and meta.get("urgency") == "urgent":
+            cell["urgent"] += 1
+    shown = [
+        {"lat": lat, "lon": lon, **c}
+        for (lat, lon), c in sorted(cells.items())
+        if c["cases"] >= OUTBREAK_MIN_CASES
+    ]
+    return {
+        "days": days,
+        "cells": shown,
+        "hidden_cells": len(cells) - len(shown),
+        "min_cases_per_cell": OUTBREAK_MIN_CASES,
+        "note": "Farmer-reported cases by ~11 km area, with consent. Not diagnoses.",
     }
