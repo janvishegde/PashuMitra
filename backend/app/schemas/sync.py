@@ -113,6 +113,8 @@ class PulledBreeding(BaseModel):
 
 class HouseholdRecordsResponse(BaseModel):
     household_id: str
+    server_time: str
+    incremental: bool
     animals: list[PulledAnimal]
     cases: list[PulledCase]
     vaccinations: list[PulledVaccination]

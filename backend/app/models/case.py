@@ -63,6 +63,7 @@ class Case(Base):
         nullable=False,
         default=utc_now,
         onupdate=utc_now,
+        index=True,
     )
     # Optimistic-concurrency counter (ADR-015); see Animal.version.
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")

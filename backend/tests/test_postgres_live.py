@@ -432,3 +432,43 @@ def test_background_tick_expires_old_vet_request_on_postgres(pg_engine: Engine) 
     attempts = client.get(f"/api/v1/agent/runs/{run['run_id']}/contact-attempts").json()
     assert attempts[0]["outcome"] == "no_response"
     app.dependency_overrides.clear()
+
+
+def test_incremental_records_pull_on_postgres(pg_engine: Engine) -> None:
+    from datetime import UTC, datetime, timedelta
+
+    from app.models.animal_records import VaccinationRecord
+
+    app, client, factory = _pg_client(pg_engine)
+    code = client.post("/api/v1/auth/otp/request", json={"phone": "9845012345"}).json()["mock_code"]
+    tok = client.post("/api/v1/auth/otp/verify", json={"phone": "9845012345", "code": code}).json()
+    headers = {"Authorization": f"Bearer {tok['token']}"}
+    hid = uuid.uuid4()
+    client.post("/api/v1/auth/households", json={"household_id": str(hid)}, headers=headers)
+    aid = uuid.uuid4()
+    with factory() as db:
+        db.add(Animal(animal_id=aid, household_id=hid, species="cattle", name_or_label="PG"))
+        db.flush()
+        db.add(VaccinationRecord(record_id=uuid.uuid4(), animal_id=aid, vaccine_name="FMD",
+                                 given_on=datetime(2026, 6, 1).date()))
+        db.commit()
+    url = f"/api/v1/sync/households/{hid}/records"
+    full = client.get(url, headers=headers).json()
+    assert len(full["animals"]) == 1 and len(full["vaccinations"]) == 1
+    with factory() as db:
+        old = datetime.now(UTC) - timedelta(days=1)
+        for m in (Animal, VaccinationRecord):
+            for row in db.query(m).filter(m.animal_id == aid if m is VaccinationRecord
+                                          else m.animal_id == aid):
+                row.updated_at = old
+        db.commit()
+    quiet = client.get(url, params={"since": full["server_time"]}, headers=headers).json()
+    assert quiet["incremental"] is True and quiet["animals"] == [] and quiet["vaccinations"] == []
+    with factory() as db:
+        v = db.query(VaccinationRecord).filter_by(animal_id=aid).one()
+        v.notes = "booster"
+        v.version += 1
+        db.commit()
+    changed = client.get(url, params={"since": full["server_time"]}, headers=headers).json()
+    assert [x["notes"] for x in changed["vaccinations"]] == ["booster"] and changed["animals"] == []
+    app.dependency_overrides.clear()

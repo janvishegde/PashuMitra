@@ -5,7 +5,7 @@
 | # | Phase | Code state | Still to do (code, AI-doable) | Needs a human |
 |---|---|---|---|---|
 | 1 | Foundation | ✅ | CI first run on GitHub (needs a push, your call) | MV-1.2, 1.3 (phone), 1.4 |
-| 2 | Offline storage and sync | 🟡 | Background sync; photo upload sync; incremental (not full-snapshot) pull | Offline/reconnect on a phone (MV-2.2); conflict flow sign-off (MV-2.1) |
+| 2 | Offline storage and sync | 🟡 | Background sync; photo upload sync | Offline/reconnect on a phone (MV-2.2); conflict flow sign-off (MV-2.1) |
 | 3 | Identification and records | 🟡 | Embedding sync decision; server edit history; unknown-animal/duplicate flows polish | Consented muzzle photos, accuracy and thresholds (MV-3.1, 3.3) |
 | 4 | Voice | 🟡 | STT proxy (only if cloud STT chosen) | Mic and Kannada on phones (MV-4.2/4.3) |
 | 5 | Triage, RAG, reminders | 🟡 | Phone push notifications; reviewed corpus ingest | Vet review of questions, schedules, corpus (MV-5.1, 5.3, 5.7) |

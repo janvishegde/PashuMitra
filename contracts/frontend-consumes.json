@@ -19,7 +19,7 @@
      "fields": ["batch_id", "results"], "itemsOf": "results",
      "itemFields": ["queue_item_id", "idempotency_key", "status", "entity_id", "error_code", "message", "version", "conflict_id", "server_version", "server_record"]},
     {"method": "get", "path": "/api/v1/sync/households/{household_id}/records", "status": "200", "file": "frontend/src/offline/sync/recordsPull.ts",
-     "fields": ["animals", "cases", "vaccinations", "breedings"]},
+     "fields": ["server_time", "animals", "cases", "vaccinations", "breedings"]},
     {"method": "get", "path": "/api/v1/agent/approvals/pending", "status": "200", "file": "frontend/src/approvals/approvalsApi.ts",
      "items": true, "fields": ["run_id", "case_id", "objective", "action_id", "action_type", "is_simulated", "case_context"]},
     {"method": "get", "path": "/api/v1/agent/runs/{run_id}", "status": "200", "file": "frontend/src/components/AgentRunViewer.tsx",

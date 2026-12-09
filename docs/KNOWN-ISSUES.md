@@ -70,7 +70,7 @@ Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: savin
 - Not tested on a phone (WASM speed, memory, camera). The first model load downloads 24 MB, so it should happen on Wi-Fi; there is no offline caching of the model file yet.
 
 ## Added 2026-12-09 (records pull, claims, outbreak map, roles)
-- Records pull is a full snapshot per household, not incremental; large households will be slow.
+- Records pull is incremental after the first full pull (server-time cursor per household; "Download everything again" forces a full pull). Records are never deleted on the server, so a deletion feature would need tombstones. Existing vaccination/breeding rows were re-sent once after migration 0016.
 - Server keeps no edit history; the animal profile shows only changes still queued on this phone.
 - Claim document checklist is a placeholder list (MV-8.2); no files are stored; export is text/JSON, no PDF.
 - Outbreak map: areas are ~11 km cells, only from cases saved after this change with location_sharing consent; demo cells are fictional. It shows farmer reports, not diagnoses. Basic SVG, no real basemap.

@@ -1145,6 +1145,14 @@
             "title": "Household Id",
             "type": "string"
           },
+          "incremental": {
+            "title": "Incremental",
+            "type": "boolean"
+          },
+          "server_time": {
+            "title": "Server Time",
+            "type": "string"
+          },
           "vaccinations": {
             "items": {
               "$ref": "#/components/schemas/PulledVaccination"
@@ -1155,6 +1163,8 @@
         },
         "required": [
           "household_id",
+          "server_time",
+          "incremental",
           "animals",
           "cases",
           "vaccinations",
@@ -4855,7 +4865,7 @@
     },
     "/api/v1/sync/households/{household_id}/records": {
       "get": {
-        "description": "Everything a member's phone should hold for one household (BL-2.4): animals, cases,\nvaccination and breeding records, each with its server version. A full snapshot, not a\ncursor: households are small. Members only.",
+        "description": "What a member's phone should hold for one household (BL-2.4): animals, cases,\nvaccination and breeding records, each with its server version. Members only.\n\nWithout `since` this is the full set. With `since` (the `server_time` of the previous\npull) only rows changed at or after it are returned. `server_time` is read BEFORE the\nqueries, so a change committed while we read is sent again next time rather than missed;\nre-sending is harmless because the phone applies only newer versions. Records are never\ndeleted on the server, so there is nothing to remove locally.",
         "operationId": "pull_household_records_api_v1_sync_households__household_id__records_get",
         "parameters": [
           {
@@ -4866,6 +4876,23 @@
               "format": "uuid",
               "title": "Household Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
             }
           },
           {

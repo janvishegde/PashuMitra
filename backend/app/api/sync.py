@@ -1,4 +1,5 @@
 import uuid
+from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -51,11 +52,20 @@ def pull_vets(db: Session = Depends(get_db)) -> VetPullResponse:
 
 @router.get("/households/{household_id}/records", response_model=HouseholdRecordsResponse)
 def pull_household_records(
-    household_id: uuid.UUID, user: User = Depends(require_user), db: Session = Depends(get_db)
+    household_id: uuid.UUID,
+    since: datetime | None = None,
+    user: User = Depends(require_user),
+    db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    """Everything a member's phone should hold for one household (BL-2.4): animals, cases,
-    vaccination and breeding records, each with its server version. A full snapshot, not a
-    cursor: households are small. Members only."""
+    """What a member's phone should hold for one household (BL-2.4): animals, cases,
+    vaccination and breeding records, each with its server version. Members only.
+
+    Without `since` this is the full set. With `since` (the `server_time` of the previous
+    pull) only rows changed at or after it are returned. `server_time` is read BEFORE the
+    queries, so a change committed while we read is sent again next time rather than missed;
+    re-sending is harmless because the phone applies only newer versions. Records are never
+    deleted on the server, so there is nothing to remove locally."""
+    server_time = datetime.now(UTC)
     from app.models.animal import Animal
     from app.models.animal_records import BreedingRecord, VaccinationRecord
     from app.models.case import Case
@@ -63,25 +73,32 @@ def pull_household_records(
 
     if role_in_household(db, user, household_id) is None:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "You are not a member of this household.")
-    animals = db.scalars(select(Animal).where(Animal.household_id == household_id)).all()
-    ids = [a.animal_id for a in animals]
+    cutoff = since if since is None or since.tzinfo else since.replace(tzinfo=UTC)
+    animal_q = select(Animal).where(Animal.household_id == household_id)
+    if cutoff is not None:
+        animal_q = animal_q.where(Animal.updated_at >= cutoff)
+    animals = db.scalars(animal_q).all()
+    # Cases and records of ANY animal in the household can have changed, not only changed animals.
+    ids = list(db.scalars(select(Animal.animal_id).where(Animal.household_id == household_id)))
 
     def iso(v: Any) -> Any:
         return v.isoformat() if v is not None else None
 
-    cases = db.scalars(select(Case).where(Case.animal_id.in_(ids))).all() if ids else []
-    vaccs = (
-        db.scalars(select(VaccinationRecord).where(VaccinationRecord.animal_id.in_(ids))).all()
-        if ids
-        else []
-    )
-    breeds = (
-        db.scalars(select(BreedingRecord).where(BreedingRecord.animal_id.in_(ids))).all()
-        if ids
-        else []
-    )
+    def changed(model: Any, key: Any) -> list[Any]:
+        if not ids:
+            return []
+        query = select(model).where(key.in_(ids))
+        if cutoff is not None:
+            query = query.where(model.updated_at >= cutoff)
+        return list(db.scalars(query).all())
+
+    cases = changed(Case, Case.animal_id)
+    vaccs = changed(VaccinationRecord, VaccinationRecord.animal_id)
+    breeds = changed(BreedingRecord, BreedingRecord.animal_id)
     return {
         "household_id": str(household_id),
+        "server_time": server_time.isoformat(),
+        "incremental": cutoff is not None,
         "animals": [
             {
                 "animal_id": str(a.animal_id), "household_id": str(a.household_id),

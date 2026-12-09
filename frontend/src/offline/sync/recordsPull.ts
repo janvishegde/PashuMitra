@@ -8,17 +8,30 @@ import { nowIsoUtc, type BreedingEventType } from '../types'
  * Rules: a server row replaces the local one only when its version is newer, and never while
  * the phone still has an unsent change for that record (the queue wins; conflicts are handled
  * by version checks when it syncs). Fields the server does not hold (photos, local notes) stay.
+ *
+ * After the first full pull only changes since the previous pull are requested. The cursor is
+ * the SERVER's `server_time` (never the phone's clock). It is not advanced when some rows were
+ * skipped because of unsent local changes, so those rows are fetched again next time.
  */
+export const recordsCursorKey = (householdId: string) => `records_cursor:${householdId}`
+
 export interface RecordsPullResult {
   outcome: 'updated' | 'failed'
   applied: number
   skippedUnsent: number
+  incremental?: boolean
   error?: string
 }
 
 interface Versioned { version?: number }
 type Row = Record<string, unknown> & Versioned
-interface Snapshot { animals: Row[]; cases: Row[]; vaccinations: Row[]; breedings: Row[] }
+interface Snapshot {
+  server_time?: string
+  animals: Row[]
+  cases: Row[]
+  vaccinations: Row[]
+  breedings: Row[]
+}
 
 const UNSENT = new Set(['pending', 'syncing', 'failed', 'dead_letter'])
 
@@ -31,22 +44,32 @@ function isSnapshot(v: unknown): v is Snapshot {
 
 export async function pullHouseholdRecords(
   householdId: string,
-  options: { database?: PashuMitraDB; getJson?: <T>(path: string) => Promise<T> } = {},
+  options: {
+    database?: PashuMitraDB
+    getJson?: <T>(path: string) => Promise<T>
+    /** Ignore the saved cursor and download everything again. */
+    full?: boolean
+  } = {},
 ): Promise<RecordsPullResult> {
   const database = options.database ?? db
   const getJson =
     options.getJson ??
     (<T>(path: string) => createApiClient({ token: authStore.getToken() }).getJson<T>(path))
+  await ensureDbOpen(database)
+  const cursor = options.full
+    ? undefined
+    : (await database.meta.get(recordsCursorKey(householdId)))?.value
+  const incremental = Boolean(cursor)
   let body: unknown
   try {
-    body = await getJson(`/api/v1/sync/households/${householdId}/records`)
+    const query = cursor ? `?since=${encodeURIComponent(cursor)}` : ''
+    body = await getJson(`/api/v1/sync/households/${householdId}/records${query}`)
   } catch (e) {
     return { outcome: 'failed', applied: 0, skippedUnsent: 0, error: String(e) }
   }
   if (!isSnapshot(body)) {
     return { outcome: 'failed', applied: 0, skippedUnsent: 0, error: 'Malformed response.' }
   }
-  await ensureDbOpen(database)
   const unsent = new Set(
     (await database.sync_queue.toArray())
       .filter((q) => UNSENT.has(String(q.sync_status)))
@@ -74,7 +97,7 @@ export async function pullHouseholdRecords(
 
   await database.transaction(
     'rw',
-    [database.animals, database.cases, database.vaccinations, database.breedings],
+    [database.animals, database.cases, database.vaccinations, database.breedings, database.meta],
     async () => {
       for (const a of body.animals) {
         await merge(database.animals, String(a.animal_id), (ex) => ({
@@ -129,7 +152,15 @@ export async function pullHouseholdRecords(
           created_at: ex?.created_at ?? now,
         }), Number(b.version))
       }
+      // Advance only when nothing was held back; otherwise refetch those rows next time.
+      if (skippedUnsent === 0 && typeof body.server_time === 'string') {
+        await database.meta.put({
+          key: recordsCursorKey(householdId),
+          value: body.server_time,
+          updated_at: now,
+        })
+      }
     },
   )
-  return { outcome: 'updated', applied, skippedUnsent }
+  return { outcome: 'updated', applied, skippedUnsent, incremental }
 }

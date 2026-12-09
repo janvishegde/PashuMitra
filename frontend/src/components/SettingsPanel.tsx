@@ -11,7 +11,7 @@ export function SettingsPanel() {
   const auth = useSyncExternalStore(authStore.subscribe, authStore.getState)
   const [pullMsg, setPullMsg] = useState<string | null>(null)
 
-  async function download() {
+  async function download(full = false) {
     setPullMsg('…')
     try {
       const mine = await createApiClient({ token: auth.token }).getJson<Array<{ household_id: string }>>(
@@ -20,12 +20,14 @@ export function SettingsPanel() {
       let applied = 0
       let kept = 0
       for (const h of mine) {
-        const r = await pullHouseholdRecords(h.household_id)
+        const r = await pullHouseholdRecords(h.household_id, { full })
         if (r.outcome === 'failed') throw new Error(r.error)
         applied += r.applied
         kept += r.skippedUnsent
       }
-      setPullMsg(`Downloaded ${applied} record(s). Kept ${kept} unsent change(s) from this phone.`)
+      setPullMsg(
+        `${full ? 'Downloaded everything again' : 'Checked for new changes'}: ${applied} record(s) updated. Kept ${kept} unsent change(s) from this phone.`,
+      )
     } catch {
       setPullMsg('Could not download. Check the internet and sign-in.')
     }
@@ -52,7 +54,8 @@ export function SettingsPanel() {
       </p>
       {auth.user ? (
         <p>
-          <button type="button" onClick={() => void download()}>Download my household records</button>{' '}
+          <button type="button" onClick={() => void download()}>Get new changes to my household records</button>{' '}
+          <button type="button" onClick={() => void download(true)}>Download everything again</button>{' '}
           {pullMsg ? <span role="status">{pullMsg}</span> : null}
         </p>
       ) : null}

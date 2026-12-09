@@ -43,6 +43,7 @@ class Animal(Base):
         nullable=False,
         default=utc_now,
         onupdate=utc_now,
+        index=True,
     )
     # Optimistic-concurrency counter (ADR-015). Starts at 1 and rises by 1 on every accepted
     # update. A client must send the version it last saw (base_version) to change a record.

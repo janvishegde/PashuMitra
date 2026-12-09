@@ -50,6 +50,7 @@ def env(tmp_path: Path):
         db.add(BreedingRecord(record_id=uuid.uuid4(), animal_id=aid, event_type="heat",
                               event_on=date(2026, 9, 1)))
         db.commit()
+    app.state.factory = factory
     yield TestClient(app), hid, other
     engine.dispose()
 
@@ -81,3 +82,80 @@ def test_non_member_and_anonymous_refused(env) -> None:
     client.post("/api/v1/auth/households", json={"household_id": str(hid)}, headers=owner)
     assert client.get(f"/api/v1/sync/households/{other}/records", headers=owner).status_code == 403
     assert client.get(f"/api/v1/sync/households/{hid}/records").status_code == 401
+
+
+def _owner(client, hid):
+    owner = sign_in(client, "9845000001")
+    client.post("/api/v1/auth/households", json={"household_id": str(hid)}, headers=owner)
+    return owner
+
+
+def _age_everything(client, days: int = 2) -> None:
+    """Make all existing rows look like they last changed `days` ago."""
+    from datetime import UTC, datetime, timedelta
+
+    old = datetime.now(UTC) - timedelta(days=days)
+    with client.app.state.factory() as db:
+        for model in (Animal, Case, VaccinationRecord, BreedingRecord):
+            for row in db.query(model):
+                row.updated_at = old
+        db.commit()
+
+
+def test_full_pull_reports_server_time_and_is_not_incremental(env) -> None:
+    client, hid, _ = env
+    owner = _owner(client, hid)
+    body = client.get(f"/api/v1/sync/households/{hid}/records", headers=owner).json()
+    assert body["incremental"] is False and body["server_time"]
+
+
+def test_incremental_pull_returns_only_what_changed_since(env) -> None:
+    client, hid, _ = env
+    owner = _owner(client, hid)
+    url = f"/api/v1/sync/households/{hid}/records"
+    first = client.get(url, headers=owner).json()
+    cursor = first["server_time"]
+    _age_everything(client)
+    quiet = client.get(url, params={"since": cursor}, headers=owner).json()
+    assert quiet["incremental"] is True
+    assert [quiet[k] for k in ("animals", "cases", "vaccinations", "breedings")] == [[], [], [], []]
+    with client.app.state.factory() as db:  # only the vaccination changes
+        v = db.query(VaccinationRecord).one()
+        v.notes = "booster"
+        v.version += 1
+        db.commit()
+    changed = client.get(url, params={"since": cursor}, headers=owner).json()
+    assert [x["notes"] for x in changed["vaccinations"]] == ["booster"]
+    assert changed["animals"] == [] and changed["cases"] == [] and changed["breedings"] == []
+
+
+def test_case_change_is_sent_even_when_the_animal_did_not_change(env) -> None:
+    client, hid, _ = env
+    owner = _owner(client, hid)
+    url = f"/api/v1/sync/households/{hid}/records"
+    cursor = client.get(url, headers=owner).json()["server_time"]
+    _age_everything(client)
+    with client.app.state.factory() as db:
+        case = db.query(Case).filter(Case.farmer_observations == "Not eating").one()
+        case.status = "closed"
+        case.version += 1
+        db.commit()
+    body = client.get(url, params={"since": cursor}, headers=owner).json()
+    assert [c["status"] for c in body["cases"]] == ["closed"] and body["animals"] == []
+
+
+def test_incremental_pull_never_leaks_other_households_and_accepts_naive_time(env) -> None:
+    client, hid, _ = env
+    owner = _owner(client, hid)
+    url = f"/api/v1/sync/households/{hid}/records"
+    body = client.get(url, params={"since": "2000-01-01T00:00:00"}, headers=owner).json()
+    assert body["incremental"] is True and "Secret" not in str(body)
+    assert len(body["animals"]) == 1
+
+
+def test_bad_since_is_rejected(env) -> None:
+    client, hid, _ = env
+    owner = _owner(client, hid)
+    res = client.get(f"/api/v1/sync/households/{hid}/records", params={"since": "yesterday"},
+                     headers=owner)
+    assert res.status_code == 422
