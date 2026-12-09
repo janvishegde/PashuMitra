@@ -71,7 +71,7 @@ export function WatchPage() {
       <ol className="triage-list">
         {triageRules.questions.map((q) => (
           <li key={q.id}>
-            <p>{lang === 'kn' ? q.text_kn : q.text}</p>
+            <p>{lang === 'kn' ? q.text_kn : lang === 'hi' ? q.text_hi : q.text}</p>
             <div role="group" aria-label={q.text} className="triage-answers">
               {ANSWERS.map((a) => (
                 <button
@@ -94,7 +94,7 @@ export function WatchPage() {
         aria-live="polite"
         className={`triage-result triage-result--${result.urgency}`}
       >
-        {lang === 'kn' ? result.message.kn : result.message.en}
+        {result.message[lang]}
       </div>
 
       <label className="consent-row">

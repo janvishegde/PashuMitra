@@ -1,10 +1,11 @@
 import { db, ensureDbOpen, type PashuMitraDB } from '../offline/db'
 import { nowIsoUtc } from '../offline/types'
 
-export type Language = 'en' | 'kn'
+export type Language = 'en' | 'kn' | 'hi'
 export const SUPPORTED_LANGUAGES: ReadonlyArray<{ code: Language; label: string; bcp47: string }> = [
   { code: 'en', label: 'English', bcp47: 'en-IN' },
   { code: 'kn', label: 'ಕನ್ನಡ', bcp47: 'kn-IN' },
+  { code: 'hi', label: 'हिन्दी', bcp47: 'hi-IN' },
 ]
 export const DEFAULT_LANGUAGE: Language = 'kn' // ADR-014: Kannada primary
 export const LANGUAGE_KEY = 'language'
@@ -295,7 +296,122 @@ const KN: Partial<Strings> = {
   'lang.label': 'ಭಾಷೆ',
 }
 
-export const TRANSLATIONS: Record<Language, Partial<Strings>> = { en: EN, kn: KN }
+/** Hindi: UNREVIEWED draft; a native speaker must review it (MV-10.3). Falls back to English. */
+const HI: Partial<Strings> = {
+  'auth.title': 'साइन इन',
+  'auth.phone': 'फ़ोन नंबर',
+  'auth.signOut': 'साइन आउट',
+  'ask.title': 'सवाल पूछें',
+  'ask.send': 'पूछें',
+  'ask.saved': 'सहेज लिया। इंटरनेट आने पर जवाब दूँगा।',
+  'know.title': 'पहचान — मेरे पशु',
+  'know.animalType': 'पशु का प्रकार',
+  'know.cow': 'गाय / मवेशी',
+  'know.buffalo': 'भैंस',
+  'know.name': 'नाम या उपनाम (वैकल्पिक)',
+  'know.tag': 'कान के टैग का नंबर (वैकल्पिक)',
+  'know.save': 'पशु सहेजें',
+  'know.listTitle': 'सहेजे गए पशु',
+  'know.empty': 'अभी तक कोई पशु नहीं सहेजा गया।',
+  'err.SPECIES_REQUIRED': 'पशु का प्रकार चुनें।',
+  'err.DUPLICATE_TAG': 'इस टैग नंबर वाला पशु पहले से सहेजा हुआ है।',
+  'watch.title': 'निगरानी — चेतावनी के संकेत',
+  'watch.unreviewed': 'यह मसौदा सूची है, किसी पशु चिकित्सक ने इसे जाँचा नहीं है। शक हो तो पशु चिकित्सक को बुलाएँ।',
+  'watch.animal': 'कौन सा पशु?',
+  'watch.yes': 'हाँ',
+  'watch.no': 'नहीं',
+  'watch.unsure': 'पक्का नहीं',
+  'watch.save': 'केस के रूप में सहेजें',
+  'watch.saved': 'केस इस फ़ोन में सहेज लिया गया।',
+  'act.title': 'कार्रवाई — पशु चिकित्सक खोजें',
+  'act.find': 'पास के पशु चिकित्सक खोजें',
+  'act.vet': 'पशु चिकित्सक',
+  'act.paravet': 'पैरावेट',
+  'voice.speak': 'बोलें',
+  'voice.listening': 'सुन रहा हूँ…',
+  'voice.stop': 'रोकें',
+  'rec.title': 'टीकाकरण, प्रजनन और अनुस्मारक',
+  'rec.noAnimals': 'पहले पहचान पेज पर पशु जोड़ें।',
+  'rec.animal': 'पशु',
+  'rec.vaccination': 'टीकाकरण दर्ज करें',
+  'rec.vaccineName': 'टीके का नाम (जैसा डॉक्टर ने लिखा)',
+  'rec.givenOn': 'टीका लगाने की तारीख',
+  'rec.nextDue': 'अगली तारीख (वैकल्पिक, डॉक्टर से)',
+  'rec.breeding': 'प्रजनन घटना दर्ज करें',
+  'rec.event': 'घटना',
+  'rec.event.heat': 'गर्मी के लक्षण दिखे',
+  'rec.event.insemination': 'गर्भाधान',
+  'rec.event.pregnancy_confirmed': 'गर्भ की पुष्टि',
+  'rec.event.calving': 'ब्याना',
+  'rec.eventOn': 'तारीख',
+  'rec.save': 'सहेजें',
+  'rec.saved': 'इस फ़ोन में सहेज लिया। इंटरनेट मिलने पर सिंक होगा।',
+  'rec.reminders': 'अनुस्मारक',
+  'rec.noReminders': 'अभी कोई अनुस्मारक नहीं। अगली तारीख वाला टीका या गर्भाधान जोड़ें।',
+  'rec.unreviewed': 'प्रजनन अनुस्मारक के समय मसौदे हैं, डॉक्टर ने जाँचे नहीं हैं। टीके के अनुस्मारक सिर्फ़ आपकी दी गई तारीख़ों पर आधारित हैं।',
+  'rec.kind.vaccination_due': 'टीकाकरण देय',
+  'rec.kind.pregnancy_check': 'गर्भ जाँच (डॉक्टर से पूछें)',
+  'rec.kind.expected_calving': 'संभावित ब्याना (अनुमान)',
+  'rec.status.overdue': 'देर हो चुकी',
+  'rec.status.due_soon': 'जल्द देय',
+  'rec.status.upcoming': 'आने वाला',
+  'rec.err.noAnimal': 'पशु चुनें।',
+  'rec.err.noName': 'टीके का नाम लिखें।',
+  'rec.err.badDate': 'सही तारीख लिखें।',
+  'rec.err.dueBeforeGiven': 'अगली तारीख, टीका लगाने की तारीख से पहले है।',
+  'rec.err.noEvent': 'घटना चुनें।',
+  'rec.err.failed': 'सहेज नहीं सका। कृपया फिर कोशिश करें।',
+  'conf.title': 'कुछ बदलाव नए सहेजे डेटा से टकरा रहे हैं',
+  'conf.yours': 'आपका बदलाव',
+  'conf.saved': 'पहले से सहेजा हुआ',
+  'conf.keepMine': 'मेरा बदलाव रखें',
+  'conf.keepSaved': 'सहेजा हुआ रखें',
+  'set.title': 'सेटिंग्स',
+  'set.signedOut': 'साइन इन नहीं है।',
+  'set.signedIn': 'साइन इन है',
+  'set.disclosure': 'चेतावनी के सवाल, अनुस्मारक के समय और हिंदी/कन्नड़ पाठ मसौदे हैं; इन्हें पशु चिकित्सक या अनुवादक ने जाँचा नहीं है। शक हो तो पशु चिकित्सक को बुलाएँ।',
+  'cons.title': 'आपकी सहमति',
+  'cons.needSignIn': 'सहमति बदलने के लिए परिवार के मालिक के रूप में साइन इन करें (कार्रवाई पेज)।',
+  'cons.noHousehold': 'पहले एक पशु जोड़ें ताकि परिवार बन सके।',
+  'cons.location_sharing': 'मदद माँगने पर अपनी लोकेशन पशु चिकित्सक को बताएँ',
+  'cons.history_sharing': 'मेरे पशु का इतिहास पशु चिकित्सक को दिखाएँ',
+  'cons.external_submission': 'बीमा कंपनी को दावे भेजने की अनुमति दें',
+  'cons.assisted_entry': 'सहायक (पैरावेट) को मेरी ओर से डेटा दर्ज करने दें',
+  'cons.photo_backup': 'मेरे पशुओं की फ़ोटो सर्वर पर सहेजें (आप इसे बंद कर सकते हैं; तब प्रतियाँ मिटा दी जाती हैं)',
+  'cons.failed': 'सहमति नहीं बदल सका। सिर्फ़ परिवार का मालिक बदल सकता है और इंटरनेट ज़रूरी है।',
+  'cons.note': 'अभी ऐप सिर्फ़ लोकेशन वाली पसंद का उपयोग करता है।',
+  'notify.title': 'पशुमित्र अनुस्मारक',
+  'notify.body': '{n} अनुस्मारक पर ध्यान देना है। देखने के लिए पशुमित्र खोलें। ये मसौदा अनुस्मारक हैं, डॉक्टर ने जाँचे नहीं हैं।',
+  'notify.enable': 'फ़ोन सूचनाएँ चालू करें',
+  'notify.disable': 'फ़ोन सूचनाएँ बंद करें',
+  'notify.on': 'फ़ोन सूचनाएँ चालू हैं। ये तभी दिखेंगी जब पशुमित्र खुला हो या फ़ोन के बैकग्राउंड में हो; ऐप बंद होने पर नहीं आएँगी।',
+  'notify.denied': 'इस साइट के लिए सूचनाएँ रोकी गई हैं। इसे ब्राउज़र सेटिंग्स में अनुमति दें।',
+  'notify.unsupported': 'यह ब्राउज़र सूचनाएँ नहीं दिखा सकता।',
+  'notif.title': 'सूचनाएँ',
+  'notif.none': 'अभी किसी पर ध्यान देने की ज़रूरत नहीं।',
+  'photo.title': 'थूथन या चेहरे की फ़ोटो',
+  'photo.note': 'फ़ोटो इस फ़ोन में ही रहती हैं, जब तक परिवार का मालिक फ़ोटो बैकअप चालू न करे। अपने-आप पहचान अभी उपलब्ध नहीं है: पशु खुद चुनें या कान के टैग का उपयोग करें।',
+  'photo.consent': 'मैं अपने पशु की यह फ़ोटो इस फ़ोन में रखने के लिए सहमत हूँ',
+  'photo.take': 'फ़ोटो लें या चुनें',
+  'photo.saved': 'फ़ोटो इस फ़ोन में सहेज ली गई।',
+  'photo.count': 'इस पशु की सहेजी फ़ोटो',
+  'photo.err.noConsent': 'पहले सहमति का बॉक्स चुनें।',
+  'photo.err.notImage': 'यह फ़ाइल तस्वीर नहीं है।',
+  'photo.err.tooBig': 'तस्वीर बहुत बड़ी है। छोटी चुनें।',
+  'photo.err.noAnimal': 'पशु चुनें।',
+  'photo.backup.waiting': 'बैकअप का इंतज़ार कर रही फ़ोटो',
+  'photo.backup.button': 'अभी फ़ोटो बैकअप करें',
+  'photo.backup.done': '{n} फ़ोटो का बैकअप हो गया।',
+  'photo.backup.needsConsent': 'फ़ोटो बैकअप बंद है। परिवार का मालिक इसे "आपकी सहमति" में चालू कर सकता है।',
+  'photo.backup.signedOut': 'फ़ोटो बैकअप के लिए साइन इन करें (कार्रवाई पेज)।',
+  'photo.backup.forbidden': 'आपको इस परिवार की फ़ोटो बैकअप करने की अनुमति नहीं है।',
+  'photo.backup.offline': 'सर्वर तक नहीं पहुँच सका। फ़ोटो फ़ोन में रहेंगी; बाद में फिर कोशिश करें।',
+  'photo.backup.animalNotSynced': 'पशु अभी सर्वर तक नहीं पहुँचा। पहले सिंक करें, फिर कोशिश करें।',
+  'photo.backup.rejected': '{n} फ़ोटो सर्वर ने नामंज़ूर कीं और दोबारा नहीं भेजी जाएँगी।',
+  'lang.label': 'भाषा',
+}
+
+export const TRANSLATIONS: Record<Language, Partial<Strings>> = { en: EN, kn: KN, hi: HI }
 
 export function translate(lang: Language, key: StringKey): string {
   return TRANSLATIONS[lang][key] ?? EN[key]
@@ -307,7 +423,7 @@ export function missingKeys(lang: Language): StringKey[] {
 }
 
 export function isLanguage(value: unknown): value is Language {
-  return value === 'en' || value === 'kn'
+  return value === 'en' || value === 'kn' || value === 'hi'
 }
 
 export function createLanguageStore(database: PashuMitraDB = db) {

@@ -115,3 +115,8 @@ Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: savin
 - Found and fixed a real defect: `.gitignore` rule `models/` hid `backend/app/models/animal_photo.py` and `record_change.py`, so a fresh clone could not start the backend. Now tracked.
 - NOT done: a fresh `npm install` + frontend build/dev server from the clone (needs a package download, so it needs your go-ahead), and a fresh Python venv build. `scripts/demo.sh` itself was not run end to end.
 - Follow-up (approved npm install): in the clone, `npm ci` + build first FAILED because `src/assets/ort/*` (git-ignored copies of onnxruntime-web files) were missing. Added a `postinstall` copy script; the clone now installs, type-checks, passes 276 Vitest tests and builds. The ONNX model file under `public/models` is also git-ignored and is not in a clone (needs its own fetch step; see the model docs). Playwright was not run in the clone.
+
+## Hindi (2026-12-10)
+- Language picker now offers English, Kannada, Hindi (hi-IN for voice). ~100 strings and all triage questions/messages (frontend and backend copies of the rules) have Hindi text. UNREVIEWED draft: a native speaker and a vet must review before real use (MV-10.3, MV-5.1).
+- Anything without Hindi (or Kannada) text falls back to English: the newer panels (household, claims, cooperative, run viewer, profile, edit history), the bottom-tab labels and some HOME text. Voice input in Hindi depends on the browser's speech engine; not tested.
+- Default language is still Kannada (ADR-014).

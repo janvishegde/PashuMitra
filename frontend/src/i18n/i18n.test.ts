@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { PASHUMITRA_DB_NAME, createPashuMitraDB, ensureDbOpen, type PashuMitraDB } from '../offline'
-import { DEFAULT_LANGUAGE, createLanguageStore, missingKeys, translate } from './i18n'
+import { DEFAULT_LANGUAGE, createLanguageStore, isLanguage, missingKeys, translate } from './i18n'
 
 let testDb: PashuMitraDB
 beforeEach(async () => {
@@ -49,5 +49,31 @@ describe('form error keys', () => {
       expect(translate('en', `err.${c}` as never)).not.toBe('')
       expect(translate('en', `err.${c}` as never)).not.toBe(`err.${c}`)
     }
+  })
+})
+
+describe('Hindi', () => {
+  it('is selectable, saved and has real text for the core screens', async () => {
+    const { SUPPORTED_LANGUAGES } = await import('./i18n')
+    expect(SUPPORTED_LANGUAGES.map((l) => l.code)).toEqual(['en', 'kn', 'hi'])
+    expect(isLanguage('hi')).toBe(true)
+    const s = createLanguageStore(testDb)
+    await s.set('hi')
+    expect(await createLanguageStore(testDb).load()).toBe('hi')
+    for (const k of ['know.save', 'watch.title', 'act.find', 'cons.title', 'notify.body'] as const) {
+      expect(translate('hi', k)).not.toBe(translate('en', k))
+    }
+  })
+  it('every Hindi key exists in English and keeps its {n} placeholder', async () => {
+    const { TRANSLATIONS } = await import('./i18n')
+    for (const [k, v] of Object.entries(TRANSLATIONS.hi)) {
+      expect(k in TRANSLATIONS.en).toBe(true)
+      expect(v!.includes('{n}')).toBe(String((TRANSLATIONS.en as Record<string, string>)[k]).includes('{n}'))
+    }
+  })
+  it('every triage question and message has Hindi and Kannada text', async () => {
+    const { triageRules } = await import('../triage/triage')
+    for (const q of triageRules.questions) expect(q.text_hi.length).toBeGreaterThan(5)
+    for (const m of Object.values(triageRules.messages)) expect(m.hi.length).toBeGreaterThan(5)
   })
 })

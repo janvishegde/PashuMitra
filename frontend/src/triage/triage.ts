@@ -14,6 +14,7 @@ export interface TriageQuestion {
   id: string
   text: string
   text_kn: string
+  text_hi: string
   level: QuestionLevel
 }
 
@@ -22,14 +23,14 @@ export interface TriageRules {
   review_status: string
   review_note: string
   questions: TriageQuestion[]
-  messages: Record<Urgency, { en: string; kn: string }>
+  messages: Record<Urgency, { en: string; kn: string; hi: string }>
 }
 
 export interface TriageResult {
   urgency: Urgency
   matched_question_ids: string[]
   unanswered_ids: string[]
-  message: { en: string; kn: string }
+  message: { en: string; kn: string; hi: string }
   rules_version: string
   /** True only after veterinary sign-off (MV-5.1). Callers must show a notice while false. */
   reviewed: boolean

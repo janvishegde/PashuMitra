@@ -3,22 +3,104 @@
   "review_status": "unreviewed",
   "review_note": "Draft written without veterinary review. Not approved for real use until MV-5.1 is complete.",
   "questions": [
-    { "id": "cannot_stand", "text": "Is the animal unable to stand or get up?", "text_kn": "ಪ್ರಾಣಿ ನಿಲ್ಲಲು ಅಥವಾ ಎದ್ದೇಳಲು ಸಾಧ್ಯವಾಗುತ್ತಿಲ್ಲವೇ?", "level": "urgent" },
-    { "id": "hard_breathing", "text": "Is the animal struggling to breathe or breathing very fast with its mouth open?", "text_kn": "ಪ್ರಾಣಿ ಉಸಿರಾಡಲು ಕಷ್ಟಪಡುತ್ತಿದೆಯೇ?", "level": "urgent" },
-    { "id": "heavy_bleeding", "text": "Is there heavy bleeding that does not stop?", "text_kn": "ನಿಲ್ಲದ ಹೆಚ್ಚು ರಕ್ತಸ್ರಾವ ಇದೆಯೇ?", "level": "urgent" },
-    { "id": "swollen_left_belly", "text": "Is the left side of the belly swollen and tight?", "text_kn": "ಹೊಟ್ಟೆಯ ಎಡಭಾಗ ಊದಿಕೊಂಡು ಬಿಗಿಯಾಗಿದೆಯೇ?", "level": "urgent" },
-    { "id": "calving_trouble", "text": "Is a cow trying to calve for a long time without the calf coming?", "text_kn": "ಹಸು ಬಹಳ ಹೊತ್ತು ಕರು ಹಾಕಲು ಪ್ರಯತ್ನಿಸುತ್ತಿದೆ, ಆದರೆ ಕರು ಬರುತ್ತಿಲ್ಲವೇ?", "level": "urgent" },
-    { "id": "suspected_poison", "text": "Could the animal have eaten poison, a toxic plant, or spoiled feed?", "text_kn": "ಪ್ರಾಣಿ ವಿಷ ಅಥವಾ ಕೆಟ್ಟ ಆಹಾರ ತಿಂದಿರಬಹುದೇ?", "level": "urgent" },
-    { "id": "fits_or_collapse", "text": "Has the animal had fits, shaking, or collapsed?", "text_kn": "ಪ್ರಾಣಿಗೆ ಬೀಳುವುದು ಅಥವಾ ನಡುಕ ಬಂದಿದೆಯೇ?", "level": "urgent" },
-    { "id": "not_eating", "text": "Has the animal stopped eating or drinking for a day or more?", "text_kn": "ಪ್ರಾಣಿ ಒಂದು ದಿನ ಅಥವಾ ಹೆಚ್ಚು ಕಾಲ ತಿನ್ನುವುದು ಅಥವಾ ಕುಡಿಯುವುದನ್ನು ನಿಲ್ಲಿಸಿದೆಯೇ?", "level": "soon" },
-    { "id": "milk_drop", "text": "Has the milk dropped suddenly or does the milk look abnormal?", "text_kn": "ಹಾಲು ಇದ್ದಕ್ಕಿದ್ದಂತೆ ಕಡಿಮೆಯಾಗಿದೆಯೇ ಅಥವಾ ಹಾಲು ಅಸಹಜವಾಗಿದೆಯೇ?", "level": "soon" },
-    { "id": "limping", "text": "Is the animal limping or has a swollen leg or hoof?", "text_kn": "ಪ್ರಾಣಿ ಕುಂಟುತ್ತಿದೆಯೇ ಅಥವಾ ಕಾಲು ಊದಿಕೊಂಡಿದೆಯೇ?", "level": "soon" },
-    { "id": "dull_or_isolated", "text": "Is the animal dull, staying away from the herd, or unusually quiet?", "text_kn": "ಪ್ರಾಣಿ ಮಂಕಾಗಿದೆಯೇ ಅಥವಾ ಹಿಂಡಿನಿಂದ ದೂರ ಇದೆಯೇ?", "level": "soon" }
+    {
+      "id": "cannot_stand",
+      "text": "Is the animal unable to stand or get up?",
+      "text_kn": "ಪ್ರಾಣಿ ನಿಲ್ಲಲು ಅಥವಾ ಎದ್ದೇಳಲು ಸಾಧ್ಯವಾಗುತ್ತಿಲ್ಲವೇ?",
+      "level": "urgent",
+      "text_hi": "क्या पशु खड़ा नहीं हो पा रहा या उठ नहीं पा रहा?"
+    },
+    {
+      "id": "hard_breathing",
+      "text": "Is the animal struggling to breathe or breathing very fast with its mouth open?",
+      "text_kn": "ಪ್ರಾಣಿ ಉಸಿರಾಡಲು ಕಷ್ಟಪಡುತ್ತಿದೆಯೇ?",
+      "level": "urgent",
+      "text_hi": "क्या पशु को साँस लेने में कठिनाई है या वह मुँह खोलकर बहुत तेज़ साँस ले रहा है?"
+    },
+    {
+      "id": "heavy_bleeding",
+      "text": "Is there heavy bleeding that does not stop?",
+      "text_kn": "ನಿಲ್ಲದ ಹೆಚ್ಚು ರಕ್ತಸ್ರಾವ ಇದೆಯೇ?",
+      "level": "urgent",
+      "text_hi": "क्या बहुत खून बह रहा है जो रुक नहीं रहा?"
+    },
+    {
+      "id": "swollen_left_belly",
+      "text": "Is the left side of the belly swollen and tight?",
+      "text_kn": "ಹೊಟ್ಟೆಯ ಎಡಭಾಗ ಊದಿಕೊಂಡು ಬಿಗಿಯಾಗಿದೆಯೇ?",
+      "level": "urgent",
+      "text_hi": "क्या पेट का बायाँ हिस्सा फूला हुआ और कसा हुआ है?"
+    },
+    {
+      "id": "calving_trouble",
+      "text": "Is a cow trying to calve for a long time without the calf coming?",
+      "text_kn": "ಹಸು ಬಹಳ ಹೊತ್ತು ಕರು ಹಾಕಲು ಪ್ರಯತ್ನಿಸುತ್ತಿದೆ, ಆದರೆ ಕರು ಬರುತ್ತಿಲ್ಲವೇ?",
+      "level": "urgent",
+      "text_hi": "क्या गाय बहुत देर से ब्याने की कोशिश कर रही है पर बछड़ा बाहर नहीं आ रहा?"
+    },
+    {
+      "id": "suspected_poison",
+      "text": "Could the animal have eaten poison, a toxic plant, or spoiled feed?",
+      "text_kn": "ಪ್ರಾಣಿ ವಿಷ ಅಥವಾ ಕೆಟ್ಟ ಆಹಾರ ತಿಂದಿರಬಹುದೇ?",
+      "level": "urgent",
+      "text_hi": "क्या पशु ने ज़हर, ज़हरीला पौधा या सड़ा हुआ चारा खाया हो सकता है?"
+    },
+    {
+      "id": "fits_or_collapse",
+      "text": "Has the animal had fits, shaking, or collapsed?",
+      "text_kn": "ಪ್ರಾಣಿಗೆ ಬೀಳುವುದು ಅಥವಾ ನಡುಕ ಬಂದಿದೆಯೇ?",
+      "level": "urgent",
+      "text_hi": "क्या पशु को दौरे, काँपना या गिर पड़ना हुआ है?"
+    },
+    {
+      "id": "not_eating",
+      "text": "Has the animal stopped eating or drinking for a day or more?",
+      "text_kn": "ಪ್ರಾಣಿ ಒಂದು ದಿನ ಅಥವಾ ಹೆಚ್ಚು ಕಾಲ ತಿನ್ನುವುದು ಅಥವಾ ಕುಡಿಯುವುದನ್ನು ನಿಲ್ಲಿಸಿದೆಯೇ?",
+      "level": "soon",
+      "text_hi": "क्या पशु ने एक दिन या उससे ज़्यादा समय से खाना या पानी छोड़ दिया है?"
+    },
+    {
+      "id": "milk_drop",
+      "text": "Has the milk dropped suddenly or does the milk look abnormal?",
+      "text_kn": "ಹಾಲು ಇದ್ದಕ್ಕಿದ್ದಂತೆ ಕಡಿಮೆಯಾಗಿದೆಯೇ ಅಥವಾ ಹಾಲು ಅಸಹಜವಾಗಿದೆಯೇ?",
+      "level": "soon",
+      "text_hi": "क्या दूध अचानक घट गया है या दूध असामान्य दिख रहा है?"
+    },
+    {
+      "id": "limping",
+      "text": "Is the animal limping or has a swollen leg or hoof?",
+      "text_kn": "ಪ್ರಾಣಿ ಕುಂಟುತ್ತಿದೆಯೇ ಅಥವಾ ಕಾಲು ಊದಿಕೊಂಡಿದೆಯೇ?",
+      "level": "soon",
+      "text_hi": "क्या पशु लंगड़ा रहा है या उसका पैर या खुर सूजा हुआ है?"
+    },
+    {
+      "id": "dull_or_isolated",
+      "text": "Is the animal dull, staying away from the herd, or unusually quiet?",
+      "text_kn": "ಪ್ರಾಣಿ ಮಂಕಾಗಿದೆಯೇ ಅಥವಾ ಹಿಂಡಿನಿಂದ ದೂರ ಇದೆಯೇ?",
+      "level": "soon",
+      "text_hi": "क्या पशु सुस्त है, झुंड से दूर है या असामान्य रूप से शांत है?"
+    }
   ],
   "messages": {
-    "urgent": { "en": "Call a vet now. Keep the animal calm and in a safe place. Do not give any medicine unless the vet tells you.", "kn": "ಈಗಲೇ ಪಶುವೈದ್ಯರಿಗೆ ಕರೆ ಮಾಡಿ. ಪ್ರಾಣಿಯನ್ನು ಶಾಂತವಾಗಿ ಸುರಕ್ಷಿತ ಸ್ಥಳದಲ್ಲಿ ಇಡಿ. ವೈದ್ಯರು ಹೇಳದ ಹೊರತು ಯಾವ ಔಷಧಿಯನ್ನೂ ಕೊಡಬೇಡಿ." },
-    "see_vet_soon": { "en": "Contact a vet or paravet today. If the animal gets worse, call a vet right away.", "kn": "ಇಂದೇ ಪಶುವೈದ್ಯರು ಅಥವಾ ಪ್ಯಾರಾವೆಟ್ ಅವರನ್ನು ಸಂಪರ್ಕಿಸಿ. ಪ್ರಾಣಿಯ ಸ್ಥಿತಿ ಹದಗೆಟ್ಟರೆ ತಕ್ಷಣ ಕರೆ ಮಾಡಿ." },
-    "monitor": { "en": "No warning signs were reported. Keep watching the animal. This does not replace a vet: call one if you are worried or if anything changes.", "kn": "ಯಾವುದೇ ಎಚ್ಚರಿಕೆ ಲಕ್ಷಣ ತಿಳಿಸಿಲ್ಲ. ಪ್ರಾಣಿಯನ್ನು ಗಮನಿಸುತ್ತಿರಿ. ಇದು ವೈದ್ಯರ ಬದಲಿ ಅಲ್ಲ: ಚಿಂತೆ ಇದ್ದರೆ ಅಥವಾ ಬದಲಾವಣೆ ಕಂಡರೆ ವೈದ್ಯರಿಗೆ ಕರೆ ಮಾಡಿ." },
-    "incomplete": { "en": "Please answer the remaining questions. If you cannot check, treat it as a warning and contact a vet.", "kn": "ಉಳಿದ ಪ್ರಶ್ನೆಗಳಿಗೆ ಉತ್ತರಿಸಿ. ಪರಿಶೀಲಿಸಲು ಸಾಧ್ಯವಾಗದಿದ್ದರೆ ಎಚ್ಚರಿಕೆ ಎಂದು ಪರಿಗಣಿಸಿ ವೈದ್ಯರನ್ನು ಸಂಪರ್ಕಿಸಿ." }
+    "urgent": {
+      "en": "Call a vet now. Keep the animal calm and in a safe place. Do not give any medicine unless the vet tells you.",
+      "kn": "ಈಗಲೇ ಪಶುವೈದ್ಯರಿಗೆ ಕರೆ ಮಾಡಿ. ಪ್ರಾಣಿಯನ್ನು ಶಾಂತವಾಗಿ ಸುರಕ್ಷಿತ ಸ್ಥಳದಲ್ಲಿ ಇಡಿ. ವೈದ್ಯರು ಹೇಳದ ಹೊರತು ಯಾವ ಔಷಧಿಯನ್ನೂ ಕೊಡಬೇಡಿ.",
+      "hi": "अभी पशु चिकित्सक को बुलाएँ। पशु को शांत और सुरक्षित जगह पर रखें। डॉक्टर के कहे बिना कोई दवा न दें।"
+    },
+    "see_vet_soon": {
+      "en": "Contact a vet or paravet today. If the animal gets worse, call a vet right away.",
+      "kn": "ಇಂದೇ ಪಶುವೈದ್ಯರು ಅಥವಾ ಪ್ಯಾರಾವೆಟ್ ಅವರನ್ನು ಸಂಪರ್ಕಿಸಿ. ಪ್ರಾಣಿಯ ಸ್ಥಿತಿ ಹದಗೆಟ್ಟರೆ ತಕ್ಷಣ ಕರೆ ಮಾಡಿ.",
+      "hi": "आज ही पशु चिकित्सक या पैरावेट से संपर्क करें। पशु की हालत बिगड़े तो तुरंत बुलाएँ।"
+    },
+    "monitor": {
+      "en": "No warning signs were reported. Keep watching the animal. This does not replace a vet: call one if you are worried or if anything changes.",
+      "kn": "ಯಾವುದೇ ಎಚ್ಚರಿಕೆ ಲಕ್ಷಣ ತಿಳಿಸಿಲ್ಲ. ಪ್ರಾಣಿಯನ್ನು ಗಮನಿಸುತ್ತಿರಿ. ಇದು ವೈದ್ಯರ ಬದಲಿ ಅಲ್ಲ: ಚಿಂತೆ ಇದ್ದರೆ ಅಥವಾ ಬದಲಾವಣೆ ಕಂಡರೆ ವೈದ್ಯರಿಗೆ ಕರೆ ಮಾಡಿ.",
+      "hi": "किसी चेतावनी के लक्षण की जानकारी नहीं दी गई। पशु पर नज़र रखें। यह डॉक्टर का विकल्प नहीं है: चिंता हो या कुछ बदले तो डॉक्टर को बुलाएँ।"
+    },
+    "incomplete": {
+      "en": "Please answer the remaining questions. If you cannot check, treat it as a warning and contact a vet.",
+      "kn": "ಉಳಿದ ಪ್ರಶ್ನೆಗಳಿಗೆ ಉತ್ತರಿಸಿ. ಪರಿಶೀಲಿಸಲು ಸಾಧ್ಯವಾಗದಿದ್ದರೆ ಎಚ್ಚರಿಕೆ ಎಂದು ಪರಿಗಣಿಸಿ ವೈದ್ಯರನ್ನು ಸಂಪರ್ಕಿಸಿ.",
+      "hi": "कृपया बाकी सवालों के जवाब दें। जाँच न कर पाएँ तो उसे चेतावनी मानकर पशु चिकित्सक से संपर्क करें।"
+    }
   }
 }

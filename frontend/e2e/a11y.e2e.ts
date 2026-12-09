@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test'
 // screen-reader and low-literacy review (stays pending in the manual verification register).
 const TABS = ['HOME', 'KNOW', 'WATCH', 'ACT']
 
-for (const lang of ['en', 'kn']) {
+for (const lang of ['en', 'kn', 'hi']) {
   TABS.forEach((tab, index) => {
     test(`axe (${lang}): ${tab} has no detectable violations`, async ({ page }) => {
       await page.goto('/')

@@ -6,7 +6,7 @@ import { liveQuery } from 'dexie'
 import { SPECIES_OPTIONS, AnimalFormError, animalService } from '../animals/animalService'
 import { AskPanel } from '../components/AskPanel'
 import { VoiceInput } from '../components/VoiceInput'
-import { SUPPORTED_LANGUAGES } from '../i18n/i18n'
+import { SUPPORTED_LANGUAGES, isLanguage } from '../i18n/i18n'
 import { useI18n } from '../i18n/useI18n'
 import type { AnimalRecord } from '../offline/types'
 
@@ -50,7 +50,7 @@ export function KnowPage() {
       <h1 id="know-heading">{t('know.title')}</h1>
       <label className="lang-picker">
         {t('lang.label')}
-        <select value={lang} onChange={(e) => void setLanguage(e.target.value as 'en' | 'kn')}>
+        <select value={lang} onChange={(e) => isLanguage(e.target.value) && void setLanguage(e.target.value)}>
           {SUPPORTED_LANGUAGES.map((l) => (
             <option key={l.code} value={l.code}>{l.label}</option>
           ))}
