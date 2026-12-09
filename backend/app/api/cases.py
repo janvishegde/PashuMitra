@@ -1,6 +1,8 @@
 import uuid
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.api.auth import require_user_if_configured
@@ -14,7 +16,28 @@ from app.services.case_summary import build_case_summary
 router = APIRouter(prefix="/api/v1/cases", tags=["cases"])
 
 
-@router.get("/{case_id}/summary")
+class SummaryAnimal(BaseModel):
+    species: str | None
+    name_or_label: str | None
+
+
+class SummaryLocation(BaseModel):
+    latitude: float
+    longitude: float
+
+
+class CaseSummaryOut(BaseModel):
+    case_id: str
+    status: str
+    animal: SummaryAnimal
+    farmer_observations: str
+    triage: dict[str, Any] | None
+    location: SummaryLocation | None
+    location_note: str
+    disclaimer: str
+
+
+@router.get("/{case_id}/summary", response_model=CaseSummaryOut)
 def case_summary(
     case_id: uuid.UUID,
     latitude: float | None = None,

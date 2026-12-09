@@ -19,6 +19,10 @@ class MemberIn(BaseModel):
     role: str
 
 
+class MemberRoleOut(BaseModel):
+    role: str
+
+
 class MemberOut(BaseModel):
     user_id: uuid.UUID
     phone: str
@@ -31,7 +35,7 @@ def _require_owner(db: Session, user: User, household_id: uuid.UUID) -> None:
         raise HTTPException(403, "Only the household owner can manage members.")
 
 
-@members_router.get("")
+@members_router.get("", response_model=list[MemberOut])
 def list_members(
     household_id: uuid.UUID, user: User = Depends(require_user), db: Session = Depends(get_db)
 ) -> list[MemberOut]:
@@ -51,7 +55,7 @@ def list_members(
     ]
 
 
-@members_router.post("", status_code=201)
+@members_router.post("", status_code=201, response_model=MemberRoleOut)
 def add_member(
     household_id: uuid.UUID,
     body: MemberIn,

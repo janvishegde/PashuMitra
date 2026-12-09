@@ -67,3 +67,53 @@ class VetPullItem(BaseModel):
 
 class VetPullResponse(BaseModel):
     vets: list[VetPullItem]
+
+
+class PulledAnimal(BaseModel):
+    animal_id: str
+    household_id: str
+    species: str
+    name_or_label: str | None
+    gov_tag_id: str | None
+    version: int
+    created_at: str | None
+    updated_at: str | None
+
+
+class PulledCase(BaseModel):
+    case_id: str
+    animal_id: str
+    status: str
+    farmer_observations: str
+    triage_metadata: dict[str, Any] | None
+    family_approval_status: str
+    version: int
+    created_at: str | None
+    updated_at: str | None
+
+
+class PulledVaccination(BaseModel):
+    record_id: str
+    animal_id: str
+    vaccine_name: str
+    given_on: str | None
+    next_due_on: str | None
+    notes: str | None
+    version: int
+
+
+class PulledBreeding(BaseModel):
+    record_id: str
+    animal_id: str
+    event_type: str
+    event_on: str | None
+    notes: str | None
+    version: int
+
+
+class HouseholdRecordsResponse(BaseModel):
+    household_id: str
+    animals: list[PulledAnimal]
+    cases: list[PulledCase]
+    vaccinations: list[PulledVaccination]
+    breedings: list[PulledBreeding]

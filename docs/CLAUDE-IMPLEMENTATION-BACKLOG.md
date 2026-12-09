@@ -191,7 +191,7 @@
 | BL-11.7 | Audit history and safe logging (no personal data/audio in logs) | BL-11.1 | 🟡 (agent history ✅) | `BE/core/logging.py` | Log-scrub tests | Implement |
 | BL-11.8 | End-to-end test suite (Playwright) | BL-2.2 | 📝 | `tests/e2e/` | The suite | Setup and specs |
 | BL-11.9 | Database migration tests (upgrade/downgrade, fresh and populated) | BL-1.5 | 🟡 (head check only) | `backend/tests/` | The tests | Implement |
-| BL-11.10 | Shared-schema contract tests (FE types ↔ BE schemas) after freeze | MV-1.2 | 📝 | `shared/`, tests | Contract tests | Implement |
+| BL-11.10 | Shared-schema contract tests (FE types ↔ BE schemas) after freeze | MV-1.2 | ✅ (2026-12-09) | `shared/`, tests | Contract tests | Implement **Done 2026-12-09:** `contracts/openapi.json` snapshot (regenerate with `scripts/export_contracts.py`); backend `tests/test_contracts.py` fails on any API shape change; `contracts/frontend-consumes.json` lists every field the frontend reads, checked against the schema by backend and `frontend/src/contracts/contracts.test.ts`, and against the source file that reads it. Previously untyped endpoints now have response models. Drift was proven to fail in both suites. |
 | BL-11.11 | Security tests (authz bypass, injection, mass assignment, approval bypass) | BL-11.2 | 🟡 (mass-assignment test ✅) | `backend/tests/` | The tests | Extend |
 | BL-11.12 | Evaluation reports generator (ID, triage, RAG, WER, agent, sync) | BL-3.14, BL-5.12, BL-5.13, BL-4.6 | 🟡 | `scripts/`, `docs/` | Report tests | Aggregate real results (inputs need MV items) |
 | BL-11.13 | Known-issue register | — | ✅ (2026-12-09) | `docs/KNOWN-ISSUES.md` | n/a | Create and maintain | `docs/KNOWN-ISSUES.md`.

@@ -9,7 +9,12 @@ from app.api.auth import optional_user, require_user
 from app.core.config import Settings, get_settings
 from app.db.session import get_db
 from app.models.auth import User
-from app.schemas.sync import SyncBatchRequest, SyncBatchResponse, VetPullResponse
+from app.schemas.sync import (
+    HouseholdRecordsResponse,
+    SyncBatchRequest,
+    SyncBatchResponse,
+    VetPullResponse,
+)
 from app.services.sync_service import (
     SyncBatchTooLargeError,
     list_vets_for_pull,
@@ -44,7 +49,7 @@ def pull_vets(db: Session = Depends(get_db)) -> VetPullResponse:
     return VetPullResponse.model_validate({"vets": list_vets_for_pull(db)})
 
 
-@router.get("/households/{household_id}/records")
+@router.get("/households/{household_id}/records", response_model=HouseholdRecordsResponse)
 def pull_household_records(
     household_id: uuid.UUID, user: User = Depends(require_user), db: Session = Depends(get_db)
 ) -> dict[str, Any]:

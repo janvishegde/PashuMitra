@@ -40,6 +40,15 @@ class AgentExternalResponseRequest(BaseModel):
     note: str | None = Field(default=None, max_length=300)
 
 
+class ActionHistoryEntry(BaseModel):
+    state: str
+    event: str
+    action_id: str | None = None
+    outcome: str
+    is_simulated: bool
+    timestamp: str
+
+
 class AgentRunResponse(BaseModel):
     run_id: UUID
     case_id: UUID
@@ -48,7 +57,7 @@ class AgentRunResponse(BaseModel):
     objective: str
     planned_action: dict[str, Any] | None
     executed_action_ids: list[str]
-    action_history: list[dict[str, Any]]
+    action_history: list[ActionHistoryEntry]
     approval_required: bool
     approval_status: str
     approved_action_id: str | None

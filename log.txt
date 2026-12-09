@@ -1103,3 +1103,5 @@ Backend 194 passed + 9 skipped + 1 xfail. NOT built: reminders, vaccination/bree
 [2026-12-09] Backlog statuses synced for BL-6.2/6.4/6.6/7.7/3.1; demo.sh seeds data; smoke-tested backend steps; KNOWN-ISSUES and PHASE-STATUS updated.
 
 [2026-12-09] axe-core (@axe-core/playwright, dev dep, approved) added: e2e/a11y.e2e.ts, WCAG A/AA on HOME/KNOW/WATCH/ACT, 4 pass. Automated only; manual screen-reader/low-literacy review stays pending.
+
+[2026-12-09] BL-11.10 schema contract tests: contracts/openapi.json snapshot + export script, backend test_contracts.py (3 tests), contracts/frontend-consumes.json (19 consumers), frontend contracts.test.ts (39 tests). Added response models (coop summary/outbreak, case summary, household records, claim documents/payload, action history, member role). Mutation-checked both sides. Backend 231, frontend 244, Playwright 6, Postgres 10.

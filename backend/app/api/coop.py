@@ -2,6 +2,7 @@ from collections.abc import Sequence
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -11,6 +12,29 @@ from app.db.session import get_db
 from app.models.animal import Animal
 from app.models.auth import User
 from app.models.case import Case
+
+
+class CoopSummaryOut(BaseModel):
+    animals_by_species: dict[str, int | None]
+    cases_by_status: dict[str, int | None]
+    min_group_size: int
+    note: str
+
+
+class OutbreakCell(BaseModel):
+    lat: float
+    lon: float
+    cases: int
+    urgent: int
+
+
+class OutbreakOut(BaseModel):
+    days: int
+    cells: list[OutbreakCell]
+    hidden_cells: int
+    min_cases_per_cell: int
+    note: str
+
 
 router = APIRouter(prefix="/api/v1/coop", tags=["cooperative"])
 
@@ -35,7 +59,7 @@ def coop_viewer(
     return user
 
 
-@router.get("/summary")
+@router.get("/summary", response_model=CoopSummaryOut)
 def summary(_: User | None = Depends(coop_viewer), db: Session = Depends(get_db)) -> dict:
     """Aggregate counts only: no household ids, names, tags or locations. Small groups are
     reported as suppressed."""
@@ -53,7 +77,7 @@ def summary(_: User | None = Depends(coop_viewer), db: Session = Depends(get_db)
     }
 
 
-@router.get("/outbreak")
+@router.get("/outbreak", response_model=OutbreakOut)
 def outbreak(
     days: int = 30, _: User | None = Depends(coop_viewer), db: Session = Depends(get_db)
 ) -> dict:

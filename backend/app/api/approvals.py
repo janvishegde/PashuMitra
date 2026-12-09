@@ -50,13 +50,21 @@ class PendingApproval(BaseModel):
     case_context: str
 
 
+class ClaimPayload(BaseModel):
+    animal: dict[str, Any]
+    case: dict[str, Any]
+    family_input: dict[str, str | None]
+    documents: dict[str, bool] = Field(default_factory=dict)
+    notice: str
+
+
 class ClaimOut(BaseModel):
     claim_id: UUID
     case_id: UUID
     status: str
     is_draft: bool
     is_simulated: bool = True
-    payload: dict[str, Any]
+    payload: ClaimPayload
     missing_fields: list[str]
     simulated_reference: str | None
     notice: str
@@ -118,7 +126,7 @@ def _claim_out(claim: Claim) -> ClaimOut:
         case_id=claim.case_id,
         status=claim.status,
         is_draft=claim.status == "draft",
-        payload=claim.payload,
+        payload=ClaimPayload.model_validate(claim.payload),
         missing_fields=claim_service.missing_fields(claim.payload),
         simulated_reference=claim.simulated_reference,
         notice=(
@@ -258,7 +266,13 @@ class DocumentIn(BaseModel):
     provided: bool
 
 
-@router.get("/claims/{claim_id}/documents")
+class DocumentOut(BaseModel):
+    key: str
+    label: str
+    provided: bool
+
+
+@router.get("/claims/{claim_id}/documents", response_model=list[DocumentOut])
 def claim_documents(
     claim_id: UUID, db: Session = Depends(get_db), user: User | None = Depends(optional_user)
 ) -> list[dict[str, Any]]:

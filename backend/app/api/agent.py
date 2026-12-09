@@ -28,6 +28,7 @@ from app.db.session import get_db
 from app.models.agent_run import AgentRun
 from app.models.auth import User
 from app.schemas.agent import (
+    ActionHistoryEntry,
     AgentApprovalRequest,
     AgentExternalResponseRequest,
     AgentOutcomeRequest,
@@ -75,7 +76,7 @@ def _to_response(run: AgentRun) -> AgentRunResponse:
         objective=run.objective,
         planned_action=run.planned_action,
         executed_action_ids=run.executed_action_ids,
-        action_history=run.action_history,
+        action_history=[ActionHistoryEntry.model_validate(e) for e in run.action_history or []],
         approval_required=run.approval_required,
         approval_status=run.approval_status,
         approved_action_id=run.approved_action_id,

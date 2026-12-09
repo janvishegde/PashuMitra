@@ -14,7 +14,7 @@
 | 8 | Approval and claims | 🟡 | PDF export (new dependency); real insurer fields | Insurer view of claim needs (MV-8.2) |
 | 9 | Offline and assisted workflows | 🟡 | Member-management and household-switch screens; more offline E2E scenarios | Field test with paravet (MV-8.1) |
 | 10 | Interface | 🟡 | Dashboard polish; axe on Kannada and signed-in panels | Accessibility audit (MV-10.2), Kannada review (MV-10.3) |
-| 11 | Security and testing | 🟡 | Roles for vet/coop beyond provisional; broader E2E; schema contract tests (BL-11.10) | Roles decision (MV-11.2), legal/privacy review (MV-11.3) |
+| 11 | Security and testing | 🟡 | Roles for vet/coop beyond provisional; broader E2E; (schema contract tests done) | Roles decision (MV-11.2), legal/privacy review (MV-11.3) |
 | 12 | Demo and delivery | 🟡 | Clean-checkout run of `scripts/demo.sh` (only backend steps run so far) | Rehearse on a phone |
 
 ## Done since the last list
