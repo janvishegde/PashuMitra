@@ -12,7 +12,7 @@
 | 6 | Agent | 🟡 | Real integration adapters (blocked on external services);  | Real vet trial of agent outcomes |
 | 7 | Vet discovery and coordination | 🟡 | Real directory ingestion (authorised sources only); map tiles decision; real SMS provider (needs account) | Real vets and GPS (MV-7.2, 7.4) |
 | 8 | Approval and claims | 🟡 | PDF export (new dependency); real insurer fields | Insurer view of claim needs (MV-8.2) |
-| 9 | Offline and assisted workflows | 🟡 | Member-management and household-switch screens; more offline E2E scenarios | Field test with paravet (MV-8.1) |
+| 9 | Offline and assisted workflows | 🟡 | Kannada text for the newer panels; more offline E2E scenarios | Field test with paravet (MV-8.1) |
 | 10 | Interface | 🟡 | Dashboard polish; axe on Kannada and signed-in panels | Accessibility audit (MV-10.2), Kannada review (MV-10.3) |
 | 11 | Security and testing | 🟡 | Roles for vet/coop beyond provisional; broader E2E; (schema contract tests done) | Roles decision (MV-11.2), legal/privacy review (MV-11.3) |
 | 12 | Demo and delivery | 🟡 | Clean-checkout run of `scripts/demo.sh` (only backend steps run so far) | Rehearse on a phone |

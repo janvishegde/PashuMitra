@@ -73,4 +73,20 @@ describe('API client', () => {
     expect(await up.isBackendReachable()).toBe(true)
     expect(await down.isBackendReachable()).toBe(false)
   })
+
+  it('DELETE sends the token and accepts 204 No Content', async () => {
+    const fetchFn = vi.fn(async () => new Response(null, { status: 204 }))
+    const client = createApiClient({ baseUrl: 'http://api.test', fetchFn, token: 'tok' })
+    await expect(client.deleteRequest('/api/v1/x/1')).resolves.toBeUndefined()
+    const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe('http://api.test/api/v1/x/1')
+    expect(init.method).toBe('DELETE')
+    expect((init.headers as Record<string, string>).Authorization).toBe('Bearer tok')
+  })
+
+  it('DELETE maps an HTTP error to ApiError', async () => {
+    const fetchFn = vi.fn(async () => new Response('', { status: 403 }))
+    const client = createApiClient({ baseUrl: 'http://api.test', fetchFn })
+    await expect(client.deleteRequest('/x')).rejects.toMatchObject({ kind: 'http', status: 403 })
+  })
 })

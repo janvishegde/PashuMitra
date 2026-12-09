@@ -35,7 +35,7 @@ export function createApiClient(options: ApiClientOptions = {}) {
     options.fetchFn ?? ((input, init) => fetch(input, init))
 
   async function request<T>(
-    method: 'GET' | 'POST' | 'PUT',
+    method: 'GET' | 'POST' | 'PUT' | 'DELETE',
     path: string,
     body?: unknown,
   ): Promise<T> {
@@ -70,6 +70,7 @@ export function createApiClient(options: ApiClientOptions = {}) {
       )
     }
 
+    if (response.status === 204) return undefined as T
     try {
       return (await response.json()) as T
     } catch {
@@ -87,6 +88,10 @@ export function createApiClient(options: ApiClientOptions = {}) {
     },
     putJson<T>(path: string, body: unknown): Promise<T> {
       return request<T>('PUT', path, body)
+    },
+    /** For endpoints that answer 204 No Content. */
+    deleteRequest(path: string): Promise<void> {
+      return request<void>('DELETE', path)
     },
     /** True only if the backend itself answers; navigator.onLine cannot tell. */
     async isBackendReachable(): Promise<boolean> {

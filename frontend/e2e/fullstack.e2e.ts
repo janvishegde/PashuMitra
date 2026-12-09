@@ -12,6 +12,15 @@ const PHONE = `98765${String(stamp).slice(-5)}`
 const NAME = `E2E-FS-${stamp}`
 const TAG = `TAG${String(stamp).slice(-8)}`
 
+async function signIn(page: Page, phone: string) {
+  await nav(page, /act/i)
+  await page.getByLabel('Phone number').fill(phone)
+  await page.getByRole('button', { name: 'Get code' }).click()
+  const mock = await page.getByText(/^MOCK: \d+/).innerText()
+  await page.getByLabel('Code', { exact: true }).fill(mock.replace(/\D/g, ''))
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await expect(page.getByText(/Signed in as/)).toBeVisible()
+}
 const nav = (page: Page, tab: RegExp) => page.getByRole('button', { name: tab }).last().click()
 async function expectNoAxeViolations(page: Page) {
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
@@ -102,4 +111,39 @@ test('saves a case, drafts an insurance claim and submits it as SIMULATED', asyn
   await submit.click()
   await expect(page.getByText(/SIMULATED submission. Nothing was sent to any insurer/)).toBeVisible()
   await expect(page.getByText(/Reference SIM-/)).toBeVisible()
+})
+
+test('owner adds a paravet by phone, sees the consent warning, then removes them', async ({ page, browser }) => {
+  const helperPhone = `98765${String(stamp + 1).slice(-5)}`
+  const helper = await browser.newPage()
+  await helper.goto('/')
+  await helper.getByRole('combobox').first().selectOption('en')
+  await signIn(helper, helperPhone) // the helper must have signed in once
+  await helper.context().close()
+
+  await page.goto('/')
+  await page.getByRole('combobox').first().selectOption('en')
+  await nav(page, /know/i)
+  await page.getByLabel(/^name/i).fill(`${NAME}-c`)
+  await page.getByRole('button', { name: 'Save animal' }).click()
+  await expect(syncBadge(page)).toContainText(/all saved/i, { timeout: 20_000 })
+  await signIn(page, `98765${String(stamp + 2).slice(-5)}`)
+  await page.getByRole('button', { name: /Make me the owner/ }).click()
+  await expect(page.getByText(/You are now the owner/)).toBeVisible()
+
+  await nav(page, /home/i)
+  await expect(page.getByRole('heading', { name: 'Households and helpers' })).toBeVisible()
+  await page.getByLabel('Phone number of the person to add').fill('9876500000') // never signed in
+  await page.getByRole('button', { name: 'Add person' }).click()
+  await expect(page.getByText(/must have signed in once/)).toBeVisible()
+
+  await page.getByLabel('Phone number of the person to add').fill(helperPhone)
+  await page.getByLabel('Role').selectOption('paravet')
+  await page.getByRole('button', { name: 'Add person' }).click()
+  await expect(page.getByText(/A paravet sees nothing until you also turn on/)).toBeVisible()
+  await expect(page.getByText(/paravet \(assisted entry\)/).first()).toBeVisible()
+  await expectNoAxeViolations(page)
+
+  await page.getByRole('button', { name: new RegExp(`Remove ${helperPhone}`) }).click()
+  await expect(page.getByRole('button', { name: new RegExp(`Remove ${helperPhone}`) })).toHaveCount(0)
 })

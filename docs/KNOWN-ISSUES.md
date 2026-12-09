@@ -95,3 +95,8 @@ Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: savin
 - No e2e for conflict resolution: the app has no screen that edits an existing record, so a conflict cannot be triggered from the UI. It is covered by unit tests of the sync service and conflict store.
 - axe (WCAG A/AA) now runs on all four tabs in English and Kannada, and on the signed-in ACT/HOME pages and the open claim draft. Automated only; manual screen-reader and low-literacy review stays pending.
 - Two real bugs found by these tests and fixed: simultaneous claim edits could overwrite each other on PostgreSQL (row lock added, proven by a failing-then-passing live test), and the claim screen could show out-of-order replies (edits now sent one at a time).
+
+## Household and helper screen (2026-12-09)
+- HOME now has "Households and helpers": switch the household this phone works on (downloads its records), and, for owners, add or remove family members and paravets by phone. The person must have signed in once. Real-backend e2e covers add, refusal of unknown numbers, the paravet-consent warning and removal.
+- English only (like the claim, cooperative and run-viewer panels): Kannada strings for these newer panels are not written yet.
+- Switching households is not offline-capable (needs the list from the server). Roles remain provisional (MV-11.2).

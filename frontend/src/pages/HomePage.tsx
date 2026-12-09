@@ -1,4 +1,5 @@
 import { CoopPanel } from '../components/CoopPanel'
+import { HouseholdPanel } from '../components/HouseholdPanel'
 import { ConsentPanel } from '../components/ConsentPanel'
 import { NotificationCentre } from '../components/NotificationCentre'
 import { SettingsPanel } from '../components/SettingsPanel'
@@ -68,6 +69,7 @@ export function HomePage({ onSelectSection }: HomePageProps) {
       </div>
       <NotificationCentre />
       <SettingsPanel />
+      <HouseholdPanel />
       <ConsentPanel />
       <CoopPanel />
     </section>
