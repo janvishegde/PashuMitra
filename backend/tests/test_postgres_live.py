@@ -472,3 +472,31 @@ def test_incremental_records_pull_on_postgres(pg_engine: Engine) -> None:
     changed = client.get(url, params={"since": full["server_time"]}, headers=headers).json()
     assert [x["notes"] for x in changed["vaccinations"]] == ["booster"] and changed["animals"] == []
     app.dependency_overrides.clear()
+
+
+def test_photo_backup_round_trip_and_purge_on_postgres(pg_engine: Engine) -> None:
+    from app.models.animal_photo import AnimalPhoto
+
+    app, client, factory = _pg_client(pg_engine)
+    code = client.post("/api/v1/auth/otp/request", json={"phone": "9845054321"}).json()["mock_code"]
+    tok = client.post("/api/v1/auth/otp/verify", json={"phone": "9845054321", "code": code}).json()
+    headers = {"Authorization": f"Bearer {tok['token']}"}
+    hid, aid = uuid.uuid4(), uuid.uuid4()
+    client.post("/api/v1/auth/households", json={"household_id": str(hid)}, headers=headers)
+    with factory() as db:
+        db.add(Animal(animal_id=aid, household_id=hid, species="cattle", name_or_label="PH"))
+        db.commit()
+    jpeg = b"\xff\xd8\xff\xe0" + bytes(range(256)) * 4  # includes NUL and high bytes
+    url = f"/api/v1/photos/{uuid.uuid4()}"
+    refused = client.put(url, params={"animal_id": str(aid)}, content=jpeg, headers=headers)
+    assert refused.status_code == 403
+    client.put(f"/api/v1/households/{hid}/consents/photo_backup", json={"granted": True},
+               headers=headers)
+    ok = client.put(url, params={"animal_id": str(aid)}, content=jpeg, headers=headers)
+    assert ok.status_code == 201
+    assert client.get(url, headers=headers).content == jpeg  # binary survives BYTEA
+    client.put(f"/api/v1/households/{hid}/consents/photo_backup", json={"granted": False},
+               headers=headers)
+    with factory() as db:
+        assert db.query(AnimalPhoto).filter_by(household_id=hid).count() == 0
+    app.dependency_overrides.clear()

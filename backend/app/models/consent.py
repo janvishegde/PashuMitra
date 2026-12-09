@@ -6,7 +6,13 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
 
-CONSENT_PURPOSES = ("location_sharing", "history_sharing", "external_submission", "assisted_entry")
+CONSENT_PURPOSES = (
+    "location_sharing",
+    "history_sharing",
+    "external_submission",
+    "assisted_entry",
+    "photo_backup",
+)
 
 
 def utc_now() -> datetime:

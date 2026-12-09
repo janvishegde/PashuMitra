@@ -61,3 +61,23 @@ def coarse_area(latitude: object, longitude: object) -> tuple[float, float] | No
     if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
         return None
     return round(float(latitude), AREA_DECIMALS), round(float(longitude), AREA_DECIMALS)
+
+
+def purge_photo_backup(db: Session, household_id: uuid.UUID) -> int:
+    """Delete every backed-up photo of the household. Returns how many were removed."""
+    from sqlalchemy import delete, inspect
+
+    from app.models.animal_photo import AnimalPhoto
+
+    if not inspect(db.get_bind()).has_table(AnimalPhoto.__tablename__):
+        return 0
+    from sqlalchemy import func, select
+
+    count = db.scalar(
+        select(func.count())
+        .select_from(AnimalPhoto)
+        .where(AnimalPhoto.household_id == household_id)
+    )
+    db.execute(delete(AnimalPhoto).where(AnimalPhoto.household_id == household_id))
+    db.commit()
+    return int(count or 0)

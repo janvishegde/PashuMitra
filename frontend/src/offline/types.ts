@@ -140,7 +140,10 @@ export interface ConflictRecord {
   created_at: string
 }
 
-/** A reference photo of an animal's muzzle/face. Stays on this phone: never queued or synced. */
+/**
+ * A reference photo of an animal's muzzle/face. Stays on this phone unless the household owner
+ * turned on photo backup; then it is uploaded separately (photos/photoUpload.ts), never queued.
+ */
 export interface PhotoRecord {
   photo_id: string
   animal_id: string
@@ -150,6 +153,10 @@ export interface PhotoRecord {
   /** Vector from the embedder, if one was available when the photo was saved. */
   embedding?: number[] | null
   created_at: string
+  /** Set when the server confirmed it holds this photo (needs the photo_backup consent). */
+  uploaded_at?: string | null
+  /** Set when the server refused this photo for good (wrong type, too big, id clash). */
+  upload_error?: string | null
 }
 
 export interface VaccinationRecord {

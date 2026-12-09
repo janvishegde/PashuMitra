@@ -7,6 +7,7 @@ import type { AnimalRecord } from '../offline/types'
 import { identifyWithEmbedder, type IdentificationDecision } from '../identification/identification'
 import { onnxEmbedder } from '../identification/onnxEmbedder'
 import { PhotoError, photoService } from '../photos/photoService'
+import { pendingUploadCount, uploadPendingPhotos } from '../photos/photoUpload'
 
 /** Saves reference photos on the phone. Matching needs a model that does not exist yet. */
 export function PhotoPanel() {
@@ -17,6 +18,8 @@ export function PhotoPanel() {
   const [msg, setMsg] = useState<StringKey | null>(null)
   const [count, setCount] = useState(0)
   const [decision, setDecision] = useState<IdentificationDecision | null>(null)
+  const [waiting, setWaiting] = useState(0)
+  const [backupMsg, setBackupMsg] = useState<string | null>(null)
 
   useEffect(() => {
     const sub = liveQuery(() => listActiveAnimals()).subscribe({ next: setAnimals, error: () => {} })
@@ -28,6 +31,21 @@ export function PhotoPanel() {
     void photoService.count(selected).then((n) => live && setCount(n))
     return () => { live = false }
   }, [selected, msg])
+
+  useEffect(() => {
+    let live = true
+    void pendingUploadCount().then((n) => live && setWaiting(n))
+    return () => { live = false }
+  }, [msg, backupMsg])
+
+  async function backUp() {
+    const r = await uploadPendingPhotos()
+    const parts: string[] = []
+    if (r.uploaded) parts.push(t('photo.backup.done').replace('{n}', String(r.uploaded)))
+    if (r.rejected) parts.push(t('photo.backup.rejected').replace('{n}', String(r.rejected)))
+    if (r.stoppedBecause) parts.push(t(`photo.backup.${r.stoppedBecause}` as StringKey))
+    setBackupMsg(parts.join(' ') || t('photo.backup.done').replace('{n}', '0'))
+  }
 
   async function onFile(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
@@ -55,6 +73,11 @@ export function PhotoPanel() {
     <section aria-labelledby="photo-heading">
       <h2 id="photo-heading">{t('photo.title')}</h2>
       <p role="note">{t('photo.note')}</p>
+      <p>
+        {t('photo.backup.waiting')}: {waiting}{' '}
+        <button type="button" disabled={waiting === 0} onClick={() => void backUp()}>{t('photo.backup.button')}</button>
+      </p>
+      {backupMsg ? <p role="status">{backupMsg}</p> : null}
       <select aria-label={t('rec.animal')} value={selected} onChange={(e) => setAnimalId(e.target.value)}>
         {animals.map((a) => (
           <option key={a.animal_id} value={a.animal_id}>{a.name_or_label || a.gov_tag_id || a.animal_id.slice(0, 6)}</option>

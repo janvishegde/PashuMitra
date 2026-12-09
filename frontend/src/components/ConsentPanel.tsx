@@ -3,10 +3,17 @@ import { liveQuery } from 'dexie'
 import { authStore } from '../auth/authStore'
 import { useI18n } from '../i18n/useI18n'
 import { db } from '../offline/db'
+import { forgetUploads } from '../photos/photoUpload'
 import { createApiClient } from '../services/apiClient'
 import type { StringKey } from '../i18n/i18n'
 
-const PURPOSES = ['location_sharing', 'history_sharing', 'external_submission', 'assisted_entry'] as const
+const PURPOSES = [
+  'location_sharing',
+  'history_sharing',
+  'external_submission',
+  'assisted_entry',
+  'photo_backup',
+] as const
 
 /** Household consent choices. Needs sign-in and network; nothing is assumed granted. */
 export function ConsentPanel() {
@@ -39,6 +46,8 @@ export function ConsentPanel() {
     if (!base) return
     try {
       setValues(await api.putJson<Record<string, boolean>>(`${base}/${purpose}`, { granted }))
+      // The server deleted its photo copies, so the phone must offer them for upload again.
+      if (purpose === 'photo_backup' && !granted) await forgetUploads()
       setFailed(false)
     } catch {
       setFailed(true)

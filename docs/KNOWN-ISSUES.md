@@ -79,3 +79,8 @@ Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: savin
 - axe-core accessibility tests NOT done (needs a download; awaiting approval). Nothing tested on a real phone. KN text unreviewed.
 - `scripts/demo.sh` now seeds demo data; only its backend steps were exercised (migrate, seed, serve), not a clean-checkout run.
 - axe-core automated checks now exist (4 tabs, English, signed-out). Not covered: Kannada, signed-in panels, colour contrast on real devices, manual review.
+
+## Photo backup (2026-12-09)
+- New household consent `photo_backup` (off by default, owner only). Photos upload only through the "Back up photos now" button, never automatically, and only if the owner agreed to keep the photo locally AND turned on backup. Withdrawing backup deletes the server copies and the phone offers its photos for upload again.
+- Server stores photos in the database (BYTEA, 3 MB max, JPEG/PNG/WebP checked from the real bytes). Fine for a pilot; use object storage before real scale. Embeddings are NOT uploaded (matching stays on the phone; whether to sync them is still a human decision).
+- No download-to-new-phone flow yet: the server can return a photo (GET /api/v1/photos/{id}) but the app does not pull them. Backups are not encrypted at rest beyond what the database provides. Not reviewed legally (MV-11.3).

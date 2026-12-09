@@ -120,4 +120,6 @@ def put_consent(
     if purpose not in CONSENT_PURPOSES:
         raise HTTPException(404, "Unknown consent purpose.")
     consent_service.set_consent(db, household_id, purpose, body.granted, user.user_id)
+    if purpose == "photo_backup" and not body.granted:
+        consent_service.purge_photo_backup(db, household_id)  # withdrawal deletes stored photos
     return consent_service.list_consents(db, household_id)
