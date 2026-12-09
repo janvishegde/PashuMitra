@@ -339,6 +339,7 @@ const EN = {
   'know.deleted': 'Animal deleted.',
   'err.NOT_FOUND': 'This animal is no longer saved.',
   'prof.deleted': '{type} deleted (v{v})',
+  'photo.previewAlt': 'The picture you chose',
 } as const
 
 export type StringKey = keyof typeof EN
@@ -669,6 +670,7 @@ const KN: Partial<Strings> = {
   'know.deleted': 'ಪ್ರಾಣಿಯನ್ನು ಅಳಿಸಲಾಗಿದೆ.',
   'err.NOT_FOUND': 'ಈ ಪ್ರಾಣಿ ಇನ್ನು ಉಳಿದಿಲ್ಲ.',
   'prof.deleted': '{type} ಅಳಿಸಲಾಗಿದೆ (v{v})',
+  'photo.previewAlt': 'ನೀವು ಆರಿಸಿದ ಚಿತ್ರ',
 }
 
 /** Hindi: UNREVIEWED draft; a native speaker must review it (MV-10.3). Falls back to English. */
@@ -997,6 +999,7 @@ const HI: Partial<Strings> = {
   'know.deleted': 'पशु हटा दिया गया।',
   'err.NOT_FOUND': 'यह पशु अब सहेजा हुआ नहीं है।',
   'prof.deleted': '{type} हटाया गया (v{v})',
+  'photo.previewAlt': 'आपकी चुनी हुई तस्वीर',
 }
 
 export const TRANSLATIONS: Record<Language, Partial<Strings>> = { en: EN, kn: KN, hi: HI }

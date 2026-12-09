@@ -46,8 +46,15 @@ def factory(tmp_path: Path) -> Generator[sessionmaker[Session], None, None]:
 
 
 def _source(db: Session, verified: bool, text: str = DOC) -> KnowledgeSource:
-    src = create_source(db, SourceMeta(title="Fixture Manual", publisher="Test Publisher",
-                                       url="https://example.test/m", version="v1"))
+    src = create_source(
+        db,
+        SourceMeta(
+            title="Fixture Manual",
+            publisher="Test Publisher",
+            url="https://example.test/m",
+            version="v1",
+        ),
+    )
     ingest_document(db, src.source_id, text)
     if verified:
         src.review_status = "VERIFIED"
@@ -115,11 +122,14 @@ def test_model_answer_with_valid_citation_is_used(factory):
         assert "Passages:" in provider.calls[0][1]
 
 
-@pytest.mark.parametrize("bad", [
-    "The trough is refilled each morning.",      # no citation
-    "Refilled each morning [7].",                # citation out of range
-    "Give 5 ml of it [1].",                      # dosage in the answer
-])
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "The trough is refilled each morning.",  # no citation
+        "Refilled each morning [7].",  # citation out of range
+        "Give 5 ml of it [1].",  # dosage in the answer
+    ],
+)
 def test_bad_model_output_falls_back_to_source_text(factory, bad):
     with factory() as db:
         _source(db, verified=True)
@@ -177,25 +187,61 @@ def api(factory):
 
 
 def test_api_flow_register_review_answer(api):
-    res = api.post("/api/v1/knowledge/sources",
-                   json={"title": "Fixture Manual", "publisher": "Test Publisher"})
+    res = api.post(
+        "/api/v1/knowledge/sources", json={"title": "Fixture Manual", "publisher": "Test Publisher"}
+    )
     assert res.status_code == 201 and res.json()["review_status"] == "PENDING_VET_REVIEW"
     sid = res.json()["source_id"]
     assert api.post(f"/api/v1/knowledge/sources/{sid}/document", json={"text": DOC}).json() == {
-        "chunks": 2}
+        "chunks": 2
+    }
     q = {"question": "when is the water trough refilled"}
     assert api.post("/api/v1/rag/answer", json=q).json()["mode"] == "no_source"
-    review = api.post(f"/api/v1/knowledge/sources/{sid}/review",
-                      json={"status": "VERIFIED", "reviewer": "Dr Test"})
+    review = api.post(
+        f"/api/v1/knowledge/sources/{sid}/review",
+        json={"status": "VERIFIED", "reviewer": "Dr Test"},
+    )
     assert review.json()["reviewed_by"] == "Dr Test"
     out = api.post("/api/v1/rag/answer", json=q).json()
     assert out["mode"] == "extractive" and out["citations"][0]["publisher"] == "Test Publisher"
-    assert api.post("/api/v1/rag/answer", json={"question": "diagnose my cow"}).json()[
-        "mode"] == "refused"
+    assert (
+        api.post("/api/v1/rag/answer", json={"question": "diagnose my cow"}).json()["mode"]
+        == "refused"
+    )
 
 
 def test_api_review_requires_reviewer_and_known_source(api):
-    assert api.post("/api/v1/knowledge/sources/00000000-0000-0000-0000-000000000000/review",
-                    json={"status": "VERIFIED", "reviewer": "x"}).status_code == 404
-    assert api.post("/api/v1/knowledge/sources/00000000-0000-0000-0000-000000000000/review",
-                    json={"status": "VERIFIED", "reviewer": ""}).status_code == 422
+    assert (
+        api.post(
+            "/api/v1/knowledge/sources/00000000-0000-0000-0000-000000000000/review",
+            json={"status": "VERIFIED", "reviewer": "x"},
+        ).status_code
+        == 404
+    )
+    assert (
+        api.post(
+            "/api/v1/knowledge/sources/00000000-0000-0000-0000-000000000000/review",
+            json={"status": "VERIFIED", "reviewer": ""},
+        ).status_code
+        == 422
+    )
+
+
+def test_sample_knowledge_answers_in_the_language_asked(factory) -> None:
+    from app.services.seed_knowledge import seed_knowledge
+
+    with factory() as db:
+        assert seed_knowledge(db) == 3
+        assert seed_knowledge(db) == 0  # idempotent
+        for question, marker in [
+            ("my cow has fever and is not eating", "veterinarian"),
+            ("ನನ್ನ ಹಸು ಹಾಲು ಕಡಿಮೆ ಕೊಡುತ್ತಿದೆ ಏಕೆ", "ಹಾಲು"),
+            ("मेरी गाय का दूध कम हो गया है क्यों", "दूध"),
+        ]:
+            res = answer_question(db, question, NullProvider())
+            assert res.mode == "extractive" and marker in res.answer, question
+            assert (
+                "SAMPLE" in res.citations[0].publisher
+                or "नमूना" in res.citations[0].source_title
+                or "ಮಾದರಿ" in res.citations[0].source_title
+            )

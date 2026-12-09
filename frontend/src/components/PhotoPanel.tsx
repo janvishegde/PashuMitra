@@ -20,6 +20,8 @@ export function PhotoPanel() {
   const [decision, setDecision] = useState<IdentificationDecision | null>(null)
   const [waiting, setWaiting] = useState(0)
   const [backupMsg, setBackupMsg] = useState<string | null>(null)
+  const [preview, setPreview] = useState<string | null>(null)
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview) }, [preview])
 
   useEffect(() => {
     const sub = liveQuery(() => listActiveAnimals()).subscribe({ next: setAnimals, error: () => {} })
@@ -51,6 +53,7 @@ export function PhotoPanel() {
     const file = e.target.files?.[0]
     e.target.value = ''
     if (!file) return
+    setPreview(URL.createObjectURL(file))
     try {
       const embedding = consent ? await onnxEmbedder.embed(file) : null
       await photoService.add(selected, file, consent, embedding)
@@ -64,6 +67,7 @@ export function PhotoPanel() {
     const file = e.target.files?.[0]
     e.target.value = ''
     if (!file) return
+    setPreview(URL.createObjectURL(file))
     // The photo is only compared in memory; it is not saved.
     setDecision(await identifyWithEmbedder(onnxEmbedder, file, await photoService.references()))
   }
@@ -88,13 +92,14 @@ export function PhotoPanel() {
       </label>
       <label>
         {t('photo.take')}{' '}
-        <input type="file" accept="image/*" capture="environment" onChange={(e) => void onFile(e)} />
+        <input type="file" accept="image/*" onChange={(e) => void onFile(e)} />
       </label>
+      {preview ? <img className="photo-preview" src={preview} alt={t('photo.previewAlt')} /> : null}
       {msg ? <p role="status">{t(msg)}</p> : null}
       <p>{t('photo.count')}: {count}</p>
       <label>
         {t('photo.who')}{' '}
-        <input type="file" accept="image/*" capture="environment" onChange={(e) => void onIdentify(e)} />
+        <input type="file" accept="image/*" onChange={(e) => void onIdentify(e)} />
       </label>
       {decision ? (
         <p role="status">

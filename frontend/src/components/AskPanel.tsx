@@ -51,7 +51,7 @@ export function AskPanel() {
           {t('ask.label')}
           <textarea value={text} maxLength={1000} rows={3} onChange={(e) => setText(e.target.value)} />
         </label>
-        <VoiceInput onTranscript={setText} />
+        <VoiceInput onTranscript={(spoken) => setText((old) => (old.trim() ? `${old.trim()} ${spoken}` : spoken))} />
         <button type="submit" disabled={busy}>{t('ask.send')}</button>
         {errorKey ? <p role="alert" className="form-error">{t(errorKey as never)}</p> : null}
       </form>

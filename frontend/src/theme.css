@@ -299,3 +299,4 @@ main button:not(:disabled) { transition: transform 0.12s, box-shadow 0.15s, back
 main button:not(:disabled):hover { transform: translateY(-1px); }
 main button:not(:disabled):active { transform: scale(0.96); }
 .bottom-nav button:active, .side-nav button:active { transform: scale(0.94); }
+.photo-preview { display: block; max-width: 12rem; max-height: 12rem; border-radius: var(--radius, 12px); margin: 0.5rem 0; object-fit: cover; }

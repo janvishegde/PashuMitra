@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { AnimalFormError, SPECIES_OPTIONS, animalService } from '../animals/animalService'
+import { VoiceInput } from './VoiceInput'
 import { useI18n } from '../i18n/useI18n'
 import type { AnimalRecord } from '../offline/types'
 
@@ -62,6 +63,7 @@ export function AnimalListItem({ animal, onOpen }: { animal: AnimalRecord; onOpe
             {t('know.name')}
             <input value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
           </label>
+          <VoiceInput onTranscript={setName} />
           <label>
             {t('know.tag')}
             <input value={tag} onChange={(e) => setTag(e.target.value)} />

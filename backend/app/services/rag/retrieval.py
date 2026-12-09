@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.models.knowledge import KnowledgeChunk, KnowledgeSource
 
-_TOKEN = re.compile(r"[\wಀ-೿]+", re.UNICODE)
+_TOKEN = re.compile(r"[\wऀ-ॿಀ-೿]+", re.UNICODE)
 _STOP = frozenset(
     "a an the and or of to in is are was were be it this that for on with my me i do does "
     "what how when why can should my your at as by from if".split()
@@ -37,8 +37,15 @@ class Passage:
     score: float
 
 
+def _stem(token: str) -> str:
+    """Kannada and Hindi attach endings to words (ಹಸುವಿಗೆ, गायों), so match on a 4-letter prefix."""
+    return token[:4] if len(token) > 5 and re.search(r"[ऀ-ॿಀ-೿]", token) else token
+
+
 def tokenize(text: str) -> list[str]:
-    return [t for t in _TOKEN.findall(text.lower()) if t not in _STOP and len(t) > 1]
+    return [
+        _stem(t) for t in _TOKEN.findall(text.lower()) if t not in _STOP and len(t) > 1
+    ]
 
 
 def retrieve(

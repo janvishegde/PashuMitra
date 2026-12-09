@@ -4,7 +4,7 @@ Honest list of what does not work, is unverified, or is simulated. Update it whe
 
 ## Safety-relevant
 - **Triage rules are unreviewed.** The 10+ warning-sign questions and their Kannada text were written without a veterinarian (MV-5.1). Do not use for real animals.
-- **No verified knowledge base.** The answer system works, but no source document is ingested or approved (MV-5.7). With none verified it refuses to answer.
+- **No verified knowledge base.** The answer system works, but no real, vet-approved source is ingested (MV-5.7). With none verified it refuses to answer. For demos, `python -m app.services.seed_knowledge` loads a SAMPLE text (en/kn/hi) marked "not reviewed by a veterinarian"; it is stored as VERIFIED only so retrieval uses it. Replace it before real use.
 - **Unsafe-question guard is English only** and pattern-based. Obfuscated spelling and Kannada phrasing are not reliably caught.
 - **Photo identification does not exist.** Only decision logic with placeholder thresholds; no model, no camera flow.
 - **Vet contact is simulated.** No vet is ever actually contacted. Contact attempts are recorded as simulated. Vets listed are fictional.
@@ -144,3 +144,9 @@ Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: savin
   words like "SMS", "OTP"-style codes and the app name stay as they are. Please have a speaker review.
 - Animations (walking cow/buffalo, floating bird, hover wiggle) are CSS only and are turned off under
   "reduce motion". Only checked in Chromium via Playwright (axe passes), not on a real phone.
+
+## Ask, muzzle photo, mic (2026-12-10)
+- Why Ask failed: (1) the Postgres container had stopped, so the API returned 500; (2) the knowledge base was empty, so it refused by design. Fixed the second with the SAMPLE seed above.
+- Answers come in the language of the question (en/kn/hi sample texts, matched by words, with a 4-letter prefix match for Kannada/Hindi endings). An English question in a Kannada screen gets an English answer: real machine translation needs a service and your approval. Kannada/Hindi sample text is my draft, not reviewed.
+- Photo pickers no longer force the camera (gallery works), and show a preview. The in-browser model needs `public/models/dinov2-small-int8.onnx`; matching accuracy on real muzzle photos is not validated.
+- Mic added to the Ask box (now appends) and the edit-animal name. Hindi/Kannada speech depends on the phone browser; not tested on a real phone.
