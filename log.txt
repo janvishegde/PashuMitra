@@ -1087,3 +1087,5 @@ Backend 194 passed + 9 skipped + 1 xfail. NOT built: reminders, vaccination/bree
 [2026-12-09] Photos: Dexie v6 photos table, photoService (consent, limits), PhotoPanel on KNOW, Embedder adapter (noEmbedder only). 194 tests, tsc/oxlint/build clean. NO real model; not tried on a phone camera.
 
 [2026-12-09] Muzzle embedder: onnxruntime-web + DINOv2-small int8 (downloaded with approval), onnxEmbedder.ts, PhotoPanel embeds + 'Who is this?', scripts/fetch_model.sh, scripts/eval_identification.py (smoke-tested on synthetic noise only). Browser e2e passes (384-dim vector). Accuracy on muzzles UNKNOWN.
+
+[2026-12-09] Added docs/PHASE-STATUS-AND-TODO.md (all 12 phases, to-do, stale-backlog note).
