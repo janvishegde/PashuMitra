@@ -64,6 +64,8 @@ class AgentRun(Base):
         nullable=False,
         default=list,
     )
+    # Case memory captured at UNDERSTAND, vet candidates and executor results (BL-6.4, 6.2).
+    context: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     approval_required: Mapped[bool] = mapped_column(
         Boolean,
         nullable=False,

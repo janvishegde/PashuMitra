@@ -1,11 +1,13 @@
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.agents.context import gather_case_context
+from app.agents.executors import executor_for
 from app.agents.state_machine import TERMINAL_STATES, AgentState, validate_transition
 from app.models.agent_run import AgentRun
 from app.models.auth import User
@@ -190,6 +192,7 @@ def start_agent_run(session: Session, req: AgentStartRequest) -> AgentRun:
         external_response_status="none",
         last_error=None,
     )
+    run.context = gather_case_context(session, case)
     _append_history(
         run,
         state=AgentState.UNDERSTAND.value,
@@ -225,6 +228,12 @@ def start_agent_run(session: Session, req: AgentStartRequest) -> AgentRun:
             "requires_approval": False,
         }
         run.external_response_status = "awaiting_vet"
+        from app.agents.vet_candidates import vet_candidates
+
+        run.context = {
+            **(run.context or {}),
+            "vet_candidates": vet_candidates(session, case, req.latitude, req.longitude),
+        }
         _transition(
             run,
             AgentState.WAITING_FOR_EXTERNAL_RESPONSE,
@@ -276,9 +285,24 @@ def start_agent_run(session: Session, req: AgentStartRequest) -> AgentRun:
     return run
 
 
+def _candidate_vet_id(run: AgentRun, number: int) -> UUID | None:
+    vets = ((run.context or {}).get("vet_candidates") or {}).get("vets") or []
+    if 0 < number <= len(vets):
+        return UUID(vets[number - 1]["vet_id"])
+    return None
+
+
 def _open_attempt(session: Session, run: AgentRun, number: int) -> None:
-    """Record that a (simulated) vet contact attempt has started."""
-    session.add(VetContactAttempt(run_id=run.run_id, attempt_number=number, is_simulated=True))
+    """Record that a (simulated) vet contact attempt has started, with the next-nearest vet
+    when candidates are known (BL-7.7). No candidate means the attempt is unassigned."""
+    session.add(
+        VetContactAttempt(
+            run_id=run.run_id,
+            attempt_number=number,
+            vet_id=_candidate_vet_id(run, number),
+            is_simulated=True,
+        )
+    )
 
 
 def _close_attempt(session: Session, run: AgentRun, outcome: str, note: str | None) -> None:
@@ -528,3 +552,77 @@ def record_external_response(
     session.commit()
     session.refresh(run)
     return run
+
+
+class AgentNoExecutorError(ValueError):
+    """Raised when the planned action type has no registered executor."""
+
+
+def execute_planned_action(session: Session, run_id: UUID) -> AgentRun:
+    """Run the registered (simulated) executor for the approved planned action (BL-6.2).
+
+    The same checks as reporting an outcome apply: correct state, no duplicate execution and,
+    where required, an approval that still matches the action exactly.
+    """
+    run = get_agent_run(session, run_id)
+    assert_action_permitted(run)
+    _verify_approval_binding(session, run)
+    planned = run.planned_action or {}
+    executor = executor_for(str(planned.get("action_type")))
+    if executor is None:
+        raise AgentNoExecutorError(
+            f"No executor is registered for action type '{planned.get('action_type')}'."
+        )
+    action_id = str(planned.get("action_id"))
+    try:
+        result = executor(session, run)
+    except Exception as exc:  # executor failure is a recorded, retryable outcome
+        session.rollback()
+        run = get_agent_run(session, run_id)
+        return record_action_outcome(
+            session,
+            run_id,
+            AgentOutcomeRequest(
+                action_id=action_id, outcome="failure", retryable=True,
+                error_message=f"Executor failed: {exc}"[:500],
+            ),
+        )
+    results = dict((run.context or {}).get("results") or {})
+    results[action_id] = {**result, "is_simulated": True}
+    run.context = {**(run.context or {}), "results": results}
+    return record_action_outcome(
+        session, run_id, AgentOutcomeRequest(action_id=action_id, outcome="success")
+    )
+
+
+def expire_stale_vet_attempts(
+    session: Session, *, timeout_minutes: int = 30, now: datetime | None = None
+) -> list[UUID]:
+    """Treat vet attempts pending longer than the timeout as 'no_response' and move on to the
+    next vet (or escalate to the farmer). Meant for a periodic worker tick (BL-6.5, 7.7)."""
+    now = now or datetime.now(UTC)
+    cutoff = now - timedelta(minutes=timeout_minutes)
+    stale = session.scalars(
+        select(VetContactAttempt).where(VetContactAttempt.outcome == "pending")
+    ).all()
+    advanced: list[UUID] = []
+    for attempt in stale:
+        started = attempt.started_at
+        if started.tzinfo is None:
+            started = started.replace(tzinfo=UTC)
+        if started > cutoff:
+            continue
+        run = session.get(AgentRun, attempt.run_id)
+        if run is None or run.external_response_status != "awaiting_vet" or not run.planned_action:
+            continue
+        record_external_response(
+            session,
+            run.run_id,
+            AgentExternalResponseRequest(
+                action_id=str(run.planned_action["action_id"]),
+                response="no_response",
+                note=f"No response within {timeout_minutes} minutes (simulated timeout).",
+            ),
+        )
+        advanced.append(run.run_id)
+    return advanced

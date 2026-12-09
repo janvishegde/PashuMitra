@@ -15,6 +15,9 @@ class AgentStartRequest(BaseModel):
     involves_legal_commitment: bool = False
     involves_personal_data: bool = False
     retry_limit: int = Field(default=2, ge=0, le=5)
+    # Optional position for nearest-vet ranking; used only with location_sharing consent.
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
 
 
 class AgentApprovalRequest(BaseModel):
@@ -53,5 +56,6 @@ class AgentRunResponse(BaseModel):
     retry_limit: int
     external_response_status: str
     last_error: str | None
+    context: dict[str, Any] | None = None
     created_at: datetime
     updated_at: datetime

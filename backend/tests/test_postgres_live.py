@@ -381,3 +381,31 @@ def test_claim_flow_with_reapproval_on_postgres(pg_engine: Engine) -> None:
     assert done["status"] == "submitted_simulated"
     assert done["payload"]["family_input"]["policy_number"] == "POL-2"
     app.dependency_overrides.clear()
+
+
+def test_urgent_run_assigns_nearest_vets_only_with_consent_on_postgis(pg_engine: Engine) -> None:
+    from app.models.case import Case
+    from app.services.consent import set_consent
+
+    app, client, factory = _pg_client(pg_engine)
+    with factory() as session:
+        seed_simulated_vets(session)
+    case_id = _make_case(factory, urgent=True)
+    with factory() as db:
+        case = db.get(Case, uuid.UUID(case_id))
+        animal = db.get(Animal, case.animal_id)
+        set_consent(db, animal.household_id, "location_sharing", True, None)
+    run = client.post("/api/v1/agent/runs", json={
+        "case_id": case_id, "objective": "Get a vet", "requested_action_type": "vet_request_send",
+        "retry_limit": 2, "latitude": 12.97, "longitude": 77.59,
+    }).json()
+    cands = run["context"]["vet_candidates"]
+    assert cands["location_used"] is True and cands["vets"]
+    distances = [v["distance_km"] for v in cands["vets"]]
+    assert distances == sorted(distances)
+    action_id = run["planned_action"]["action_id"]
+    client.post(f"/api/v1/agent/runs/{run['run_id']}/external-response",
+                json={"action_id": action_id, "response": "no_response"})
+    attempts = client.get(f"/api/v1/agent/runs/{run['run_id']}/contact-attempts").json()
+    assert [a["vet_id"] for a in attempts] == [v["vet_id"] for v in cands["vets"][:2]]
+    app.dependency_overrides.clear()
