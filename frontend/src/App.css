@@ -265,9 +265,12 @@
 
 .header-status {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.25rem;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35rem;
+  max-width: 16rem;
 }
 
 .sync-status-group {
@@ -372,4 +375,111 @@
   font-size: 0.8rem;
   font-weight: 700;
   cursor: pointer;
+}
+
+/* ---- Panels as cards (all sizes) ---- */
+.home-section > section,
+.know-page > section,
+.act-page > section,
+.watch-page > section {
+  background: #ffffff;
+  border: 1px solid #dce5dd;
+  border-radius: 12px;
+  padding: 0.875rem 1rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.home-section > section h2 { margin-top: 0; font-size: 1.05rem; }
+
+/* ---- Tablet and up: wider column, panels side by side ---- */
+@media (min-width: 768px) {
+  .app-shell { max-width: 1100px; }
+  .bottom-nav { max-width: 1100px; }
+  .app-header { padding: 1rem 1.5rem; }
+  .header-status { max-width: none; }
+  .app-content { padding: 1.5rem; padding-bottom: 6rem; }
+  .home-section {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    align-items: start;
+  }
+  .home-section > .hero-card,
+  .home-section > .stages-block { grid-column: 1 / -1; margin-bottom: 0; }
+  .stage-list { flex-direction: row; }
+  .stage-card { flex: 1; }
+  .know-page, .watch-page, .act-page { max-width: 48rem; }
+  .hero-title { font-size: 1.9rem; }
+}
+
+/* ---- Desktop: side navigation, full-width page, three panel columns ---- */
+@media (min-width: 1100px) {
+  .app-shell {
+    max-width: none;
+    display: grid;
+    grid-template-columns: 15rem minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: 'header header' 'nav main';
+    box-shadow: none;
+    background: #f4f7f4;
+  }
+  .app-header { grid-area: header; }
+  .app-content {
+    grid-area: main;
+    padding: 1.75rem 2rem 2rem;
+    width: 100%;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+  .bottom-nav {
+    grid-area: nav;
+    position: sticky;
+    top: 4.75rem;
+    align-self: start;
+    left: auto;
+    transform: none;
+    width: auto;
+    max-width: none;
+    grid-template-columns: 1fr;
+    gap: 0.35rem;
+    margin: 1.5rem 0 0 1rem;
+    padding: 0.5rem;
+    border: 1px solid #dce5dd;
+    border-radius: 14px;
+    background: #ffffff;
+  }
+  .nav-item {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 0.1rem;
+    min-height: 52px;
+    padding: 0.5rem 0.9rem;
+    border-radius: 10px;
+    text-align: left;
+  }
+  .nav-item:hover { background-color: #f0f6f0; }
+  .nav-item--active { background-color: #e8f5e9; }
+  .nav-label { font-size: 1rem; text-align: left; }
+  .nav-hint { font-size: 0.8125rem; }
+  .home-section { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+  .home-section > .hero-card { padding: 1.75rem; }
+  .know-page, .watch-page, .act-page {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    align-items: start;
+  }
+  .know-page > h1, .watch-page > h1, .act-page > h1,
+  .know-page > p, .watch-page > p, .act-page > p,
+  .know-page > form, .watch-page > form,
+  .watch-page > .triage-list, .watch-page > .triage-result {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 1100px) and (min-height: 1px) {
+  .brand-title { font-size: 1.4rem; }
 }

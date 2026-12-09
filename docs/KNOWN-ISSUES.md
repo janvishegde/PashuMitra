@@ -121,3 +121,8 @@ Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: savin
 - (Updated) The language picker is now in the green header only, and the whole interface follows it: header, tabs, home, badges, sync status, and every panel have English, Kannada and Hindi text; a unit test fails if any language lacks a key.
 - Still English in every language: text that comes from the server (claim submission notice, status/event names in the agent run, cooperative species/status labels), the case summary body a vet receives (deliberately English), vet names, and error text from the browser. Earlier: anything without text falls back to English. Voice input in Hindi depends on the browser's speech engine; not tested.
 - Default language is still Kannada (ADR-014).
+
+## Responsive layout (2026-12-10)
+- Phone (<768px): single column with a bottom tab bar. Tablet (768px+): wider, panels in two columns. Desktop (1100px+): left side navigation, full-width page, three panel columns on HOME, two on KNOW/WATCH/ACT. Panels are cards at every size.
+- Checked: Playwright at 375, 820, 1280 and 1920 px finds no sideways scrolling on any tab, and axe checks still pass. Looked at in the in-app browser at 1440 and 375 px only; tablet and the 1920 px view were not looked at by eye, and nothing was tried on a real phone or in a real installed PWA.
+- ACT page on desktop is a plain two-column grid and could be arranged better. Not a designed dashboard layout.

@@ -1129,3 +1129,5 @@ Backend 194 passed + 9 skipped + 1 xfail. NOT built: reminders, vaccination/bree
 [2026-12-10] Hindi added: Language type/picker, HI strings (100 keys), triage text_hi + message hi in both rule copies, WatchPage uses message[lang], tests (279 vitest), axe en/kn/hi pass. Backend 251 pass. Newer panels still English-only.
 
 [2026-12-10] Language picker moved to header; whole UI translated (shell, nav, home, badges, sync, settings, household, coop, claim, run viewer, profile, photo, dead-letter, conflicts, vet map, ask/act/auth/approvals/voice key gaps). t() takes params; parity test: no missing keys in en/kn/hi. 280 vitest, 21 playwright pass. Translations are my drafts, unreviewed.
+
+[2026-12-10] Responsive layout: breakpoints 768 / 1100, side nav on desktop, card panels, header status row. New e2e responsive.e2e.ts (no sideways scroll at 4 sizes, nav placement). 26 playwright pass.
