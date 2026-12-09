@@ -500,3 +500,28 @@ def test_photo_backup_round_trip_and_purge_on_postgres(pg_engine: Engine) -> Non
     with factory() as db:
         assert db.query(AnimalPhoto).filter_by(household_id=hid).count() == 0
     app.dependency_overrides.clear()
+
+
+def test_simultaneous_claim_edits_do_not_lose_fields_on_postgres(pg_engine: Engine) -> None:
+    from concurrent.futures import ThreadPoolExecutor
+
+    app, client, factory = _pg_client(pg_engine)
+    case_id = _make_case(factory, urgent=False)
+    claim_id = client.post("/api/v1/claims", json={"case_id": case_id}).json()["claim_id"]
+    edits = [
+        {"insurer_name": "Demo Insurer"},
+        {"policy_number": "POL-1"},
+        {"incident_date": "2026-12-08"},
+        {"incident_description": "Collapsed."},
+    ]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        codes = list(pool.map(
+            lambda body: client.patch(f"/api/v1/claims/{claim_id}", json=body).status_code, edits
+        ))
+    assert codes == [200, 200, 200, 200]
+    saved = client.get(f"/api/v1/claims/{claim_id}").json()["payload"]["family_input"]
+    assert saved == {
+        "insurer_name": "Demo Insurer", "policy_number": "POL-1",
+        "incident_date": "2026-12-08", "incident_description": "Collapsed.",
+    }
+    app.dependency_overrides.clear()

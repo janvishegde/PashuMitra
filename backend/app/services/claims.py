@@ -89,15 +89,16 @@ def create_draft(session: Session, case_id: uuid.UUID) -> Claim:
     return claim
 
 
-def get_claim(session: Session, claim_id: uuid.UUID) -> Claim:
-    claim = session.get(Claim, claim_id)
+def get_claim(session: Session, claim_id: uuid.UUID, *, for_update: bool = False) -> Claim:
+    """`for_update` locks the row (PostgreSQL) so two edits at once cannot overwrite each other."""
+    claim = session.get(Claim, claim_id, with_for_update=for_update)
     if claim is None:
         raise ClaimError("CLAIM_NOT_FOUND", "Claim was not found.")
     return claim
 
 
 def update_draft(session: Session, claim_id: uuid.UUID, fields: dict[str, str | None]) -> Claim:
-    claim = get_claim(session, claim_id)
+    claim = get_claim(session, claim_id, for_update=True)
     if claim.status != "draft":
         raise ClaimError("NOT_DRAFT", "Only drafts can be edited.")
     unknown = set(fields) - set(EDITABLE_FIELDS)
@@ -164,7 +165,7 @@ def submit_simulated(session: Session, claim_id: uuid.UUID) -> Claim:
 
 def set_document(session: Session, claim_id: uuid.UUID, key: str, provided: bool) -> Claim:
     """Tick or untick a supporting document. Changes the claim, so approval is needed again."""
-    claim = get_claim(session, claim_id)
+    claim = get_claim(session, claim_id, for_update=True)
     if claim.status != "draft":
         raise ClaimError("NOT_DRAFT", "Only drafts can be edited.")
     if key not in dict(DOCUMENTS):

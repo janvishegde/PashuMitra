@@ -89,3 +89,9 @@ Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: savin
 - While the app is open the phone syncs on start, on every queue change, when the connection returns, when the app becomes visible again, and every 5 minutes while visible and online. Failed runs back off (15 s doubling to 5 min). After a successful upload sync, household records are downloaded incrementally (at most once a minute).
 - NOT done: true Service-Worker Background Sync, so nothing syncs while the app is closed or the phone is asleep (Chromium-only API; needs a real Android phone to verify, BL-2.7). Photo backup stays an explicit button on purpose.
 - `e2e/autosync.e2e.ts` needs the backend on :8000 and is skipped otherwise; each run leaves one `AUTO-*` animal in the dev database.
+
+## Full-stack e2e and accessibility (2026-12-09)
+- `e2e/fullstack.e2e.ts` (needs the backend on :8000; skipped otherwise) covers: register animal, mock sign-in, claim ownership, consent toggle persisted across reload, WATCH checklist case, claim draft with documents, simulated submission. Start a FRESH backend before each run (sign-in codes are limited to 5 per 10 min per address, in memory) and clean up with `scripts/clean_e2e_data.py`.
+- No e2e for conflict resolution: the app has no screen that edits an existing record, so a conflict cannot be triggered from the UI. It is covered by unit tests of the sync service and conflict store.
+- axe (WCAG A/AA) now runs on all four tabs in English and Kannada, and on the signed-in ACT/HOME pages and the open claim draft. Automated only; manual screen-reader and low-literacy review stays pending.
+- Two real bugs found by these tests and fixed: simultaneous claim edits could overwrite each other on PostgreSQL (row lock added, proven by a failing-then-passing live test), and the claim screen could show out-of-order replies (edits now sent one at a time).

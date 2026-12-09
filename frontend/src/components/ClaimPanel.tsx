@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { liveQuery } from 'dexie'
 import { authStore } from '../auth/authStore'
 import { db } from '../offline/db'
@@ -32,6 +32,8 @@ export function ClaimPanel() {
   const [docs, setDocs] = useState<Doc[]>([])
   const [msg, setMsg] = useState<string | null>(null)
   const api = createApiClient({ token: auth.token })
+  // Edits are sent one after another, so a slow earlier reply can never overwrite a newer one.
+  const queue = useRef<Promise<void>>(Promise.resolve())
 
   useEffect(() => {
     const sub = liveQuery(async () => {
@@ -41,9 +43,13 @@ export function ClaimPanel() {
     return () => sub.unsubscribe()
   }, [])
 
-  async function run(fn: () => Promise<void>) {
+  function run(fn: () => Promise<void>): Promise<void> {
     setMsg(null)
-    try { await fn() } catch { setMsg('Could not reach the server, or this is not allowed.') }
+    const next = queue.current.then(async () => {
+      try { await fn() } catch { setMsg('Could not reach the server, or this is not allowed.') }
+    })
+    queue.current = next
+    return next
   }
   async function refresh(c: Claim) {
     setClaim(c)
@@ -68,15 +74,15 @@ export function ClaimPanel() {
             <label key={key} style={{ display: 'block' }}>
               {label}{' '}
               <input defaultValue={claim.payload.family_input[key] ?? ''} disabled={claim.status !== 'draft'}
-                onBlur={(e) => void run(async () => {
+                onBlur={(e) => { const value = e.target.value; void run(async () => {
                   const r = await fetch(`${API_BASE_URL}/api/v1/claims/${claim.claim_id}`, {
                     method: 'PATCH',
                     headers: { 'Content-Type': 'application/json', ...(auth.token ? { Authorization: `Bearer ${auth.token}` } : {}) },
-                    body: JSON.stringify({ [key]: e.target.value }),
+                    body: JSON.stringify({ [key]: value }),
                   })
                   if (!r.ok) throw new Error(String(r.status))
                   await refresh(await r.json())
-                })} />
+                }) }} />
             </label>
           ))}
           <h3>Supporting documents (you keep the originals)</h3>
@@ -84,9 +90,9 @@ export function ClaimPanel() {
             {docs.map((d) => (
               <li key={d.key}><label>
                 <input type="checkbox" checked={d.provided} disabled={claim.status !== 'draft'}
-                  onChange={(e) => void run(async () => {
-                    await refresh(await api.putJson<Claim>(`/api/v1/claims/${claim.claim_id}/documents/${d.key}`, { provided: e.target.checked }))
-                  })} /> {d.label}
+                  onChange={(e) => { const provided = e.target.checked; void run(async () => {
+                    await refresh(await api.putJson<Claim>(`/api/v1/claims/${claim.claim_id}/documents/${d.key}`, { provided }))
+                  }) }} /> {d.label}
               </label></li>
             ))}
           </ul>

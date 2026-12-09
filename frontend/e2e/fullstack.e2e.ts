@@ -1,0 +1,105 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+
+// Full-stack scenarios. They need the backend on :8000 (REQUIRE_AUTH off, development) and are
+// skipped otherwise. Sign-in codes are rate limited (5 per 10 min per address, in memory), so start a
+// fresh backend before each run. They leave rows in the DEV database: clean with
+//   ./pashumitra/bin/python scripts/clean_e2e_data.py
+test.describe.configure({ mode: 'serial' })
+
+const stamp = Date.now()
+const PHONE = `98765${String(stamp).slice(-5)}`
+const NAME = `E2E-FS-${stamp}`
+const TAG = `TAG${String(stamp).slice(-8)}`
+
+const nav = (page: Page, tab: RegExp) => page.getByRole('button', { name: tab }).last().click()
+async function expectNoAxeViolations(page: Page) {
+  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
+  expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([])
+}
+const syncBadge = (page: Page) => page.getByRole('status', { name: /Sync status/ })
+
+test.beforeEach(async ({ request }) => {
+  const health = await request.get('http://localhost:8000/health').catch(() => null)
+  test.skip(!health || !health.ok(), 'backend is not running on :8000')
+})
+
+test('registers an animal, signs in, becomes owner and sets consent', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('combobox').first().selectOption('en')
+  await nav(page, /know/i)
+  await page.getByLabel(/^name/i).fill(NAME)
+  await page.getByLabel(/tag/i).first().fill(TAG)
+  await page.getByRole('button', { name: 'Save animal' }).click()
+  await expect(syncBadge(page)).toContainText(/all saved/i, { timeout: 20_000 })
+
+  await nav(page, /act/i)
+  await page.getByLabel('Phone number').fill(PHONE)
+  await page.getByRole('button', { name: 'Get code' }).click()
+  const mock = await page.getByText(/^MOCK: \d+/).innerText()
+  await page.getByLabel('Code', { exact: true }).fill(mock.replace(/\D/g, ''))
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await expect(page.getByText(/Signed in as/)).toBeVisible()
+  await page.getByRole('button', { name: /Make me the owner/ }).click()
+  await expect(page.getByText(/You are now the owner/)).toBeVisible()
+  await expectNoAxeViolations(page) // signed-in ACT page
+
+  await nav(page, /home/i)
+  const location = page.getByLabel(/Share my location with a vet/)
+  await expect(location).not.toBeChecked()
+  await location.click() // controlled by the server answer, so it flips a moment later
+  await expect(location).toBeChecked()
+  await page.reload()
+  await nav(page, /home/i)
+  await expect(page.getByLabel(/Share my location with a vet/)).toBeChecked({ timeout: 10_000 })
+  await expect(page.getByLabel(/Back up my animal photos/)).not.toBeChecked() // off by default
+  await expectNoAxeViolations(page) // signed-in HOME page with consent and cooperative panels
+})
+
+test('saves a case, drafts an insurance claim and submits it as SIMULATED', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('combobox').first().selectOption('en')
+  // Each test has fresh browser storage, so register the animal (with an ear tag) again.
+  const name2 = `${NAME}-b`
+  await nav(page, /know/i)
+  await page.getByLabel(/^name/i).fill(name2)
+  await page.getByLabel(/tag/i).first().fill(`${TAG}B`)
+  await page.getByRole('button', { name: 'Save animal' }).click()
+  await expect(syncBadge(page)).toContainText(/all saved/i, { timeout: 20_000 })
+
+  await nav(page, /watch/i)
+  await page.locator('label.animal-form select').selectOption({ label: new RegExp(name2) as never }).catch(
+    async () => page.locator('label.animal-form select').selectOption({ index: 1 }),
+  )
+  for (const group of await page.getByRole('group').all()) {
+    await group.getByRole('button', { name: 'No', exact: true }).click()
+  }
+  await page.getByRole('button', { name: 'Save as case' }).click()
+  await expect(page.getByText('Case saved on this phone.')).toBeVisible()
+  await expect(syncBadge(page)).toContainText(/all saved/i, { timeout: 20_000 })
+
+  await nav(page, /act/i)
+  await page.getByRole('button', { name: /Start a claim draft/ }).click()
+  await expect(page.getByText(/Missing: insurer_name/)).toBeVisible()
+  const submit = page.getByRole('button', { name: /Approve and submit \(simulated\)/ })
+  await expect(submit).toBeDisabled() // required fields are still missing
+
+  const fill = async (label: string, value: string) => {
+    const input = page.getByLabel(label, { exact: false }).first()
+    await input.fill(value)
+    await input.blur()
+  }
+  await fill('Insurer', 'Demo Insurer')
+  await fill('Policy number', 'POL-1')
+  await fill('Incident date', '2026-12-08')
+  await fill('What happened', 'Animal collapsed.')
+  const earTag = page.getByLabel(/Photo of the animal with its ear tag/)
+  await earTag.click() // controlled by the server answer
+  await expect(earTag).toBeChecked()
+  await expect(page.getByText(/Missing: nothing/)).toBeVisible({ timeout: 10_000 })
+  await expectNoAxeViolations(page) // ACT page with the claim draft open
+  await expect(submit).toBeEnabled()
+  await submit.click()
+  await expect(page.getByText(/SIMULATED submission. Nothing was sent to any insurer/)).toBeVisible()
+  await expect(page.getByText(/Reference SIM-/)).toBeVisible()
+})
