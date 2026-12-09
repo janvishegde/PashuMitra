@@ -126,3 +126,8 @@ Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: savin
 - Phone (<768px): single column with a bottom tab bar. Tablet (768px+): wider, panels in two columns. Desktop (1100px+): left side navigation, full-width page, three panel columns on HOME, two on KNOW/WATCH/ACT. Panels are cards at every size.
 - Checked: Playwright at 375, 820, 1280 and 1920 px finds no sideways scrolling on any tab, and axe checks still pass. Looked at in the in-app browser at 1440 and 375 px only; tablet and the 1920 px view were not looked at by eye, and nothing was tried on a real phone or in a real installed PWA.
 - ACT page on desktop is a plain two-column grid and could be arranged better. Not a designed dashboard layout.
+
+## Visual redesign (2026-12-10)
+- New `frontend/src/theme.css` (loaded after App.css): colour and shadow tokens, gradient header with a brand mark, hero with a decorative illustration (hidden on phones), stage cards and navigation with line icons, card panels, styled buttons and form fields, numbered warning-sign questions with colour-edged results.
+- Icons are inline SVG, no new packages, no network. Contrast and accessibility checks (axe) still pass in all three languages; looked at by eye at 1440 px and 375 px only.
+- Still no custom brand logo, real photography or illustrations of animals; the hero art is a simple abstract landscape. A designer pass and testing with real users are still pending.

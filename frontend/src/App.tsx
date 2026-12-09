@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import './App.css'
+import './theme.css'
 import { AppHeader, type NavSection } from './components/AppHeader'
 import { BottomNav } from './components/BottomNav'
 import { HomePage } from './pages/HomePage'
