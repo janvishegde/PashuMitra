@@ -118,5 +118,6 @@ Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: savin
 
 ## Hindi (2026-12-10)
 - Language picker now offers English, Kannada, Hindi (hi-IN for voice). ~100 strings and all triage questions/messages (frontend and backend copies of the rules) have Hindi text. UNREVIEWED draft: a native speaker and a vet must review before real use (MV-10.3, MV-5.1).
-- Anything without Hindi (or Kannada) text falls back to English: the newer panels (household, claims, cooperative, run viewer, profile, edit history), the bottom-tab labels and some HOME text. Voice input in Hindi depends on the browser's speech engine; not tested.
+- (Updated) The language picker is now in the green header only, and the whole interface follows it: header, tabs, home, badges, sync status, and every panel have English, Kannada and Hindi text; a unit test fails if any language lacks a key.
+- Still English in every language: text that comes from the server (claim submission notice, status/event names in the agent run, cooperative species/status labels), the case summary body a vet receives (deliberately English), vet names, and error text from the browser. Earlier: anything without text falls back to English. Voice input in Hindi depends on the browser's speech engine; not tested.
 - Default language is still Kannada (ADR-014).

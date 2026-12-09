@@ -93,14 +93,14 @@ export function PhotoPanel() {
       {msg ? <p role="status">{t(msg)}</p> : null}
       <p>{t('photo.count')}: {count}</p>
       <label>
-        Who is this? (draft, unvalidated){' '}
+        {t('photo.who')}{' '}
         <input type="file" accept="image/*" capture="environment" onChange={(e) => void onIdentify(e)} />
       </label>
       {decision ? (
         <p role="status">
-          {decision.kind === 'match' ? `Possible match: ${nameOf(decision.animal_id)} (${decision.score.toFixed(2)}). Please confirm.` : null}
-          {decision.kind === 'confirm' ? `Maybe: ${decision.candidates.map((c) => `${nameOf(c.animal_id)} ${c.score.toFixed(2)}`).join(', ')}. Please choose.` : null}
-          {decision.kind === 'unknown' ? 'No animal looks close enough. Add it as new or use the ear tag.' : null}
+          {decision.kind === 'match' ? t('photo.match', { name: nameOf(decision.animal_id), score: decision.score.toFixed(2) }) : null}
+          {decision.kind === 'confirm' ? t('photo.maybe', { list: decision.candidates.map((c) => `${nameOf(c.animal_id)} ${c.score.toFixed(2)}`).join(', ') }) : null}
+          {decision.kind === 'unknown' ? t('photo.unknown') : null}
           {decision.kind === 'unavailable' ? decision.reason : null}
         </p>
       ) : null}
@@ -108,10 +108,10 @@ export function PhotoPanel() {
         <p>
           {(decision.kind === 'match' ? [decision.animal_id] : decision.candidates.map((c) => c.animal_id)).map((id) => (
             <button key={id} type="button" onClick={() => { setAnimalId(id); setDecision(null) }}>
-              Yes, it is {nameOf(id)}
+              {t('photo.yes', { name: nameOf(id) })}
             </button>
           ))}{' '}
-          <button type="button" onClick={() => setDecision(null)}>None of these</button>
+          <button type="button" onClick={() => setDecision(null)}>{t('photo.none')}</button>
         </p>
       ) : null}
     </section>

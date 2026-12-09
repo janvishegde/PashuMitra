@@ -6,12 +6,11 @@ import { liveQuery } from 'dexie'
 import { SPECIES_OPTIONS, AnimalFormError, animalService } from '../animals/animalService'
 import { AskPanel } from '../components/AskPanel'
 import { VoiceInput } from '../components/VoiceInput'
-import { SUPPORTED_LANGUAGES, isLanguage } from '../i18n/i18n'
 import { useI18n } from '../i18n/useI18n'
 import type { AnimalRecord } from '../offline/types'
 
 export function KnowPage() {
-  const { t, lang, setLanguage } = useI18n()
+  const { t } = useI18n()
   const [animals, setAnimals] = useState<AnimalRecord[]>([])
   const [species, setSpecies] = useState<string>(SPECIES_OPTIONS[0])
   const [name, setName] = useState('')
@@ -48,14 +47,6 @@ export function KnowPage() {
   return (
     <section className="know-page" aria-labelledby="know-heading">
       <h1 id="know-heading">{t('know.title')}</h1>
-      <label className="lang-picker">
-        {t('lang.label')}
-        <select value={lang} onChange={(e) => isLanguage(e.target.value) && void setLanguage(e.target.value)}>
-          {SUPPORTED_LANGUAGES.map((l) => (
-            <option key={l.code} value={l.code}>{l.label}</option>
-          ))}
-        </select>
-      </label>
 
       <form className="animal-form" onSubmit={onSubmit}>
         <label>

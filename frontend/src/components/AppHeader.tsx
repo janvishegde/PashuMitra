@@ -2,6 +2,8 @@ import { ConnectivityBadge } from './ConnectivityBadge'
 import { DeadLetterPanel } from './DeadLetterPanel'
 import { ConflictPanel } from './ConflictPanel'
 import { SyncStatusBadge } from './SyncStatusBadge'
+import { LanguagePicker } from './LanguagePicker'
+import { useI18n } from '../i18n/useI18n'
 
 export type NavSection = 'home' | 'know' | 'watch' | 'act'
 
@@ -10,21 +12,23 @@ interface AppHeaderProps {
 }
 
 export function AppHeader({ onLogoClick }: AppHeaderProps) {
+  const { t } = useI18n()
   return (
     <header className="app-header">
       <button
         type="button"
         className="brand-button"
         onClick={onLogoClick}
-        aria-label="Go to PashuMitra home"
+        aria-label={t('shell.goHome')}
       >
         <span className="brand-title">PashuMitra</span>
-        <span className="brand-subtitle">Livestock Health Assistant</span>
+        <span className="brand-subtitle">{t('shell.subtitle')}</span>
       </button>
 
       <div className="header-status">
         <ConnectivityBadge />
         <SyncStatusBadge />
+        <LanguagePicker />
       </div>
       <DeadLetterPanel />
       <ConflictPanel />

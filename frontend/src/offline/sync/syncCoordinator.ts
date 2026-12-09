@@ -55,6 +55,39 @@ export function derivePhase(
 }
 
 /** Plain-language text for farmers; avoids technical terms. */
+/** Same decisions as describeSyncState, but as translation keys so the UI can use any language. */
+export function describeSyncKeys(state: SyncStatusState): {
+  label: string
+  detail: string
+  n: number
+  k: number
+} {
+  const waiting = state.counts.pending + state.counts.syncing + state.counts.failed
+  const dead = state.counts.dead_letter
+  switch (state.phase) {
+    case 'syncing':
+      return { label: 'sync.sending', detail: 'sync.sending.d', n: 0, k: 0 }
+    case 'offline':
+      return waiting > 0
+        ? { label: 'sync.savedOnPhone', detail: 'sync.offline.d.waiting', n: waiting, k: 0 }
+        : { label: 'conn.offline', detail: 'sync.offline.d', n: 0, k: 0 }
+    case 'error':
+      return dead > 0
+        ? { label: 'sync.needs', detail: 'sync.needs.d', n: dead, k: 0 }
+        : {
+            label: waiting > 0 ? 'sync.waiting' : 'sync.retry',
+            detail: 'sync.retry.d',
+            n: waiting,
+            k: 0,
+          }
+    case 'pending':
+      return { label: 'sync.pending', detail: 'sync.pending.d', n: waiting, k: 0 }
+    case 'synced':
+    default:
+      return { label: 'sync.synced', detail: 'sync.synced.d', n: 0, k: 0 }
+  }
+}
+
 export function describeSyncState(state: SyncStatusState): {
   label: string
   detail: string

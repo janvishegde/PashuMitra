@@ -1,6 +1,7 @@
 import { useState, useSyncExternalStore } from 'react'
 import { authStore } from '../auth/authStore'
 import { createApiClient } from '../services/apiClient'
+import { useI18n } from '../i18n/useI18n'
 
 interface Summary { animals_by_species: Record<string, number | null>; cases_by_status: Record<string, number | null>; min_group_size: number }
 interface Cell { lat: number; lon: number; cases: number; urgent: number }
@@ -8,6 +9,7 @@ interface Outbreak { days: number; cells: Cell[]; hidden_cells: number; min_case
 
 /** Cooperative view: aggregate counts and a basic area map. Online only; no household data. */
 export function CoopPanel() {
+  const { t } = useI18n()
   const auth = useSyncExternalStore(authStore.subscribe, authStore.getState)
   const [summary, setSummary] = useState<Summary | null>(null)
   const [outbreak, setOutbreak] = useState<Outbreak | null>(null)
@@ -24,7 +26,7 @@ export function CoopPanel() {
     }
   }
 
-  const show = (n: number | null) => (n === null ? 'hidden (small group)' : String(n))
+  const show = (n: number | null) => (n === null ? t('coop.hidden') : String(n))
   const size = 260
   const cells = outbreak?.cells ?? []
   const lats = cells.map((c) => c.lat)
@@ -36,35 +38,35 @@ export function CoopPanel() {
 
   return (
     <section aria-labelledby="coop-heading" className="settings-panel">
-      <h2 id="coop-heading">Cooperative dashboard</h2>
-      <p role="note">Counts only, no names or households. Cooperative staff access.</p>
-      <button type="button" onClick={() => void load()}>Load cooperative view</button>
-      {err ? <p role="alert">Could not load. You may not have cooperative access, or you are offline.</p> : null}
+      <h2 id="coop-heading">{t('coop.title')}</h2>
+      <p role="note">{t('coop.note')}</p>
+      <button type="button" onClick={() => void load()}>{t('coop.load')}</button>
+      {err ? <p role="alert">{t('coop.err')}</p> : null}
       {summary ? (
         <>
-          <h3>Animals</h3>
+          <h3>{t('coop.animals')}</h3>
           <ul>{Object.entries(summary.animals_by_species).map(([k, n]) => <li key={k}>{k}: {show(n)}</li>)}</ul>
-          <h3>Cases</h3>
+          <h3>{t('coop.cases')}</h3>
           <ul>{Object.entries(summary.cases_by_status).map(([k, n]) => <li key={k}>{k}: {show(n)}</li>)}</ul>
         </>
       ) : null}
       {outbreak ? (
         <figure>
           <svg viewBox={`0 0 ${size} ${size}`} width="100%" role="img"
-            aria-label={`Reported cases by area, last ${outbreak.days} days`}>
+            aria-label={t('coop.mapAria', { d: outbreak.days })}>
             <rect width={size} height={size} fill="#f4f1ea" stroke="#9aa" />
             <text x={size / 2} y="14" textAnchor="middle" fontSize="11">N</text>
             {cells.map((c) => (
               <g key={`${c.lat},${c.lon}`}>
                 <circle cx={x(c.lon)} cy={y(c.lat)} r={6 + Math.min(c.cases, 20)}
                   fill={c.urgent ? '#c62828' : '#f9a825'} fillOpacity="0.6" />
-                <text x={x(c.lon) + 10} y={y(c.lat)} fontSize="10">{c.cases} ({c.urgent} urgent)</text>
+                <text x={x(c.lon) + 10} y={y(c.lat)} fontSize="10">{t('coop.urgent', { c: c.cases, u: c.urgent })}</text>
               </g>
             ))}
           </svg>
           <figcaption>
-            {outbreak.note} {outbreak.hidden_cells} area(s) hidden (fewer than {outbreak.min_cases_per_cell} cases).
-            {cells.length === 0 ? ' No areas to show.' : ''}
+            {t('coop.hiddenAreas', { h: outbreak.hidden_cells, m: outbreak.min_cases_per_cell })}
+            {cells.length === 0 ? ` ${t('coop.noAreas')}` : ''}
           </figcaption>
         </figure>
       ) : null}

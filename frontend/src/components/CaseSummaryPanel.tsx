@@ -1,3 +1,4 @@
+import { useI18n } from '../i18n/useI18n'
 import { useEffect, useState } from 'react'
 import { liveQuery } from 'dexie'
 import { buildCaseSummary } from '../cases/caseSummary'
@@ -22,11 +23,12 @@ export function CaseSummaryPanel({
     }).subscribe({ next: (r) => { setC(r.latest); setAnimal(r.animal) }, error: () => {} })
     return () => sub.unsubscribe()
   }, [])
+  const { t } = useI18n()
   if (!c) return null
   const summary = buildCaseSummary(animal, c, location, shareLocation)
   return (
     <section aria-labelledby="summary-heading">
-      <h2 id="summary-heading">Case summary for the vet</h2>
+      <h2 id="summary-heading">{t('summary.title')}</h2>
       <pre style={{ whiteSpace: 'pre-wrap' }}>{summary.lines.join('\n')}</pre>
     </section>
   )

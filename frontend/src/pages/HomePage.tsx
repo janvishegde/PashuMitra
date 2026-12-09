@@ -4,6 +4,8 @@ import { ConsentPanel } from '../components/ConsentPanel'
 import { NotificationCentre } from '../components/NotificationCentre'
 import { SettingsPanel } from '../components/SettingsPanel'
 import type { NavSection } from '../components/AppHeader'
+import { useI18n } from '../i18n/useI18n'
+import type { StringKey } from '../i18n/i18n'
 
 interface HomePageProps {
   onSelectSection: (section: NavSection) => void
@@ -11,45 +13,42 @@ interface HomePageProps {
 
 const STAGES: ReadonlyArray<{
   id: Exclude<NavSection, 'home'>
-  title: string
-  description: string
+  title: StringKey
+  description: StringKey
 }> = [
   {
     id: 'know',
-    title: 'KNOW',
-    description:
-      'Identify animals with muzzle or face photos, maintain per-animal records, and link ear-tag IDs.',
+    title: 'nav.know',
+    description: 'home.know.desc',
   },
   {
     id: 'watch',
-    title: 'WATCH',
-    description:
-      'Track vaccinations and breeding cycles, run spoken emergency checklists, and ask guideline-based questions.',
+    title: 'nav.watch',
+    description: 'home.watch.desc',
   },
   {
     id: 'act',
-    title: 'ACT',
-    description:
-      'Find nearby vets or paravets, prepare case summaries, coordinate assistance, and draft approved claims.',
+    title: 'nav.act',
+    description: 'home.act.desc',
   },
 ]
 
 export function HomePage({ onSelectSection }: HomePageProps) {
+  const { t } = useI18n()
   return (
     <section className="home-section" aria-labelledby="home-heading">
       <div className="hero-card">
-        <p className="hero-eyebrow">PWA Shell Ready</p>
+        <p className="hero-eyebrow">{t('home.eyebrow')}</p>
         <h1 id="home-heading" className="hero-title">
-          Welcome to PashuMitra
+          {t('home.title')}
         </h1>
         <p className="hero-description">
-          A voice-first, offline-first livestock health assistant built for
-          rural farmers, paravets, and dairy cooperatives.
+          {t('home.desc')}
         </p>
       </div>
 
       <div className="stages-block">
-        <h2 className="section-heading">Planned Workflow Stages</h2>
+        <h2 className="section-heading">{t('home.stages')}</h2>
         <div className="stage-list">
           {STAGES.map((stage) => (
             <button
@@ -59,10 +58,10 @@ export function HomePage({ onSelectSection }: HomePageProps) {
               onClick={() => onSelectSection(stage.id)}
             >
               <div className="stage-card-header">
-                <span className="stage-badge">{stage.title}</span>
-                <span className="coming-soon-pill">{stage.id === 'know' || stage.id === 'watch' || stage.id === 'act' ? 'Available' : 'Coming Soon'}</span>
+                <span className="stage-badge">{t(stage.title)}</span>
+                <span className="coming-soon-pill">{t('home.available')}</span>
               </div>
-              <p className="stage-description">{stage.description}</p>
+              <p className="stage-description">{t(stage.description)}</p>
             </button>
           ))}
         </div>

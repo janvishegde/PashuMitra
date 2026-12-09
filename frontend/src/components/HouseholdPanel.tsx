@@ -3,14 +3,16 @@ import { getActiveHouseholdId, setActiveHouseholdId } from '../animals/activeHou
 import { authStore } from '../auth/authStore'
 import { pullHouseholdRecords } from '../offline/sync/recordsPull'
 import { createApiClient } from '../services/apiClient'
+import { useI18n } from '../i18n/useI18n'
+import type { StringKey } from '../i18n/i18n'
 
 interface Mine { household_id: string; role: string }
 interface Member { user_id: string; phone: string; display_name: string | null; role: string }
 
-const ROLE_TEXT: Record<string, string> = {
-  owner: 'owner',
-  member: 'family member',
-  paravet: 'paravet (assisted entry)',
+const ROLE_KEY: Record<string, StringKey> = {
+  owner: 'hh.role.owner',
+  member: 'hh.role.member',
+  paravet: 'hh.role.paravet',
 }
 
 /**
@@ -19,6 +21,8 @@ const ROLE_TEXT: Record<string, string> = {
  * on "Allow a helper to enter data for me" under Your consent.
  */
 export function HouseholdPanel() {
+  const { t } = useI18n()
+  const roleText = (r: string) => (ROLE_KEY[r] ? t(ROLE_KEY[r]) : r)
   const auth = useSyncExternalStore(authStore.subscribe, authStore.getState)
   const [mine, setMine] = useState<Mine[]>([])
   const [active, setActive] = useState<string | null>(null)
@@ -26,6 +30,7 @@ export function HouseholdPanel() {
   const [phone, setPhone] = useState('')
   const [role, setRole] = useState<'member' | 'paravet'>('member')
   const [msg, setMsg] = useState<string | null>(null)
+  const [loadFailed, setLoadFailed] = useState(false)
 
   const api = createApiClient({ token: auth.token })
   const activeRole = mine.find((m) => m.household_id === active)?.role
@@ -43,7 +48,7 @@ export function HouseholdPanel() {
         setMine(list)
         setActive(current && list.some((h) => h.household_id === current) ? current : (list[0]?.household_id ?? null))
       })
-      .catch(() => live && setMsg('Could not load your households. Check the internet.'))
+      .catch(() => live && setLoadFailed(true))
     return () => { live = false }
   }, [auth.token])
 
@@ -60,9 +65,9 @@ export function HouseholdPanel() {
   async function switchTo(id: string) {
     await setActiveHouseholdId(id)
     setActive(id)
-    setMsg('Switching… downloading this household’s records.')
+    setMsg(t('hh.switching'))
     const r = await pullHouseholdRecords(id, { full: true })
-    setMsg(r.outcome === 'failed' ? 'Switched. Could not download records now; they will come when online.' : `Switched. ${r.applied} record(s) downloaded.`)
+    setMsg(r.outcome === 'failed' ? t('hh.switchedFail') : t('hh.switched', { n: r.applied }))
   }
 
   async function add() {
@@ -71,13 +76,11 @@ export function HouseholdPanel() {
     try {
       await api.postJson(`/api/v1/households/${active}/members`, { phone: phone.trim(), role })
       setPhone('')
-      setMsg(role === 'paravet'
-        ? 'Added. A paravet sees nothing until you also turn on "Allow a helper (paravet) to enter data for me" under Your consent.'
-        : 'Added.')
+      setMsg(role === 'paravet' ? t('hh.addedParavet') : t('hh.added'))
       setRefresh((n) => n + 1)
     } catch (e) {
       const status = (e as { status?: number | null }).status
-      setMsg(status === 400 ? 'Could not add. That person must have signed in once, and cannot be the owner.' : 'Could not add. Only the owner can, and you must be online.')
+      setMsg(status === 400 ? t('hh.add400') : t('hh.addFail'))
     }
   }
 
@@ -87,21 +90,21 @@ export function HouseholdPanel() {
       await api.deleteRequest(`/api/v1/households/${active}/members/${userId}`)
       setRefresh((n) => n + 1)
     } catch {
-      setMsg('Could not remove this person.')
+      setMsg(t('hh.removeFail'))
     }
   }
 
   if (!auth.token) return null
   return (
     <section aria-labelledby="household-heading" className="settings-panel">
-      <h2 id="household-heading">Households and helpers</h2>
-      <p role="note">Roles are a first draft and have not been reviewed with real families.</p>
-      {mine.length === 0 ? <p>You are not the owner or member of any household yet. Use “Make me the owner” on the ACT page.</p> : (
-        <label>Working on household{' '}
+      <h2 id="household-heading">{t('hh.title')}</h2>
+      <p role="note">{t('hh.draft')}</p>
+      {mine.length === 0 ? <p>{t('hh.none')}</p> : (
+        <label>{t('hh.working')}{' '}
           <select value={active ?? ''} onChange={(e) => void switchTo(e.target.value)}>
             {mine.map((h) => (
               <option key={h.household_id} value={h.household_id}>
-                {h.household_id.slice(0, 8)} — {ROLE_TEXT[h.role] ?? h.role}
+                {h.household_id.slice(0, 8)} — {roleText(h.role)}
               </option>
             ))}
           </select>
@@ -109,25 +112,26 @@ export function HouseholdPanel() {
       )}
       {activeRole === 'owner' ? (
         <>
-          <h3>Who has access</h3>
+          <h3>{t('hh.who')}</h3>
           <ul>
             {members.map((m) => (
               <li key={m.user_id}>
-                {m.display_name || m.phone} — {ROLE_TEXT[m.role] ?? m.role}{' '}
-                {m.role !== 'owner' ? <button type="button" onClick={() => void remove(m.user_id)}>Remove {m.display_name || m.phone}</button> : null}
+                {m.display_name || m.phone} — {roleText(m.role)}{' '}
+                {m.role !== 'owner' ? <button type="button" onClick={() => void remove(m.user_id)}>{t('hh.remove', { name: m.display_name || m.phone })}</button> : null}
               </li>
             ))}
           </ul>
-          <label>Phone number of the person to add <input value={phone} inputMode="tel" onChange={(e) => setPhone(e.target.value)} /></label>{' '}
-          <label>Role{' '}
+          <label>{t('hh.phone')} <input value={phone} inputMode="tel" onChange={(e) => setPhone(e.target.value)} /></label>{' '}
+          <label>{t('hh.roleLabel')}{' '}
             <select value={role} onChange={(e) => setRole(e.target.value as 'member' | 'paravet')}>
-              <option value="member">Family member</option>
-              <option value="paravet">Paravet (assisted entry)</option>
+              <option value="member">{t('hh.roleMember')}</option>
+              <option value="paravet">{t('hh.roleParavet')}</option>
             </select>
           </label>{' '}
-          <button type="button" disabled={!phone.trim()} onClick={() => void add()}>Add person</button>
+          <button type="button" disabled={!phone.trim()} onClick={() => void add()}>{t('hh.add')}</button>
         </>
       ) : null}
+      {loadFailed ? <p role="status">{t('hh.loadFail')}</p> : null}
       {msg ? <p role="status">{msg}</p> : null}
     </section>
   )

@@ -19,9 +19,9 @@ export function ConflictPanel() {
   }, [])
   if (items.length === 0) return null
   const label = (r: Record<string, unknown> | null) =>
-    r ? JSON.stringify(r) : 'Not available'
+    r ? JSON.stringify(r) : t('conf.na')
   return (
-    <section className="dead-letter-panel" aria-label="Changes that clash">
+    <section className="dead-letter-panel" aria-label={t('conf.aria')}>
       <h2 className="dead-letter-title">{t('conf.title')} ({items.length})</h2>
       <ul className="dead-letter-list">
         {items.map((c) => (

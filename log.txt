@@ -1127,3 +1127,5 @@ Backend 194 passed + 9 skipped + 1 xfail. NOT built: reminders, vaccination/bree
 [2026-12-10] Clean clone frontend: npm ci, tsc, vitest 276, build OK after adding postinstall copy-ort script (build had failed before). Model file still not in clone. Playwright not run in clone.
 
 [2026-12-10] Hindi added: Language type/picker, HI strings (100 keys), triage text_hi + message hi in both rule copies, WatchPage uses message[lang], tests (279 vitest), axe en/kn/hi pass. Backend 251 pass. Newer panels still English-only.
+
+[2026-12-10] Language picker moved to header; whole UI translated (shell, nav, home, badges, sync, settings, household, coop, claim, run viewer, profile, photo, dead-letter, conflicts, vet map, ask/act/auth/approvals/voice key gaps). t() takes params; parity test: no missing keys in en/kn/hi. 280 vitest, 21 playwright pass. Translations are my drafts, unreviewed.

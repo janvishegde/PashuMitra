@@ -8,8 +8,8 @@ test('saves offline, then syncs by itself when back online', async ({ page, cont
   test.skip(!health || !health.ok(), 'backend is not running on :8000')
 
   await page.goto('/')
-  await page.getByRole('button', { name: /know/i }).last().click()
   await page.getByRole('combobox').first().selectOption('en')
+  await page.getByRole('button', { name: /know/i }).last().click()
   await context.setOffline(true)
   const name = `AUTO-${Date.now()}`
   await page.getByLabel(/^name/i).fill(name)

@@ -361,3 +361,15 @@
 .act-page { padding: 1rem; max-width: 40rem; margin: 0 auto; display: grid; gap: 0.75rem; }
 .consent-row { display: flex; gap: 0.5rem; align-items: flex-start; font-weight: 600; }
 .act-page button, .act-page a { min-height: 44px; font-size: 1rem; }
+
+.lang-select {
+  min-height: 2rem;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 999px;
+  background: #e8f3e6;
+  color: #1b3a1d;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}

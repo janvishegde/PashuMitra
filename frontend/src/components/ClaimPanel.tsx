@@ -6,6 +6,8 @@ import type { CaseRecord } from '../offline/types'
 import { API_BASE_URL } from '../config'
 import { createApiClient } from '../services/apiClient'
 import { SimulatedBadge } from './SimulatedBadge'
+import { useI18n } from '../i18n/useI18n'
+import type { StringKey } from '../i18n/i18n'
 
 interface Claim {
   claim_id: string
@@ -17,15 +19,11 @@ interface Claim {
 }
 interface Doc { key: string; label: string; provided: boolean }
 
-const FIELDS: Array<[string, string]> = [
-  ['insurer_name', 'Insurer'],
-  ['policy_number', 'Policy number'],
-  ['incident_date', 'Incident date (YYYY-MM-DD)'],
-  ['incident_description', 'What happened'],
-]
+const FIELDS = ['insurer_name', 'policy_number', 'incident_date', 'incident_description'] as const
 
 /** Insurance claim DRAFT for the latest case. Online only; nothing goes to an insurer. */
 export function ClaimPanel() {
+  const { t } = useI18n()
   const auth = useSyncExternalStore(authStore.subscribe, authStore.getState)
   const [latest, setLatest] = useState<CaseRecord | null>(null)
   const [claim, setClaim] = useState<Claim | null>(null)
@@ -46,7 +44,7 @@ export function ClaimPanel() {
   function run(fn: () => Promise<void>): Promise<void> {
     setMsg(null)
     const next = queue.current.then(async () => {
-      try { await fn() } catch { setMsg('Could not reach the server, or this is not allowed.') }
+      try { await fn() } catch { setMsg(t('claim.err')) }
     })
     queue.current = next
     return next
@@ -57,22 +55,22 @@ export function ClaimPanel() {
   }
   if (!latest) return null
   if (!latest.version) {
-    return <section><h2>Insurance claim draft</h2><p>The latest case has not reached the server yet. Sync first.</p></section>
+    return <section><h2>{t('claim.title')}</h2><p>{t('claim.noSync')}</p></section>
   }
 
   return (
     <section aria-labelledby="claim-heading">
-      <h2 id="claim-heading">Insurance claim draft <SimulatedBadge /></h2>
-      <p role="note">Nothing is sent to an insurer. The family approves before any (simulated) submission.</p>
+      <h2 id="claim-heading">{t('claim.title')} <SimulatedBadge /></h2>
+      <p role="note">{t('claim.note')}</p>
       {!claim ? (
         <button type="button" onClick={() => void run(async () => {
           await refresh(await api.postJson<Claim>('/api/v1/claims', { case_id: latest.case_id }))
-        })}>Start a claim draft for the latest case</button>
+        })}>{t('claim.start')}</button>
       ) : (
         <>
-          {FIELDS.map(([key, label]) => (
+          {FIELDS.map((key) => (
             <label key={key} style={{ display: 'block' }}>
-              {label}{' '}
+              {t(`claim.f.${key}`)}{' '}
               <input defaultValue={claim.payload.family_input[key] ?? ''} disabled={claim.status !== 'draft'}
                 onBlur={(e) => { const value = e.target.value; void run(async () => {
                   const r = await fetch(`${API_BASE_URL}/api/v1/claims/${claim.claim_id}`, {
@@ -85,26 +83,26 @@ export function ClaimPanel() {
                 }) }} />
             </label>
           ))}
-          <h3>Supporting documents (you keep the originals)</h3>
+          <h3>{t('claim.docs')}</h3>
           <ul>
             {docs.map((d) => (
               <li key={d.key}><label>
                 <input type="checkbox" checked={d.provided} disabled={claim.status !== 'draft'}
                   onChange={(e) => { const provided = e.target.checked; void run(async () => {
                     await refresh(await api.putJson<Claim>(`/api/v1/claims/${claim.claim_id}/documents/${d.key}`, { provided }))
-                  }) }} /> {d.label}
+                  }) }} /> {t(`claim.d.${d.key}` as StringKey)}
               </label></li>
             ))}
           </ul>
-          <p>Missing: {claim.missing_fields.join(', ') || 'nothing'}</p>
+          <p>{t('claim.missing', { list: claim.missing_fields.map((f) => t(`claim.f.${f}` as StringKey)).join(', ') || t('claim.nothing') })}</p>
           {claim.status === 'draft' ? (
             <p>
               <button type="button" disabled={claim.missing_fields.length > 0} onClick={() => void run(async () => {
-                await api.postJson(`/api/v1/claims/${claim.claim_id}/approval`, { approved: true, approver_label: auth.user?.display_name || 'Household owner' })
+                await api.postJson(`/api/v1/claims/${claim.claim_id}/approval`, { approved: true, approver_label: auth.user?.display_name || t('claim.owner') })
                 await refresh(await api.postJson<Claim>(`/api/v1/claims/${claim.claim_id}/submit-simulated`, {}))
-              })}>Approve and submit (simulated)</button>
+              })}>{t('claim.submit')}</button>
             </p>
-          ) : <p role="status">{claim.notice} Reference {claim.simulated_reference}.</p>}
+          ) : <p role="status">{claim.notice} {t('claim.reference', { r: claim.simulated_reference ?? '' })}</p>}
           <p>
             <button type="button" onClick={() => void run(async () => {
               const r = await fetch(`${API_BASE_URL}/api/v1/claims/${claim.claim_id}/export`, {
@@ -117,7 +115,7 @@ export function ClaimPanel() {
               a.download = `claim-draft-${claim.claim_id}.txt`
               a.click()
               URL.revokeObjectURL(url)
-            })}>Download draft (text)</button>
+            })}>{t('claim.download')}</button>
           </p>
         </>
       )}

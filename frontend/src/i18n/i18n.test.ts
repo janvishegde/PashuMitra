@@ -34,11 +34,13 @@ describe('i18n', () => {
     expect(calls).toBe(1)
   })
 
-  it('falls back to English for untranslated keys and lists them', () => {
-    expect(translate('kn', 'know.save')).not.toBe(translate('en', 'know.save'))
-    expect(translate('kn', 'voice.denied')).toBe(translate('en', 'voice.denied'))
+  it('every language has every key (no silent English fallbacks)', () => {
     expect(missingKeys('en')).toEqual([])
-    expect(missingKeys('kn').length).toBeGreaterThan(0)
+    expect(missingKeys('kn')).toEqual([])
+    expect(missingKeys('hi')).toEqual([])
+  })
+  it('falls back to English for a key a language lacks', () => {
+    expect(translate('kn', 'know.save')).not.toBe(translate('en', 'know.save'))
   })
 })
 

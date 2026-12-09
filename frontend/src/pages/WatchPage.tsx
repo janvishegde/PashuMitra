@@ -99,7 +99,7 @@ export function WatchPage() {
 
       <label className="consent-row">
         <input type="checkbox" checked={shareArea} onChange={(e) => setShareArea(e.target.checked)} />
-        Add my approximate area (about 11 km) for the cooperative map. Kept only if the household agreed to location sharing.
+        {t('watch.area')}
       </label>
       <button
         type="button"

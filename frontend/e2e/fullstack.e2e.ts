@@ -95,7 +95,7 @@ test('saves a case, drafts an insurance claim and submits it as SIMULATED', asyn
 
   await nav(page, /act/i)
   await page.getByRole('button', { name: /Start a claim draft/ }).click()
-  await expect(page.getByText(/Missing: insurer_name/)).toBeVisible()
+  await expect(page.getByText(/Missing: Insurer/)).toBeVisible()
   const submit = page.getByRole('button', { name: /Approve and submit \(simulated\)/ })
   await expect(submit).toBeDisabled() // required fields are still missing
 
