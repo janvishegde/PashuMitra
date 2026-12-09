@@ -5,6 +5,7 @@ from app.api.agent import router as agent_router
 from app.api.approvals import router as approvals_router
 from app.api.auth import router as auth_router
 from app.api.cases import router as cases_router
+from app.api.consents import members_router
 from app.api.consents import router as consents_router
 from app.api.coop import router as coop_router
 from app.api.health import router as health_router
@@ -42,6 +43,7 @@ def create_app() -> FastAPI:
     application.include_router(knowledge_router)
     application.include_router(auth_router)
     application.include_router(consents_router)
+    application.include_router(members_router)
     application.include_router(cases_router)
     application.include_router(coop_router)
     return application

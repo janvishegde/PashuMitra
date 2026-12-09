@@ -158,10 +158,63 @@ def create_household(db: Session, owner: User, household_id: uuid.UUID | None = 
     return hid
 
 
+ROLES = ("owner", "member", "paravet")
+
+
 def role_in_household(db: Session, user: User, household_id: uuid.UUID) -> str | None:
+    """The user's role in a household, or None if they have no access.
+
+    A paravet (assisted user, BL-9.3) has access only while the household owner has granted
+    the ``assisted_entry`` consent. Withdrawing consent ends access immediately.
+    """
     member = db.scalars(
         select(HouseholdMember).where(
             HouseholdMember.household_id == household_id, HouseholdMember.user_id == user.user_id
         )
     ).first()
-    return member.role if member else None
+    if member is None:
+        return None
+    if member.role == "paravet":
+        from app.services.consent import has_consent_if_known
+
+        if not has_consent_if_known(db, household_id, "assisted_entry"):
+            return None
+    return member.role
+
+
+def add_member(db: Session, household_id: uuid.UUID, phone_raw: str, role: str) -> HouseholdMember:
+    """Owner adds a member or paravet by phone. The person must have signed in once."""
+    if role not in ("member", "paravet"):
+        raise AuthError("BAD_ROLE", "Role must be 'member' or 'paravet'.")
+    phone = normalise_phone(phone_raw)
+    user = db.scalars(select(User).where(User.phone == phone)).first()
+    if user is None:
+        raise AuthError("NO_SUCH_USER", "That person has not signed in to PashuMitra yet.")
+    existing = db.scalars(
+        select(HouseholdMember).where(
+            HouseholdMember.household_id == household_id, HouseholdMember.user_id == user.user_id
+        )
+    ).first()
+    if existing is not None:
+        if existing.role == "owner":
+            raise AuthError("IS_OWNER", "This person is the household owner.")
+        existing.role = role
+        db.commit()
+        return existing
+    member = HouseholdMember(household_id=household_id, user_id=user.user_id, role=role)
+    db.add(member)
+    db.commit()
+    return member
+
+
+def remove_member(db: Session, household_id: uuid.UUID, user_id: uuid.UUID) -> bool:
+    member = db.scalars(
+        select(HouseholdMember).where(
+            HouseholdMember.household_id == household_id, HouseholdMember.user_id == user_id
+        )
+    ).first()
+    if member is None or member.role == "owner":
+        return False
+    db.delete(member)
+    db.commit()
+    return True

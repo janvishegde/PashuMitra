@@ -1,8 +1,8 @@
+import { listActiveAnimals } from '../animals/activeHousehold'
 import { useEffect, useState } from 'react'
 import { liveQuery } from 'dexie'
 import { RecordsPanel } from '../components/RecordsPanel'
 import { useI18n } from '../i18n/useI18n'
-import { db } from '../offline/db'
 import type { AnimalRecord } from '../offline/types'
 import { evaluateTriage, triageRules, type Answer } from '../triage/triage'
 import { triageCaseService } from '../triage/triageCase'
@@ -31,7 +31,7 @@ export function WatchPage() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    const sub = liveQuery(() => db.animals.toArray()).subscribe({ next: setAnimals, error: () => {} })
+    const sub = liveQuery(() => listActiveAnimals()).subscribe({ next: setAnimals, error: () => {} })
     return () => sub.unsubscribe()
   }, [])
 

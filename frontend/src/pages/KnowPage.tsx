@@ -1,3 +1,4 @@
+import { listActiveAnimals } from '../animals/activeHousehold'
 import { PhotoPanel } from '../components/PhotoPanel'
 import { AnimalProfilePanel } from '../components/AnimalProfilePanel'
 import { useEffect, useState, type FormEvent } from 'react'
@@ -7,7 +8,6 @@ import { AskPanel } from '../components/AskPanel'
 import { VoiceInput } from '../components/VoiceInput'
 import { SUPPORTED_LANGUAGES } from '../i18n/i18n'
 import { useI18n } from '../i18n/useI18n'
-import { db } from '../offline/db'
 import type { AnimalRecord } from '../offline/types'
 
 export function KnowPage() {
@@ -21,7 +21,7 @@ export function KnowPage() {
   const [openId, setOpenId] = useState<string | null>(null)
 
   useEffect(() => {
-    const sub = liveQuery(() => db.animals.toArray()).subscribe({
+    const sub = liveQuery(() => listActiveAnimals()).subscribe({
       next: (rows) =>
         setAnimals([...rows].sort((a, b) => b.created_at.localeCompare(a.created_at))),
       error: () => {},

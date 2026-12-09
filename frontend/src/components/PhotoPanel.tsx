@@ -1,8 +1,8 @@
+import { listActiveAnimals } from '../animals/activeHousehold'
 import { useEffect, useState, type ChangeEvent } from 'react'
 import { liveQuery } from 'dexie'
 import { useI18n } from '../i18n/useI18n'
 import type { StringKey } from '../i18n/i18n'
-import { db } from '../offline/db'
 import type { AnimalRecord } from '../offline/types'
 import { identifyWithEmbedder, type IdentificationDecision } from '../identification/identification'
 import { onnxEmbedder } from '../identification/onnxEmbedder'
@@ -19,7 +19,7 @@ export function PhotoPanel() {
   const [decision, setDecision] = useState<IdentificationDecision | null>(null)
 
   useEffect(() => {
-    const sub = liveQuery(() => db.animals.toArray()).subscribe({ next: setAnimals, error: () => {} })
+    const sub = liveQuery(() => listActiveAnimals()).subscribe({ next: setAnimals, error: () => {} })
     return () => sub.unsubscribe()
   }, [])
   const selected = animalId || animals[0]?.animal_id || ''

@@ -1,3 +1,4 @@
+import { listActiveAnimals } from '../animals/activeHousehold'
 import { useEffect, useState, type FormEvent } from 'react'
 import { liveQuery } from 'dexie'
 import { useI18n } from '../i18n/useI18n'
@@ -25,7 +26,7 @@ export function RecordsPanel() {
 
   useEffect(() => {
     const subs = [
-      liveQuery(() => db.animals.toArray()).subscribe({ next: setAnimals, error: () => {} }),
+      liveQuery(() => listActiveAnimals()).subscribe({ next: setAnimals, error: () => {} }),
       liveQuery(() => db.vaccinations.toArray()).subscribe({ next: setVaccs, error: () => {} }),
       liveQuery(() => db.breedings.toArray()).subscribe({ next: setBreeds, error: () => {} }),
     ]
