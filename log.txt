@@ -1123,3 +1123,5 @@ Backend 194 passed + 9 skipped + 1 xfail. NOT built: reminders, vaccination/bree
 [2026-12-10] Phone notifications: phoneNotify.ts (permission, opt-in stored in meta, once-per-status dedupe, summary notice), startup/30-min/visibility check hook, NotificationCentre button, EN+KN strings, 6 unit tests + e2e with fake Notification. Limits documented.
 
 [2026-12-10] Clean-checkout test (git clone to scratch): found gitignore 'models/' hiding two backend model files -> fixed + committed. Backend suite 251 pass in clone, API health OK. Frontend install/venv rebuild not done (downloads).
+
+[2026-12-10] Clean clone frontend: npm ci, tsc, vitest 276, build OK after adding postinstall copy-ort script (build had failed before). Model file still not in clone. Playwright not run in clone.
