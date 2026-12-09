@@ -1,3 +1,4 @@
+import { ClaimPanel } from '../components/ClaimPanel'
 import { SimulatedBadge } from '../components/SimulatedBadge'
 import { useState } from 'react'
 import { SignInPanel } from '../components/SignInPanel'
@@ -80,6 +81,7 @@ export function ActPage() {
         </>
       ) : null}
       <CaseSummaryPanel location={here} shareLocation={consent} />
+      <ClaimPanel />
       <SignInPanel />
       <ApprovalsPanel />
     </section>

@@ -19,6 +19,16 @@ EDITABLE_FIELDS = ("insurer_name", "policy_number", "incident_date", "incident_d
 REQUIRED_FIELDS = ("insurer_name", "policy_number", "incident_date", "incident_description")
 SUBJECT = "claim"
 
+# Typical supporting documents. Real insurer requirements are unknown (MV-8.2): this list is a
+# placeholder for the family to tick, and PashuMitra stores NO files, only whether they have it.
+DOCUMENTS: tuple[tuple[str, str], ...] = (
+    ("ear_tag_photo", "Photo of the animal with its ear tag"),
+    ("vet_certificate", "Veterinarian's certificate or post-mortem report"),
+    ("claim_form", "Insurer's claim form, filled and signed"),
+    ("policy_copy", "Copy of the insurance policy"),
+    ("owner_id", "Owner's identity proof"),
+)
+
 
 class ClaimError(ValueError):
     def __init__(self, code: str, message: str) -> None:
@@ -42,6 +52,7 @@ def build_payload(case: Case, animal: Animal) -> dict[str, Any]:
             "reported_at": case.created_at.isoformat() if case.created_at else None,
         },
         "family_input": {f: None for f in EDITABLE_FIELDS},
+        "documents": {key: False for key, _ in DOCUMENTS},
         "notice": "DRAFT. Not submitted to any insurer.",
     }
 
@@ -149,3 +160,56 @@ def submit_simulated(session: Session, claim_id: uuid.UUID) -> Claim:
     session.commit()
     session.refresh(claim)
     return claim
+
+
+def set_document(session: Session, claim_id: uuid.UUID, key: str, provided: bool) -> Claim:
+    """Tick or untick a supporting document. Changes the claim, so approval is needed again."""
+    claim = get_claim(session, claim_id)
+    if claim.status != "draft":
+        raise ClaimError("NOT_DRAFT", "Only drafts can be edited.")
+    if key not in dict(DOCUMENTS):
+        raise ClaimError("UNKNOWN_DOCUMENT", f"Unknown document '{key}'.")
+    payload = {**claim.payload, "documents": {**(claim.payload.get("documents") or {})}}
+    payload["documents"][key] = provided
+    claim.payload = payload
+    session.commit()
+    session.refresh(claim)
+    return claim
+
+
+def document_checklist(claim: Claim) -> list[dict[str, Any]]:
+    have = claim.payload.get("documents") or {}
+    return [
+        {"key": key, "label": label, "provided": bool(have.get(key))} for key, label in DOCUMENTS
+    ]
+
+
+def export_text(claim: Claim) -> str:
+    """Plain-text draft for printing or sharing at a JanAI Cafe. Marked as a draft."""
+    p = claim.payload
+    fam = p.get("family_input") or {}
+    lines = [
+        "PASHUMITRA CLAIM DRAFT - NOT SUBMITTED TO ANY INSURER",
+        f"Status: {claim.status}" + (
+            f" (reference {claim.simulated_reference}, SIMULATED)"
+            if claim.simulated_reference
+            else ""
+        ),
+        "",
+        f"Animal: {p['animal'].get('name_or_label') or 'unnamed'} ({p['animal'].get('species')})",
+        f"Ear tag: {p['animal'].get('gov_tag_id') or 'MISSING'}",
+        f"Reported by the family: {p['case'].get('farmer_observations')}",
+        f"Reported at: {p['case'].get('reported_at') or 'unknown'}",
+        "",
+        f"Insurer: {fam.get('insurer_name') or 'MISSING'}",
+        f"Policy number: {fam.get('policy_number') or 'MISSING'}",
+        f"Incident date: {fam.get('incident_date') or 'MISSING'}",
+        f"What happened: {fam.get('incident_description') or 'MISSING'}",
+        "",
+        "Supporting documents (the family keeps the originals):",
+        *[f"  [{'x' if d['provided'] else ' '}] {d['label']}" for d in document_checklist(claim)],
+        "",
+        "Missing: " + (", ".join(missing_fields(p)) or "nothing"),
+        "This draft states what the family reported. It is not a diagnosis.",
+    ]
+    return "\n".join(lines)

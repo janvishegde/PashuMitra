@@ -290,3 +290,25 @@ def test_case_in_another_household_is_refused(env) -> None:
     item["payload"]["animal_id"] = str(animal_id)
     res = _sync(client, [item], stranger).json()["results"][0]
     assert res["error_code"] == "FORBIDDEN"
+
+
+def test_claims_and_pending_approvals_are_household_scoped(env) -> None:
+    client, _, _, household_id, case_id = env
+    owner = sign_in(client, "+919845000001")
+    client.post("/api/v1/auth/households", json={"household_id": household_id}, headers=auth(owner))
+    claim = client.post("/api/v1/claims", json={"case_id": case_id}, headers=auth(owner)).json()
+    run = client.post("/api/v1/agent/runs", headers=auth(owner), json={
+        "case_id": case_id, "objective": "claim", "requested_action_type": "claim_prepare",
+        "involves_money": True,
+    })
+    assert run.status_code in (201, 409), run.text
+    stranger = sign_in(client, "+919845000009")
+    cid = claim["claim_id"]
+    assert client.get(f"/api/v1/claims/{cid}", headers=auth(stranger)).status_code == 403
+    assert client.get(f"/api/v1/claims/{cid}/export", headers=auth(stranger)).status_code == 403
+    assert client.patch(f"/api/v1/claims/{cid}", json=FAMILY,
+                        headers=auth(stranger)).status_code == 403
+    assert client.post("/api/v1/claims", json={"case_id": case_id},
+                       headers=auth(stranger)).status_code == 403
+    assert client.get("/api/v1/agent/approvals/pending", headers=auth(stranger)).json() == []
+    assert client.get(f"/api/v1/claims/{cid}", headers=auth(owner)).status_code == 200

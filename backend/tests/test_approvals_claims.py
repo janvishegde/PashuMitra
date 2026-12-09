@@ -253,3 +253,35 @@ def test_missing_approver_label_is_rejected(env) -> None:
     res = client.post(f"/api/v1/agent/runs/{run['run_id']}/approval",
                       json={"action_id": run["planned_action"]["action_id"], "approved": True})
     assert res.status_code == 422
+
+
+def test_document_checklist_tick_requires_reapproval(env) -> None:
+    client, _, case_id = env
+    claim = _draft(client, case_id)
+    cid = claim["claim_id"]
+    docs = client.get(f"/api/v1/claims/{cid}/documents").json()
+    assert {d["key"] for d in docs} >= {"ear_tag_photo", "vet_certificate"}
+    assert not any(d["provided"] for d in docs)
+    client.patch(f"/api/v1/claims/{cid}", json=FAMILY)
+    assert _decide(client, cid, True, "Owner").status_code == 200
+    ticked = client.put(f"/api/v1/claims/{cid}/documents/vet_certificate", json={"provided": True})
+    assert ticked.json()["payload"]["documents"]["vet_certificate"] is True
+    # The claim changed after approval: simulated submission must be refused.
+    assert client.post(f"/api/v1/claims/{cid}/submit-simulated").status_code == 409
+    bad = client.put(f"/api/v1/claims/{cid}/documents/nope", json={"provided": True})
+    assert bad.status_code == 404
+
+
+def test_export_text_and_json_are_marked_draft(env) -> None:
+    client, _, case_id = env
+    cid = _draft(client, case_id)["claim_id"]
+    client.patch(f"/api/v1/claims/{cid}", json={"insurer_name": "Demo Insurer"})
+    text = client.get(f"/api/v1/claims/{cid}/export")
+    assert text.status_code == 200 and "attachment" in text.headers["content-disposition"]
+    body = text.text
+    assert body.startswith("PASHUMITRA CLAIM DRAFT - NOT SUBMITTED")
+    assert "Demo Insurer" in body and "Policy number: MISSING" in body
+    assert "not a diagnosis" in body
+    js = client.get(f"/api/v1/claims/{cid}/export?format=json").json()
+    assert js["is_simulated"] is True and len(js["documents"]) == 5
+    assert client.get(f"/api/v1/claims/{cid}/export?format=pdf").status_code == 422

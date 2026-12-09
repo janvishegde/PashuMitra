@@ -3,6 +3,7 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -82,11 +83,32 @@ _STATUS = {
     "CASE_NOT_FOUND": 404,
     "ANIMAL_NOT_FOUND": 404,
     "CLAIM_NOT_FOUND": 404,
+    "UNKNOWN_DOCUMENT": 404,
 }
 
 
 def _fail(exc: claim_service.ClaimError) -> HTTPException:
     return HTTPException(status_code=_STATUS.get(exc.code, 409), detail=str(exc))
+
+
+def _member_of_case(db: Session, user: User | None, case_id: UUID) -> None:
+    """Signed-in callers only see and change their own household's claims and runs (BL-11.2)."""
+    if user is None:
+        return
+    from app.services.auth import role_in_household
+
+    household_id = household_of_case(db, case_id)
+    if household_id is None or role_in_household(db, user, household_id) is None:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "You are not a member of this household.")
+
+
+def _claim_for(db: Session, user: User | None, claim_id: UUID) -> Claim:
+    try:
+        claim = claim_service.get_claim(db, claim_id)
+    except claim_service.ClaimError as exc:
+        raise _fail(exc) from exc
+    _member_of_case(db, user, claim.case_id)
+    return claim
 
 
 def _claim_out(claim: Claim) -> ClaimOut:
@@ -108,12 +130,19 @@ def _claim_out(claim: Claim) -> ClaimOut:
 
 
 @router.get("/agent/approvals/pending", response_model=list[PendingApproval])
-def pending_approvals(db: Session = Depends(get_db)) -> list[PendingApproval]:
+def pending_approvals(
+    db: Session = Depends(get_db), user: User | None = Depends(optional_user)
+) -> list[PendingApproval]:
     runs = db.scalars(
         select(AgentRun).where(AgentRun.current_state == "WAITING_FOR_APPROVAL")
     ).all()
     out: list[PendingApproval] = []
     for run in runs:
+        if user is not None:
+            try:
+                _member_of_case(db, user, run.case_id)
+            except HTTPException:
+                continue
         case = db.get(Case, run.case_id)
         planned = run.planned_action or {}
         out.append(
@@ -131,7 +160,12 @@ def pending_approvals(db: Session = Depends(get_db)) -> list[PendingApproval]:
 
 
 @router.get("/agent/runs/{run_id}/approvals", response_model=list[DecisionOut])
-def run_approval_history(run_id: UUID, db: Session = Depends(get_db)) -> list[DecisionOut]:
+def run_approval_history(
+    run_id: UUID, db: Session = Depends(get_db), user: User | None = Depends(optional_user)
+) -> list[DecisionOut]:
+    run = db.get(AgentRun, run_id)
+    if run is not None:
+        _member_of_case(db, user, run.case_id)
     return [
         DecisionOut.model_validate(d, from_attributes=True)
         for d in list_decisions(db, AGENT_SUBJECT, str(run_id))
@@ -139,7 +173,10 @@ def run_approval_history(run_id: UUID, db: Session = Depends(get_db)) -> list[De
 
 
 @router.post("/claims", response_model=ClaimOut, status_code=status.HTTP_201_CREATED)
-def create_claim(body: ClaimCreate, db: Session = Depends(get_db)) -> ClaimOut:
+def create_claim(
+    body: ClaimCreate, db: Session = Depends(get_db), user: User | None = Depends(optional_user)
+) -> ClaimOut:
+    _member_of_case(db, user, body.case_id)
     try:
         return _claim_out(claim_service.create_draft(db, body.case_id))
     except claim_service.ClaimError as exc:
@@ -147,15 +184,20 @@ def create_claim(body: ClaimCreate, db: Session = Depends(get_db)) -> ClaimOut:
 
 
 @router.get("/claims/{claim_id}", response_model=ClaimOut)
-def read_claim(claim_id: UUID, db: Session = Depends(get_db)) -> ClaimOut:
-    try:
-        return _claim_out(claim_service.get_claim(db, claim_id))
-    except claim_service.ClaimError as exc:
-        raise _fail(exc) from exc
+def read_claim(
+    claim_id: UUID, db: Session = Depends(get_db), user: User | None = Depends(optional_user)
+) -> ClaimOut:
+    return _claim_out(_claim_for(db, user, claim_id))
 
 
 @router.patch("/claims/{claim_id}", response_model=ClaimOut)
-def edit_claim(claim_id: UUID, body: ClaimEdit, db: Session = Depends(get_db)) -> ClaimOut:
+def edit_claim(
+    claim_id: UUID,
+    body: ClaimEdit,
+    db: Session = Depends(get_db),
+    user: User | None = Depends(optional_user),
+) -> ClaimOut:
+    _claim_for(db, user, claim_id)
     try:
         fields = body.model_dump(exclude_unset=True)
         return _claim_out(claim_service.update_draft(db, claim_id, fields))
@@ -190,7 +232,10 @@ def decide_claim(
 
 
 @router.post("/claims/{claim_id}/submit-simulated", response_model=ClaimOut)
-def submit_claim(claim_id: UUID, db: Session = Depends(get_db)) -> ClaimOut:
+def submit_claim(
+    claim_id: UUID, db: Session = Depends(get_db), user: User | None = Depends(optional_user)
+) -> ClaimOut:
+    _claim_for(db, user, claim_id)
     try:
         return _claim_out(claim_service.submit_simulated(db, claim_id))
     except claim_service.ClaimError as exc:
@@ -198,9 +243,61 @@ def submit_claim(claim_id: UUID, db: Session = Depends(get_db)) -> ClaimOut:
 
 
 @router.get("/claims/{claim_id}/approvals", response_model=list[DecisionOut])
-def claim_approval_history(claim_id: UUID, db: Session = Depends(get_db)) -> list[DecisionOut]:
+def claim_approval_history(
+    claim_id: UUID, db: Session = Depends(get_db), user: User | None = Depends(optional_user)
+) -> list[DecisionOut]:
+    _claim_for(db, user, claim_id)
     return [
         DecisionOut.model_validate(d, from_attributes=True)
         for d in list_decisions(db, claim_service.SUBJECT, str(claim_id))
     ]
 
+
+
+class DocumentIn(BaseModel):
+    provided: bool
+
+
+@router.get("/claims/{claim_id}/documents")
+def claim_documents(
+    claim_id: UUID, db: Session = Depends(get_db), user: User | None = Depends(optional_user)
+) -> list[dict[str, Any]]:
+    """Checklist of typical supporting documents (placeholder list, MV-8.2). No files stored."""
+    return claim_service.document_checklist(_claim_for(db, user, claim_id))
+
+
+@router.put("/claims/{claim_id}/documents/{key}", response_model=ClaimOut)
+def set_claim_document(
+    claim_id: UUID,
+    key: str,
+    body: DocumentIn,
+    db: Session = Depends(get_db),
+    user: User | None = Depends(optional_user),
+) -> ClaimOut:
+    _claim_for(db, user, claim_id)
+    try:
+        return _claim_out(claim_service.set_document(db, claim_id, key, body.provided))
+    except claim_service.ClaimError as exc:
+        raise _fail(exc) from exc
+
+
+@router.get("/claims/{claim_id}/export")
+def export_claim(
+    claim_id: UUID,
+    format: str = "text",
+    db: Session = Depends(get_db),
+    user: User | None = Depends(optional_user),
+) -> Any:
+    """Draft export as plain text (printable) or JSON. No PDF: that needs a new dependency."""
+    claim = _claim_for(db, user, claim_id)
+    if format == "json":
+        return {
+            **_claim_out(claim).model_dump(mode="json"),
+            "documents": claim_service.document_checklist(claim),
+        }
+    if format != "text":
+        raise HTTPException(422, "format must be 'text' or 'json'.")
+    return PlainTextResponse(
+        claim_service.export_text(claim),
+        headers={"Content-Disposition": f'attachment; filename="claim-draft-{claim_id}.txt"'},
+    )
