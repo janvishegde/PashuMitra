@@ -65,7 +65,7 @@ test('registers an animal, signs in, becomes owner and sets consent', async ({ p
   await expectNoAxeViolations(page) // signed-in HOME page with consent and cooperative panels
 
   await nav(page, /know/i)
-  await page.getByRole('button', { name: NAME }).click()
+  await page.getByRole('button', { name: NAME, exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Changes recorded on the server' })).toBeVisible()
   await expect(page.getByText(/animal created \(v1\)/)).toBeVisible({ timeout: 10_000 })
   await expect(page.getByText(/name_or_label: \(empty\) → E2E-FS-/)).toBeVisible()

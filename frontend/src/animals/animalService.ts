@@ -12,6 +12,7 @@ export type AnimalFormErrorCode =
   | 'TAG_TOO_LONG'
   | 'TAG_INVALID'
   | 'DUPLICATE_TAG'
+  | 'NOT_FOUND'
 
 export class AnimalFormError extends Error {
   readonly code: AnimalFormErrorCode
@@ -116,9 +117,80 @@ export function createAnimalService(database: PashuMitraDB = db) {
       })
     },
 
+    /**
+     * Changes the name, tag or type of a saved animal. Saved on the phone at once and sent to the
+     * server as an update based on the version this phone last saw (so a clash is detected).
+     */
+    async updateAnimal(animalId: string, input: AnimalFormInput): Promise<AnimalRecord> {
+      const clean = validateAnimalInput(input)
+      const opened = await ensureDbOpen(database)
+      return opened.transaction('rw', opened.animals, opened.sync_queue, async () => {
+        const current = await opened.animals.get(animalId)
+        if (!current || current.deleted_at) {
+          throw new AnimalFormError('NOT_FOUND', 'This animal is no longer saved.')
+        }
+        if (clean.gov_tag_id !== null) {
+          const clash = (await opened.animals.toArray()).find(
+            (a) =>
+              a.animal_id !== animalId && !a.deleted_at && normalizeTag(a.gov_tag_id) === clean.gov_tag_id,
+          )
+          if (clash) {
+            throw new AnimalFormError(
+              'DUPLICATE_TAG',
+              'An animal with this tag number is already saved.',
+            )
+          }
+        }
+        const updated: AnimalRecord = {
+          ...current,
+          species: clean.species,
+          name_or_label: clean.name_or_label ?? undefined,
+          gov_tag_id: clean.gov_tag_id,
+          updated_at: nowIsoUtc(),
+        }
+        await opened.animals.put(updated)
+        await queue.enqueueAction({
+          action_type: 'animal.upsert',
+          entity_type: 'animal',
+          entity_id: animalId,
+          payload: {
+            household_id: current.household_id,
+            species: updated.species,
+            name_or_label: updated.name_or_label ?? null,
+            gov_tag_id: updated.gov_tag_id ?? null,
+          },
+        })
+        return updated
+      })
+    },
+
+    /**
+     * Deletes an animal. The record is kept on the phone and the server as "deleted" (its cases and
+     * history are not erased); it disappears from lists, and its tag number becomes free.
+     */
+    async deleteAnimal(animalId: string): Promise<void> {
+      const opened = await ensureDbOpen(database)
+      await opened.transaction('rw', opened.animals, opened.sync_queue, async () => {
+        const current = await opened.animals.get(animalId)
+        if (!current || current.deleted_at) return
+        await opened.animals.put({
+          ...current,
+          gov_tag_id: null,
+          deleted_at: nowIsoUtc(),
+          updated_at: nowIsoUtc(),
+        })
+        await queue.enqueueAction({
+          action_type: 'animal.delete',
+          entity_type: 'animal',
+          entity_id: animalId,
+          payload: {},
+        })
+      })
+    },
+
     async listAnimals(): Promise<AnimalRecord[]> {
       const opened = await ensureDbOpen(database)
-      const all = await opened.animals.toArray()
+      const all = (await opened.animals.toArray()).filter((a) => !a.deleted_at)
       return all.sort((a, b) => b.created_at.localeCompare(a.created_at))
     },
   }

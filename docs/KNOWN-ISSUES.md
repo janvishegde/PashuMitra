@@ -131,3 +131,16 @@ Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: savin
 - New `frontend/src/theme.css` (loaded after App.css): colour and shadow tokens, gradient header with a brand mark, hero with a decorative illustration (hidden on phones), stage cards and navigation with line icons, card panels, styled buttons and form fields, numbered warning-sign questions with colour-edged results.
 - Icons are inline SVG, no new packages, no network. Contrast and accessibility checks (axe) still pass in all three languages; looked at by eye at 1440 px and 375 px only.
 - Still no custom brand logo, real photography or illustrations of animals; the hero art is a simple abstract landscape. A designer pass and testing with real users are still pending.
+
+## Edit, delete, native translations, motion (2026-12-10)
+- Animals can now be edited (name, tag, type) and deleted from the Know page. Delete is a *soft* delete
+  (`animals.deleted_at`, migration 0019): the row, its cases and its history are kept, the tag number is
+  freed, and a deleted animal cannot be edited or given new cases (`ANIMAL_DELETED`). There is no undo
+  screen yet and no "restore"; the server can restore only by hand.
+- Delete/edit sync as `animal.delete` / `animal.upsert` with version checks; a stale edit becomes a conflict.
+  Tested on SQLite, live Postgres, Vitest and one Playwright test (offline). Not yet tested on a real phone.
+- Kannada/Hindi: replaced transliterated English words (claim, case, dashboard, sync, paravet, sign in,
+  code, simulated...) with native terms. These are still my own draft, NOT reviewed by a native speaker;
+  words like "SMS", "OTP"-style codes and the app name stay as they are. Please have a speaker review.
+- Animations (walking cow/buffalo, floating bird, hover wiggle) are CSS only and are turned off under
+  "reduce motion". Only checked in Chromium via Playwright (axe passes), not on a real phone.

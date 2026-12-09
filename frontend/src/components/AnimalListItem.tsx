@@ -1,0 +1,110 @@
+import { useState, type FormEvent } from 'react'
+import { AnimalFormError, SPECIES_OPTIONS, animalService } from '../animals/animalService'
+import { useI18n } from '../i18n/useI18n'
+import type { AnimalRecord } from '../offline/types'
+
+const speciesEmoji = (species: string) => (species === 'buffalo' ? '🐃' : '🐄')
+
+/** One saved animal with its Edit and Delete actions (delete asks first). */
+export function AnimalListItem({ animal, onOpen }: { animal: AnimalRecord; onOpen: () => void }) {
+  const { t } = useI18n()
+  const [mode, setMode] = useState<'view' | 'edit' | 'confirm'>('view')
+  const [species, setSpecies] = useState(animal.species)
+  const [name, setName] = useState(animal.name_or_label ?? '')
+  const [tag, setTag] = useState(animal.gov_tag_id ?? '')
+  const [msg, setMsg] = useState<{ text: string; bad: boolean } | null>(null)
+  const label = animal.name_or_label || t('know.unnamed')
+  const speciesName = (s: string) => (s === 'buffalo' ? t('know.buffalo') : s === 'cattle' ? t('know.cow') : s)
+
+  function startEdit() {
+    setSpecies(animal.species)
+    setName(animal.name_or_label ?? '')
+    setTag(animal.gov_tag_id ?? '')
+    setMsg(null)
+    setMode('edit')
+  }
+
+  async function save(e: FormEvent) {
+    e.preventDefault()
+    setMsg(null)
+    try {
+      await animalService.updateAnimal(animal.animal_id, { species, name_or_label: name, gov_tag_id: tag })
+      setMode('view')
+      setMsg({ text: t('know.updated'), bad: false })
+    } catch (err) {
+      setMsg({ text: err instanceof AnimalFormError ? t(`err.${err.code}`) : t('know.saveFailed'), bad: true })
+    }
+  }
+
+  async function remove() {
+    try {
+      await animalService.deleteAnimal(animal.animal_id)
+    } catch {
+      setMode('view')
+      setMsg({ text: t('know.deleteFail'), bad: true })
+    }
+  }
+
+  if (mode === 'edit') {
+    return (
+      <li className="animal-item animal-item--editing">
+        <form className="animal-form" onSubmit={(e) => void save(e)} aria-label={t('know.editing', { name: label })}>
+          <p className="animal-edit-title"><span aria-hidden="true">✏️ </span>{t('know.editing', { name: label })}</p>
+          <label>
+            {t('know.animalType')}
+            <select value={species} onChange={(e) => setSpecies(e.target.value)}>
+              {SPECIES_OPTIONS.map((s) => (
+                <option key={s} value={s}>{speciesName(s)}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            {t('know.name')}
+            <input value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
+          </label>
+          <label>
+            {t('know.tag')}
+            <input value={tag} onChange={(e) => setTag(e.target.value)} />
+          </label>
+          <div className="animal-actions">
+            <button type="submit">{t('know.update')}</button>
+            <button type="button" onClick={() => setMode('view')}>{t('know.cancel')}</button>
+          </div>
+          {msg?.bad ? <p role="alert" className="form-error">{msg.text}</p> : null}
+        </form>
+      </li>
+    )
+  }
+
+  return (
+    <li className="animal-item">
+      <span className="animal-emoji" aria-hidden="true">{speciesEmoji(animal.species)}</span>
+      <div className="animal-main">
+        <button type="button" className="link-button" onClick={onOpen}>
+          <strong>{label}</strong>
+        </button>
+        <span>{speciesName(animal.species)}</span>
+        <span>{animal.gov_tag_id ? `${t('know.tagLabel')} ${animal.gov_tag_id}` : t('know.noTag')}</span>
+      </div>
+      {mode === 'confirm' ? (
+        <div className="animal-confirm" role="alertdialog" aria-label={t('know.deleteAsk', { name: label })}>
+          <p>{t('know.deleteAsk', { name: label })}</p>
+          <div className="animal-actions">
+            <button type="button" className="danger" onClick={() => void remove()}>{t('know.deleteYes')}</button>
+            <button type="button" onClick={() => setMode('view')}>{t('know.cancel')}</button>
+          </div>
+        </div>
+      ) : (
+        <div className="animal-actions">
+          <button type="button" onClick={startEdit} aria-label={`${t('know.edit')}: ${label}`}>
+            <span aria-hidden="true">✏️ </span>{t('know.edit')}
+          </button>
+          <button type="button" className="danger" onClick={() => setMode('confirm')} aria-label={`${t('know.delete')}: ${label}`}>
+            <span aria-hidden="true">🗑️ </span>{t('know.delete')}
+          </button>
+        </div>
+      )}
+      {msg ? <p role={msg.bad ? 'alert' : 'status'} className={msg.bad ? 'form-error' : 'form-ok'}>{msg.text}</p> : null}
+    </li>
+  )
+}

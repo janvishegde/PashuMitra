@@ -1133,3 +1133,5 @@ Backend 194 passed + 9 skipped + 1 xfail. NOT built: reminders, vaccination/bree
 [2026-12-10] Responsive layout: breakpoints 768 / 1100, side nav on desktop, card panels, header status row. New e2e responsive.e2e.ts (no sideways scroll at 4 sizes, nav placement). 26 playwright pass.
 
 [2026-12-10] Visual redesign: theme.css, Icon component, header brand mark, hero art, icon nav and stage cards, card panels, buttons/inputs styling. 280 vitest, 26 playwright pass (axe en/kn/hi). Mistake: ran npx from the wrong folder once; npx fetched tsc/oxlint into npm cache, nothing in repo changed.
+
+2026-12-10  Animal edit + soft delete (migration 0019, animal.delete sync), native KN/HI wording, hero/animal animations. Backend 255 passed; Vitest 284; Playwright 27.

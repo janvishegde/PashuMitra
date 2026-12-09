@@ -550,3 +550,29 @@ def test_edit_history_on_postgres(pg_engine: Engine) -> None:
     assert [h["kind"] for h in history] == ["updated", "created"]
     assert history[0]["changes"] == {"name_or_label": ["A", "B"]}
     app.dependency_overrides.clear()
+
+
+def test_soft_delete_on_postgres(pg_engine: Engine) -> None:
+    app, client, factory = _pg_client(pg_engine)
+    code = client.post("/api/v1/auth/otp/request", json={"phone": "9845067891"}).json()["mock_code"]
+    tok = client.post("/api/v1/auth/otp/verify", json={"phone": "9845067891", "code": code}).json()
+    headers = {"Authorization": f"Bearer {tok['token']}"}
+    hid, aid = uuid.uuid4(), uuid.uuid4()
+    client.post("/api/v1/auth/households", json={"household_id": str(hid)}, headers=headers)
+
+    def push(action: str, base: int, payload: dict) -> dict:
+        res = client.post("/api/v1/sync/batch", headers=headers, json={
+            "batch_id": str(uuid.uuid4()), "schema_version": 1, "items": [{
+                "queue_item_id": str(uuid.uuid4()), "idempotency_key": str(uuid.uuid4()),
+                "action_type": action, "entity_type": "animal", "entity_id": str(aid),
+                "base_version": base, "created_at": "2026-12-10T10:00:00Z", "payload": payload,
+            }]})
+        return res.json()["results"][0]
+
+    mine = {"household_id": str(hid), "species": "cattle", "gov_tag_id": "PG9"}
+    assert push("animal.upsert", 0, mine)["status"] == "accepted"
+    assert push("animal.delete", 1, {})["status"] == "accepted"
+    assert push("animal.upsert", 2, mine)["error_code"] == "ANIMAL_DELETED"
+    pulled = client.get(f"/api/v1/sync/households/{hid}/records", headers=headers).json()
+    assert pulled["animals"][0]["deleted_at"] is not None
+    app.dependency_overrides.clear()

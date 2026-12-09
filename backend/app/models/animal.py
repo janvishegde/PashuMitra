@@ -33,6 +33,8 @@ class Animal(Base):
         nullable=True,
         index=True,
     )
+    # Soft delete: the row and its history stay; the animal disappears from lists everywhere.
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,

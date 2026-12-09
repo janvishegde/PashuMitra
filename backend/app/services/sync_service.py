@@ -5,7 +5,7 @@ import json
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import date
+from datetime import UTC, date, datetime
 from typing import Any
 from uuid import UUID
 
@@ -46,6 +46,7 @@ def _animal_snapshot(a: Animal) -> dict[str, Any]:
         "species": a.species,
         "name_or_label": a.name_or_label,
         "gov_tag_id": a.gov_tag_id,
+        "deleted_at": a.deleted_at.isoformat() if a.deleted_at else None,
         "version": a.version,
     }
 
@@ -75,7 +76,7 @@ def _record_history(
     for a missing entity (the handler already validated it)."""
     from app.models.record_change import RecordChange
 
-    if item.action_type == "animal.upsert":
+    if item.action_type in ("animal.upsert", "animal.delete"):
         entity = session.get(Animal, item.entity_id)
         if entity is None:
             return
@@ -104,7 +105,13 @@ def _record_history(
             animal_id=animal_id,
             household_id=household_id,
             version=after["version"],
-            kind="created" if before is None else "updated",
+            kind=(
+                "created"
+                if before is None
+                else "deleted"
+                if item.action_type == "animal.delete"
+                else "updated"
+            ),
             changes=changes,
             changed_by=user.user_id if user is not None else None,
         )
@@ -200,6 +207,8 @@ def _upsert_animal(session: Session, item: SyncBatchItemRequest) -> HandlerOutco
             )
 
     existing = session.get(Animal, item.entity_id)
+    if existing is not None and existing.deleted_at is not None:
+        raise ItemValidationError("ANIMAL_DELETED", "This animal was deleted and cannot be edited.")
     if not _version_matches(existing.version if existing else None, item.base_version):
         if existing is None:
             return _conflict(session, item, 0, None)
@@ -227,6 +236,7 @@ def _upsert_animal(session: Session, item: SyncBatchItemRequest) -> HandlerOutco
 def _upsert_case(session: Session, item: SyncBatchItemRequest) -> HandlerOutcome:
     payload = item.payload
     animal_id = _parse_uuid(payload.get("animal_id"), "animal_id")
+    _refuse_deleted(session, animal_id)
     observations = payload.get("farmer_observations")
     if not isinstance(observations, str) or not observations.strip():
         raise ItemValidationError(
@@ -329,8 +339,15 @@ def _optional_text(payload: dict[str, Any], field: str, limit: int) -> str | Non
     return value.strip() or None
 
 
+def _refuse_deleted(session: Session, animal_id: UUID) -> None:
+    animal = session.get(Animal, animal_id)
+    if animal is not None and animal.deleted_at is not None:
+        raise ItemValidationError("ANIMAL_DELETED", "This animal was deleted.")
+
+
 def _require_animal(session: Session, payload: dict[str, Any]) -> UUID:
     animal_id = _parse_uuid(payload.get("animal_id"), "animal_id")
+    _refuse_deleted(session, animal_id)
     if session.get(Animal, animal_id) is None:
         raise ItemValidationError(
             "ANIMAL_NOT_FOUND", "Referenced animal_id does not exist on the server."
@@ -391,8 +408,24 @@ def _upsert_breeding(session: Session, item: SyncBatchItemRequest) -> HandlerOut
     return HandlerOutcome(True, existing.version)
 
 
+def _delete_animal(session: Session, item: SyncBatchItemRequest) -> HandlerOutcome:
+    """Soft delete: keeps the row, its cases and history; frees the tag number."""
+    existing = session.get(Animal, item.entity_id)
+    if existing is None:
+        raise ItemValidationError("ANIMAL_NOT_FOUND", "This animal does not exist on the server.")
+    if existing.deleted_at is not None:
+        return HandlerOutcome(True, existing.version)  # already deleted: nothing more to do
+    if not _version_matches(existing.version, item.base_version):
+        return _conflict(session, item, existing.version, _animal_snapshot(existing))
+    existing.version += 1
+    existing.deleted_at = datetime.now(UTC)
+    existing.gov_tag_id = None
+    return HandlerOutcome(True, existing.version)
+
+
 ACTION_HANDLERS: dict[str, Callable[[Session, SyncBatchItemRequest], HandlerOutcome]] = {
     "animal.upsert": _upsert_animal,
+    "animal.delete": _delete_animal,
     "case.upsert": _upsert_case,
     "vaccination.upsert": _upsert_vaccination,
     "breeding.upsert": _upsert_breeding,
@@ -468,7 +501,7 @@ def _duplicate_or_conflict_result(
 
 
 def _history_before(session: Session, item: SyncBatchItemRequest) -> dict[str, Any] | None:
-    if item.action_type == "animal.upsert":
+    if item.action_type in ("animal.upsert", "animal.delete"):
         existing = session.get(Animal, item.entity_id)
         return _animal_snapshot(existing) if existing else None
     if item.action_type == "case.upsert":
@@ -482,8 +515,9 @@ def _authorize_item(session: Session, user: User, item: SyncBatchItemRequest) ->
     from app.services.auth import role_in_household
 
     households: list[UUID | None] = []
-    if item.action_type == "animal.upsert":
-        households.append(_parse_uuid(item.payload.get("household_id"), "household_id"))
+    if item.action_type in ("animal.upsert", "animal.delete"):
+        if item.action_type == "animal.upsert":
+            households.append(_parse_uuid(item.payload.get("household_id"), "household_id"))
         existing = session.get(Animal, item.entity_id)
         households.append(existing.household_id if existing else None)
     elif item.action_type == "case.upsert":

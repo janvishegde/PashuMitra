@@ -26,7 +26,7 @@ export async function listActiveAnimals(database: PashuMitraDB = defaultDb): Pro
   // No ensureDbOpen here: awaiting a non-Dexie promise inside liveQuery loses its tracking.
   return database.transaction('r', database.meta, database.animals, async () => {
     const active = (await database.meta.get(ACTIVE_HOUSEHOLD_KEY))?.value ?? null
-    const all = await database.animals.toArray()
+    const all = (await database.animals.toArray()).filter((a) => !a.deleted_at)
     return active ? all.filter((a) => a.household_id === active) : all
   })
 }

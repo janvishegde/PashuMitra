@@ -59,7 +59,7 @@ export function AnimalProfilePanel({ animalId, onClose }: { animalId: string; on
         <ul>
           {history.map((h) => (
             <li key={h.change_id}>
-              {h.created_at.slice(0, 16).replace('T', ' ')} · {h.changed_by ?? t('prof.someone')} · {t(h.kind === 'created' ? 'prof.created' : 'prof.updated', { type: h.entity_type, v: h.version })}
+              {h.created_at.slice(0, 16).replace('T', ' ')} · {h.changed_by ?? t('prof.someone')} · {t(h.kind === 'created' ? 'prof.created' : h.kind === 'deleted' ? 'prof.deleted' : 'prof.updated', { type: h.entity_type, v: h.version })}
               <ul>{Object.entries(h.changes).map(([field, [before, after]]) => <li key={field}>{field}: {show(before)} → {show(after)}</li>)}</ul>
             </li>
           ))}

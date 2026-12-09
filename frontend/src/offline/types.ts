@@ -19,6 +19,8 @@ export interface AnimalRecord {
   muzzle_embedding_ref?: string | null
   /** Version last confirmed by the server (ADR-015). Absent until the first sync. */
   version?: number
+  /** Set when the animal was deleted (soft delete); it is hidden from every list. */
+  deleted_at?: string | null
   vaccination_record_ids?: string[]
   created_at: string
   updated_at: string
@@ -191,6 +193,7 @@ export type SyncStatus =
 
 export type QueueActionType =
   | 'animal.upsert'
+  | 'animal.delete'
   | 'case.upsert'
   | 'create_animal'
   | 'update_animal'

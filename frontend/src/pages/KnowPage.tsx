@@ -4,6 +4,7 @@ import { AnimalProfilePanel } from '../components/AnimalProfilePanel'
 import { useEffect, useState, type FormEvent } from 'react'
 import { liveQuery } from 'dexie'
 import { SPECIES_OPTIONS, AnimalFormError, animalService } from '../animals/animalService'
+import { AnimalListItem } from '../components/AnimalListItem'
 import { AskPanel } from '../components/AskPanel'
 import { VoiceInput } from '../components/VoiceInput'
 import { useI18n } from '../i18n/useI18n'
@@ -81,13 +82,7 @@ export function KnowPage() {
       ) : (
         <ul className="animal-list">
           {animals.map((a) => (
-            <li key={a.animal_id}>
-              <button type="button" className="link-button" onClick={() => setOpenId(a.animal_id)}>
-                <strong>{a.name_or_label || t('know.unnamed')}</strong>
-              </button>
-              <span>{a.species}</span>
-              <span>{a.gov_tag_id ? `${t('know.tagLabel')} ${a.gov_tag_id}` : t('know.noTag')}</span>
-            </li>
+            <AnimalListItem key={a.animal_id} animal={a} onOpen={() => setOpenId(a.animal_id)} />
           ))}
         </ul>
       )}

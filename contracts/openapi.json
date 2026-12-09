@@ -1627,6 +1627,17 @@
             ],
             "title": "Created At"
           },
+          "deleted_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deleted At"
+          },
           "gov_tag_id": {
             "anyOf": [
               {

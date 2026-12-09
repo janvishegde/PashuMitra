@@ -75,6 +75,7 @@ class PulledAnimal(BaseModel):
     species: str
     name_or_label: str | None
     gov_tag_id: str | None
+    deleted_at: str | None = None
     version: int
     created_at: str | None
     updated_at: str | None

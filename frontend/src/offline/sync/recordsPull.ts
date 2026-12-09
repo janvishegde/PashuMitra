@@ -108,6 +108,7 @@ export async function pullHouseholdRecords(
           name_or_label: (a.name_or_label as string | null) ?? undefined,
           gov_tag_id: (a.gov_tag_id as string | null) ?? null,
           version: Number(a.version),
+          deleted_at: (a.deleted_at as string | null) ?? null,
           created_at: ex?.created_at ?? String(a.created_at ?? now),
           updated_at: String(a.updated_at ?? now),
         }), Number(a.version))

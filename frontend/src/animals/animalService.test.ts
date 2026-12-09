@@ -66,3 +66,41 @@ describe('registerAnimal', () => {
     expect((await svc.listAnimals()).map((a) => a.name_or_label)).toEqual(['Second', 'First'])
   })
 })
+
+describe('correcting and deleting an animal', () => {
+  it('edits name, tag and type, and queues an update for the same animal', async () => {
+    const a = await svc.registerAnimal({ species: 'cattle', name_or_label: 'Gouri', gov_tag_id: 'KA 1' })
+    await testDb.animals.update(a.animal_id, { version: 1 }) // as if the server accepted it
+    const b = await svc.updateAnimal(a.animal_id, { species: 'buffalo', name_or_label: 'Gauri', gov_tag_id: 'ka-2' })
+    expect(b).toMatchObject({ species: 'buffalo', name_or_label: 'Gauri', gov_tag_id: 'KA2', version: 1 })
+    const queue = await testDb.sync_queue.where('entity_id').equals(a.animal_id).toArray()
+    expect(queue.map((q) => q.action_type)).toEqual(['animal.upsert', 'animal.upsert'])
+    const edit = queue.find((q) => (q.payload as { name_or_label?: string }).name_or_label === 'Gauri')
+    expect(edit?.payload).toMatchObject({ name_or_label: 'Gauri', gov_tag_id: 'KA2', species: 'buffalo' })
+    expect((await svc.listAnimals())[0].name_or_label).toBe('Gauri')
+  })
+  it('keeps the same tag on the same animal, but refuses another animal\'s tag', async () => {
+    const a = await svc.registerAnimal({ species: 'cattle', gov_tag_id: 'T1' })
+    const b = await svc.registerAnimal({ species: 'cattle', gov_tag_id: 'T2' })
+    await expect(svc.updateAnimal(a.animal_id, { species: 'cattle', gov_tag_id: 't-1' })).resolves.toBeTruthy()
+    await expect(svc.updateAnimal(b.animal_id, { species: 'cattle', gov_tag_id: 'T1' })).rejects.toMatchObject({
+      code: 'DUPLICATE_TAG',
+    })
+    await expect(svc.updateAnimal(b.animal_id, { species: '' })).rejects.toMatchObject({ code: 'SPECIES_REQUIRED' })
+    await expect(svc.updateAnimal('nope', { species: 'cattle' })).rejects.toMatchObject({ code: 'NOT_FOUND' })
+  })
+  it('delete hides the animal, frees its tag and queues animal.delete', async () => {
+    const a = await svc.registerAnimal({ species: 'cattle', name_or_label: 'Mistake', gov_tag_id: 'DEL1' })
+    await svc.deleteAnimal(a.animal_id)
+    expect(await svc.listAnimals()).toHaveLength(0)
+    const row = await testDb.animals.get(a.animal_id)
+    expect(row?.deleted_at).toBeTruthy() // kept as a record so the server can be told
+    expect(row?.gov_tag_id).toBeNull()
+    const queue = await testDb.sync_queue.where('entity_id').equals(a.animal_id).toArray()
+    expect(queue.map((q) => q.action_type).sort()).toEqual(['animal.delete', 'animal.upsert'])
+    await expect(svc.registerAnimal({ species: 'cattle', gov_tag_id: 'DEL1' })).resolves.toBeTruthy()
+    await svc.deleteAnimal(a.animal_id) // second delete does nothing
+    expect(await testDb.sync_queue.where('entity_id').equals(a.animal_id).count()).toBe(2)
+    await expect(svc.updateAnimal(a.animal_id, { species: 'cattle' })).rejects.toMatchObject({ code: 'NOT_FOUND' })
+  })
+})

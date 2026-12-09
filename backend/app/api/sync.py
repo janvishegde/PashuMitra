@@ -104,6 +104,7 @@ def pull_household_records(
                 "animal_id": str(a.animal_id), "household_id": str(a.household_id),
                 "species": a.species, "name_or_label": a.name_or_label,
                 "gov_tag_id": a.gov_tag_id, "version": a.version,
+                "deleted_at": iso(a.deleted_at),
                 "created_at": iso(a.created_at), "updated_at": iso(a.updated_at),
             }
             for a in animals

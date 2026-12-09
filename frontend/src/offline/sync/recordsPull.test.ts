@@ -100,4 +100,13 @@ describe('pullHouseholdRecords', () => {
       expect(seen[0]).not.toContain('since')
     })
   })
+  it('a deletion made on another phone hides the animal here', async () => {
+    await pullHouseholdRecords('h', { database: d, getJson: fake(snapshot('Gauri', 1)) })
+    const deleted = snapshot('Gauri', 2)
+    deleted.animals[0] = { ...deleted.animals[0], deleted_at: '2026-12-10T10:00:00Z', gov_tag_id: null } as never
+    await pullHouseholdRecords('h', { database: d, getJson: fake(deleted) })
+    expect((await d.animals.get('a1'))?.deleted_at).toBe('2026-12-10T10:00:00Z')
+    const { listActiveAnimals } = await import('../../animals/activeHousehold')
+    expect(await listActiveAnimals(d)).toHaveLength(0)
+  })
 })

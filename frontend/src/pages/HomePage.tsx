@@ -48,6 +48,12 @@ export function HomePage({ onSelectSection }: HomePageProps) {
           <path d="M0 140V96c30-30 62-30 92-8s58 20 128-14v66z" fill="#a5d6a7" />
           <path d="M0 140v-26c40-22 78-18 112-2s70 10 108-6v34z" fill="#66bb6a" />
         </svg>
+        <div className="hero-herd" aria-hidden="true">
+          <span className="herd-cow">🐄</span>
+          <span className="herd-buffalo">🐃</span>
+          <span className="herd-bird">🐦</span>
+          <span className="herd-sun">🌾</span>
+        </div>
         <p className="hero-eyebrow">{t('home.eyebrow')}</p>
         <h1 id="home-heading" className="hero-title">
           {t('home.title')}

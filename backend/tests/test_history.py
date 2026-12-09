@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.db.session import get_db
 from app.main import create_app
 from app.models.animal import Animal
+from app.models.animal_records import BreedingRecord, VaccinationRecord
 from app.models.auth import AuthSession, HouseholdMember, OtpChallenge, User
 from app.models.case import Case
 from app.models.consent import Consent
@@ -28,6 +29,8 @@ TABLES = (
     SyncIdempotencyRecord,
     SyncConflict,
     RecordChange,
+    VaccinationRecord,
+    BreedingRecord,
 )
 
 
@@ -198,3 +201,93 @@ def test_anonymous_development_sync_records_history_without_a_person(env) -> Non
     with factory() as db:
         row = db.query(RecordChange).filter_by(entity_id=aid).one()
     assert row.changed_by is None
+
+
+def _animal(client, owner, tag=None):
+    hid, aid = uuid.uuid4(), uuid.uuid4()
+    client.post("/api/v1/auth/households", json={"household_id": str(hid)}, headers=owner)
+    payload = {"household_id": str(hid), "species": "cattle", "name_or_label": "Gauri"}
+    if tag:
+        payload["gov_tag_id"] = tag
+    assert push(client, owner, "animal.upsert", "animal", aid, payload)["status"] == "accepted"
+    return hid, aid, payload
+
+
+def test_delete_is_soft_frees_the_tag_and_is_logged(env) -> None:
+    client, factory = env
+    owner = sign_in(client, "9845000001", "Asha")
+    hid, aid, payload = _animal(client, owner, tag="KA 123")
+    res = push(client, owner, "animal.delete", "animal", aid, {}, base_version=1)
+    assert res["status"] == "accepted" and res["version"] == 2
+    with factory() as db:
+        row = db.get(Animal, aid)
+        assert row is not None and row.deleted_at is not None and row.gov_tag_id is None
+    again = push(client, owner, "animal.delete", "animal", aid, {}, base_version=2)
+    assert again["status"] == "accepted" and again["version"] == 2  # no second bump
+    history = client.get(f"/api/v1/animals/{aid}/history", headers=owner).json()
+    assert history[0]["kind"] == "deleted"
+    assert history[0]["changes"]["gov_tag_id"] == ["KA123", None]
+    assert [h["kind"] for h in history].count("deleted") == 1
+    # the freed tag can be used by a new animal
+    other = uuid.uuid4()
+    reuse = push(
+        client,
+        owner,
+        "animal.upsert",
+        "animal",
+        other,
+        {**payload, "gov_tag_id": "KA123", "name_or_label": "New"},
+    )
+    assert reuse["status"] == "accepted"
+
+
+def test_deleted_animals_cannot_be_edited_or_given_cases(env) -> None:
+    client, _ = env
+    owner = sign_in(client, "9845000001")
+    hid, aid, payload = _animal(client, owner)
+    push(client, owner, "animal.delete", "animal", aid, {}, base_version=1)
+    edit = push(client, owner, "animal.upsert", "animal", aid, payload, base_version=2)
+    assert edit["status"] == "permanent_error" and edit["error_code"] == "ANIMAL_DELETED"
+    case = push(
+        client,
+        owner,
+        "case.upsert",
+        "case",
+        uuid.uuid4(),
+        {"animal_id": str(aid), "farmer_observations": "x"},
+    )
+    assert case["error_code"] == "ANIMAL_DELETED"
+
+
+def test_stale_delete_is_a_conflict_and_strangers_are_refused(env) -> None:
+    client, _ = env
+    owner = sign_in(client, "9845000001")
+    stranger = sign_in(client, "9845000009")
+    hid, aid, payload = _animal(client, owner)
+    push(
+        client,
+        owner,
+        "animal.upsert",
+        "animal",
+        aid,
+        {**payload, "name_or_label": "Edited"},
+        base_version=1,
+    )
+    stale = push(client, owner, "animal.delete", "animal", aid, {}, base_version=1)
+    assert stale["status"] == "conflict"
+    assert (
+        push(client, stranger, "animal.delete", "animal", aid, {}, base_version=2)["error_code"]
+        == "FORBIDDEN"
+    )
+    missing = push(client, owner, "animal.delete", "animal", uuid.uuid4(), {})
+    assert missing["error_code"] in ("ANIMAL_NOT_FOUND", "FORBIDDEN")
+
+
+def test_records_pull_carries_the_deletion(env) -> None:
+    client, _ = env
+    owner = sign_in(client, "9845000001")
+    hid, aid, _ = _animal(client, owner)
+    push(client, owner, "animal.delete", "animal", aid, {}, base_version=1)
+    body = client.get(f"/api/v1/sync/households/{hid}/records", headers=owner).json()
+    row = next(a for a in body["animals"] if a["animal_id"] == str(aid))
+    assert row["deleted_at"] is not None and row["version"] == 2

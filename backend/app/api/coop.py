@@ -63,7 +63,9 @@ def coop_viewer(
 def summary(_: User | None = Depends(coop_viewer), db: Session = Depends(get_db)) -> dict:
     """Aggregate counts only: no household ids, names, tags or locations. Small groups are
     reported as suppressed."""
-    animal_rows = db.execute(select(Animal.species, func.count()).group_by(Animal.species)).all()
+    animal_rows = db.execute(select(Animal.species, func.count())
+        .where(Animal.deleted_at.is_(None))
+        .group_by(Animal.species)).all()
     case_rows = db.execute(select(Case.status, func.count()).group_by(Case.status)).all()
 
     def shown(rows: Sequence[Any]) -> dict[str, int | None]:

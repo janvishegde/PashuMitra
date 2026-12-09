@@ -250,3 +250,52 @@ main .triage-answer--on { background: var(--green-800); color: #fff; }
   .hero-card { padding: 2.5rem; }
   .hero-art { width: 460px; }
 }
+
+/* ---- Animal list items ---- */
+.animal-list { gap: 0.75rem; }
+.animal-item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.5rem 0.9rem;
+  align-items: center;
+  padding: 0.8rem 0.9rem;
+}
+.animal-emoji { font-size: 2rem; line-height: 1; grid-row: span 2; align-self: start; }
+.animal-main { display: flex; flex-wrap: wrap; gap: 0.25rem 0.9rem; align-items: baseline; }
+.animal-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; grid-column: 2; }
+.animal-item > p, .animal-confirm { grid-column: 1 / -1; margin: 0; }
+.animal-confirm p { margin: 0 0 0.5rem; font-weight: 600; }
+.animal-item--editing { display: block; }
+.animal-item--editing .animal-form { margin: 0; }
+.animal-edit-title { font-weight: 700; margin: 0; }
+main button.danger { border-color: var(--red); color: var(--red); }
+main button.danger:hover:not(:disabled) { background: #fdecea; }
+.link-button { border: 0 !important; background: transparent !important; padding: 0 !important; min-height: 0 !important; color: var(--green-800) !important; text-decoration: underline; }
+
+/* ---- Gentle motion (all switched off by prefers-reduced-motion in index.css) ---- */
+.hero-card { position: relative; overflow: hidden; }
+.hero-herd { position: absolute; right: 0; left: 0; bottom: 0.3rem; height: 3rem; pointer-events: none; overflow: hidden; }
+.hero-herd span { position: absolute; bottom: 0; font-size: 2rem; line-height: 1; }
+.herd-cow { animation: herd-walk 22s linear infinite; }
+.herd-buffalo { animation: herd-walk 30s linear infinite; animation-delay: -12s; }
+.herd-bird { bottom: 1.6rem !important; font-size: 1.2rem !important; animation: herd-fly 16s linear infinite; }
+.herd-sun { right: 1rem; font-size: 1.5rem !important; animation: sway 3s ease-in-out infinite; transform-origin: bottom center; }
+@keyframes herd-walk {
+  from { transform: translateX(-3rem) scaleX(-1); left: 0; }
+  to { transform: translateX(-3rem) scaleX(-1); left: 100%; }
+}
+@keyframes herd-fly {
+  0% { left: -2rem; transform: translateY(0); }
+  50% { transform: translateY(-0.6rem); }
+  100% { left: 100%; transform: translateY(0); }
+}
+@keyframes sway { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+@keyframes pop-in { from { transform: translateY(8px) scale(0.97); } to { transform: none; } }
+@keyframes wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
+.animal-item, .stage-card, .home-section > * { animation: pop-in 0.35s ease-out backwards; }
+.animal-item:hover .animal-emoji { animation: wiggle 0.5s ease-in-out; }
+.animal-emoji { display: inline-block; transition: transform 0.2s; }
+main button:not(:disabled) { transition: transform 0.12s, box-shadow 0.15s, background 0.15s; }
+main button:not(:disabled):hover { transform: translateY(-1px); }
+main button:not(:disabled):active { transform: scale(0.96); }
+.bottom-nav button:active, .side-nav button:active { transform: scale(0.94); }

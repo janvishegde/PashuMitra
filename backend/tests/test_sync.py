@@ -601,7 +601,8 @@ def test_action_registry_matches_supported_actions() -> None:
     from app.services.sync_service import SUPPORTED_ACTIONS
 
     assert SUPPORTED_ACTIONS == {
-        "animal.upsert", "case.upsert", "vaccination.upsert", "breeding.upsert"}
+        "animal.upsert", "animal.delete", "case.upsert", "vaccination.upsert",
+        "breeding.upsert"}
     assert set(ACTION_HANDLERS) == SUPPORTED_ACTIONS
 
 
