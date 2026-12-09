@@ -75,7 +75,7 @@ Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: savin
 - Claim document checklist is a placeholder list (MV-8.2); no files are stored; export is text/JSON, no PDF.
 - Outbreak map: areas are ~11 km cells, only from cases saved after this change with location_sharing consent; demo cells are fictional. It shows farmer reports, not diagnoses. Basic SVG, no real basemap.
 - Roles (owner/member/paravet) are PROVISIONAL and UNCONFIRMED (MV-11.2). A paravet needs the owner's assisted_entry consent. There is no UI for member management or household switching yet (helpers exist).
-- Nothing calls the vet no-response expiry tick on a schedule.
+- Vet no-response tick runs in a background loop only when VET_TIMEOUT_WORKER_ENABLED=true (run in exactly one process; no leader election). Simulated only.
 - axe-core accessibility tests NOT done (needs a download; awaiting approval). Nothing tested on a real phone. KN text unreviewed.
 - `scripts/demo.sh` now seeds demo data; only its backend steps were exercised (migrate, seed, serve), not a clean-checkout run.
 - axe-core automated checks now exist (4 tabs, English, signed-out). Not covered: Kannada, signed-in panels, colour contrast on real devices, manual review.

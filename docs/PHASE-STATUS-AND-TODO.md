@@ -9,7 +9,7 @@
 | 3 | Identification and records | 🟡 | Embedding sync decision; server edit history; unknown-animal/duplicate flows polish | Consented muzzle photos, accuracy and thresholds (MV-3.1, 3.3) |
 | 4 | Voice | 🟡 | STT proxy (only if cloud STT chosen) | Mic and Kannada on phones (MV-4.2/4.3) |
 | 5 | Triage, RAG, reminders | 🟡 | Phone push notifications; reviewed corpus ingest | Vet review of questions, schedules, corpus (MV-5.1, 5.3, 5.7) |
-| 6 | Agent | 🟡 | Real integration adapters (blocked on external services); scheduler for expiry tick | Real vet trial of agent outcomes |
+| 6 | Agent | 🟡 | Real integration adapters (blocked on external services);  | Real vet trial of agent outcomes |
 | 7 | Vet discovery and coordination | 🟡 | Real directory ingestion (authorised sources only); map tiles decision; real SMS provider (needs account) | Real vets and GPS (MV-7.2, 7.4) |
 | 8 | Approval and claims | 🟡 | PDF export (new dependency); real insurer fields | Insurer view of claim needs (MV-8.2) |
 | 9 | Offline and assisted workflows | 🟡 | Member-management and household-switch screens; more offline E2E scenarios | Field test with paravet (MV-8.1) |

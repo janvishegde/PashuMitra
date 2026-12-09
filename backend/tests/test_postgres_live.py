@@ -409,3 +409,26 @@ def test_urgent_run_assigns_nearest_vets_only_with_consent_on_postgis(pg_engine:
     attempts = client.get(f"/api/v1/agent/runs/{run['run_id']}/contact-attempts").json()
     assert [a["vet_id"] for a in attempts] == [v["vet_id"] for v in cands["vets"][:2]]
     app.dependency_overrides.clear()
+
+
+def test_background_tick_expires_old_vet_request_on_postgres(pg_engine: Engine) -> None:
+    from datetime import UTC, datetime, timedelta
+
+    from app.core.worker import run_expiry_tick
+    from app.models.vet_contact import VetContactAttempt
+
+    app, client, factory = _pg_client(pg_engine)
+    case_id = _make_case(factory, urgent=True)
+    run = client.post("/api/v1/agent/runs", json={
+        "case_id": case_id, "objective": "Get a vet", "requested_action_type": "vet_request_send",
+        "retry_limit": 1,
+    }).json()
+    assert run_expiry_tick(factory, 30) == []
+    with factory() as db:
+        for a in db.query(VetContactAttempt).filter_by(run_id=uuid.UUID(run["run_id"])):
+            a.started_at = datetime.now(UTC) - timedelta(minutes=45)
+        db.commit()
+    assert run_expiry_tick(factory, 30) == [uuid.UUID(run["run_id"])]
+    attempts = client.get(f"/api/v1/agent/runs/{run['run_id']}/contact-attempts").json()
+    assert attempts[0]["outcome"] == "no_response"
+    app.dependency_overrides.clear()

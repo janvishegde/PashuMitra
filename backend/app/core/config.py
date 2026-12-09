@@ -39,6 +39,11 @@ class Settings(BaseSettings):
     # deployment. Empty means open only while REQUIRE_AUTH is off (development).
     knowledge_admin_phones: str = ""
     coop_admin_phones: str = ""
+    # Background check for vet requests nobody answered (BL-6.5, 7.7). Off by default so tests
+    # and local runs start nothing in the background; one process should run it.
+    vet_timeout_worker_enabled: bool = False
+    vet_timeout_interval_seconds: int = 60
+    vet_timeout_minutes: int = 30
     cors_allowed_origins: str = ""
     otp_provider: str = "mock"
     otp_ttl_seconds: int = 300

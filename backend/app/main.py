@@ -15,6 +15,7 @@ from app.api.vets import router as vets_router
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.core.security import SecurityHeadersMiddleware
+from app.core.worker import lifespan
 
 
 def create_app() -> FastAPI:
@@ -24,6 +25,7 @@ def create_app() -> FastAPI:
         title=settings.app_name,
         version="0.1.0",
         description="PashuMitra backend API and PostGIS/Agent foundation.",
+        lifespan=lifespan,
     )
     register_error_handlers(application)
     application.add_middleware(SecurityHeadersMiddleware)
@@ -32,7 +34,7 @@ def create_app() -> FastAPI:
         application.add_middleware(
             CORSMiddleware,
             allow_origins=origins,
-            allow_methods=["GET", "POST", "PATCH"],
+            allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
             allow_headers=["Authorization", "Content-Type"],
         )
     application.include_router(health_router)
