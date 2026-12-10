@@ -25,7 +25,7 @@ export function App() {
         {activeSection === 'home' ? (
           <HomePage onSelectSection={setActiveSection} />
         ) : activeSection === 'know' ? (
-          <KnowPage />
+          <KnowPage onFindVet={() => setActiveSection('act')} />
         ) : activeSection === 'watch' ? (
           <WatchPage />
         ) : activeSection === 'act' ? (

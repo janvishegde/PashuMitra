@@ -10,7 +10,7 @@ import { VoiceInput } from '../components/VoiceInput'
 import { useI18n } from '../i18n/useI18n'
 import type { AnimalRecord } from '../offline/types'
 
-export function KnowPage() {
+export function KnowPage({ onFindVet }: { onFindVet?: () => void }) {
   const { t } = useI18n()
   const [animals, setAnimals] = useState<AnimalRecord[]>([])
   const [species, setSpecies] = useState<string>(SPECIES_OPTIONS[0])
@@ -88,7 +88,7 @@ export function KnowPage() {
       )}
       {openId ? <AnimalProfilePanel animalId={openId} onClose={() => setOpenId(null)} /> : null}
       <PhotoPanel />
-      <AskPanel />
+      <AskPanel onFindVet={onFindVet} />
     </section>
   )
 }

@@ -5,10 +5,12 @@ import { getActiveSpeechProvider } from '../voice/providers'
 
 interface VoiceInputProps {
   onTranscript: (text: string) => void
+  /** Tells the parent when the mic starts and stops listening. */
+  onListening?: (listening: boolean) => void
 }
 
 /** Mic button that fills a text field. Typing always remains possible. */
-export function VoiceInput({ onTranscript }: VoiceInputProps) {
+export function VoiceInput({ onTranscript, onListening }: VoiceInputProps) {
   const { t, bcp47 } = useI18n()
   const provider = useMemo(() => getActiveSpeechProvider(), [])
   const stt = provider?.stt
@@ -25,6 +27,7 @@ export function VoiceInput({ onTranscript }: VoiceInputProps) {
     busy.current = true
     setMessage(null)
     setState('listening')
+    onListening?.(true)
     try {
       const result = await stt.listen(bcp47)
       onTranscript(result.transcript)
@@ -44,6 +47,7 @@ export function VoiceInput({ onTranscript }: VoiceInputProps) {
     } finally {
       busy.current = false
       setState('idle')
+      onListening?.(false)
     }
   }
 

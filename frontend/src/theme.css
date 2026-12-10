@@ -1,22 +1,26 @@
 /* Visual polish layer. Loaded after App.css; only restyles, adds no behaviour. */
 :root {
-  --green-900: #0f3d14;
-  --green-800: #1b5e20;
-  --green-700: #2e7d32;
-  --green-100: #e8f5e9;
-  --green-50: #f3faf4;
-  --ink: #14221a;
-  --ink-soft: #3d5143;
-  --line: #d6e3d8;
-  --amber: #f9a825;
-  --red: #b3261e;
+  /* Palette from the Stitch design (primary #245C43, warm #F8F7F1, sage #E7F0E8) */
+  --green-900: #183f30;
+  --green-800: #245c43;
+  --green-700: #2f7556;
+  --green-100: #e7f0e8;
+  --green-50: #f3f2ec;
+  --ink: #24332b;
+  --ink-soft: #4d5b52;
+  --line: #d5ddd6;
+  --amber: #d99143;
+  --amber-soft: #fdf3e7;
+  --warning: #a8442b;
+  --warning-soft: #fdece7;
+  --red: #a8442b;
   --radius: 14px;
   --shadow-sm: 0 1px 2px rgba(15, 61, 20, 0.06), 0 1px 3px rgba(15, 61, 20, 0.08);
   --shadow-md: 0 6px 18px rgba(15, 61, 20, 0.12);
 }
 
 body {
-  background: linear-gradient(180deg, #eaf4ec 0%, #f6f9f6 320px);
+  background: #f8f7f1;
   color: var(--ink);
 }
 h1, h2, h3 { color: var(--green-900); letter-spacing: -0.01em; }
@@ -300,3 +304,36 @@ main button:not(:disabled):hover { transform: translateY(-1px); }
 main button:not(:disabled):active { transform: scale(0.96); }
 .bottom-nav button:active, .side-nav button:active { transform: scale(0.94); }
 .photo-preview { display: block; max-width: 12rem; max-height: 12rem; border-radius: var(--radius, 12px); margin: 0.5rem 0; object-fit: cover; }
+
+/* ---- Ask PashuMitra (Stitch design): chat + emergency checklist ---- */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ask-heading { margin-top: 1.5rem; }
+.ask-notice { background: var(--green-100); border: 1px solid var(--line); border-radius: 12px; padding: 0.7rem 0.9rem; margin: 0.5rem 0 1rem; }
+.ask-grid { display: grid; gap: 1rem; grid-template-columns: 1fr; align-items: start; }
+@media (min-width: 1100px) { .ask-grid { grid-template-columns: 7fr 5fr; } }
+.ask-card { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 1rem 1.1rem; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 0.7rem; }
+.ask-card--warn { border-color: var(--warning); }
+.ask-card h3 { margin: 0; }
+.ask-card-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--line); }
+.mic-badge { background: var(--green-100); color: var(--green-900); border-radius: 999px; padding: 0.2rem 0.7rem; font-size: 0.8rem; font-weight: 600; }
+.mic-badge--on { background: var(--amber-soft); color: #5c350b; animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 6px rgba(217, 145, 67, 0.25); } }
+.chat { list-style: none; margin: 0; padding: 0 0.2rem 0 0; display: flex; flex-direction: column; gap: 0.9rem; max-height: 24rem; overflow-y: auto; }
+.chat-empty { color: var(--ink-soft); }
+.chat-pair { display: flex; flex-direction: column; gap: 0.5rem; }
+.bubble { margin: 0; padding: 0.7rem 0.9rem; border-radius: 16px; max-width: 90%; }
+.bubble--user { align-self: flex-end; background: var(--green-800); color: #fff; }
+.bubble--bot { align-self: flex-start; background: #f8f7f1; border: 1px solid var(--line); }
+.bubble-label { font-weight: 700; color: var(--green-800); margin: 0 0 0.2rem; font-size: 0.85rem; }
+.bubble p { margin: 0.2rem 0; }
+.chat-row { display: flex; gap: 0.5rem; }
+.chat-row input { flex: 1; min-width: 0; }
+.muted { color: var(--ink-soft); margin: 0; }
+.check-q { border: 1px solid var(--line); background: #f8f7f1; border-radius: 12px; padding: 0.7rem; margin: 0; }
+.check-q legend { font-weight: 600; padding: 0 0.3rem; }
+.check-opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; margin-top: 0.4rem; }
+main .check-opt { background: #fff; color: var(--ink); border: 1px solid var(--line); min-height: 2.6rem; }
+main .check-opt.is-on.check-opt--no { background: var(--green-800); color: #fff; border-color: var(--green-800); }
+main .check-opt.is-on.check-opt--yes, main .check-opt.is-on.check-opt--unsure { background: var(--warning-soft); color: #7a2a16; border-color: var(--warning); }
+.escalation { background: var(--warning-soft); color: #7a2a16; border: 1px solid var(--warning); border-radius: 12px; padding: 0.8rem; }
+.escalation p { margin: 0 0 0.5rem; }

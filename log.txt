@@ -1137,3 +1137,5 @@ Backend 194 passed + 9 skipped + 1 xfail. NOT built: reminders, vaccination/bree
 2026-12-10  Animal edit + soft delete (migration 0019, animal.delete sync), native KN/HI wording, hero/animal animations. Backend 255 passed; Vitest 284; Playwright 27.
 
 2026-12-10  Ask fixed (DB down + empty KB): SAMPLE en/kn/hi knowledge seed, Indic tokenizer; photo picker allows gallery + preview; mic on Ask/edit name.
+
+2026-12-10  Stitch UI (1 screen: Ask + emergency checklist) applied: palette, chat Ask panel, checklist, en/kn/hi strings. Vitest 284, Playwright non-fullstack passing.

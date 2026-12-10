@@ -150,3 +150,9 @@ Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: savin
 - Answers come in the language of the question (en/kn/hi sample texts, matched by words, with a 4-letter prefix match for Kannada/Hindi endings). An English question in a Kannada screen gets an English answer: real machine translation needs a service and your approval. Kannada/Hindi sample text is my draft, not reviewed.
 - Photo pickers no longer force the camera (gallery works), and show a preview. The in-browser model needs `public/models/dinov2-small-int8.onnx`; matching accuracy on real muzzle photos is not validated.
 - Mic added to the Ask box (now appends) and the edit-animal name. Hindi/Kannada speech depends on the phone browser; not tested on a real phone.
+
+## Stitch UI import (2026-12-10)
+- The Stitch zip contained ONE screen (`code.html`, "Ask PashuMitra & Emergency Triage"), a static Tailwind-CDN mock with fake chat text and links to screens that were not in the zip (home, animals, health, vets, cases, family approval, insurance, settings). I did not import its HTML, Tailwind CDN, Google Fonts or Material icons (an offline-first app must not depend on CDNs); I re-built the design in our own CSS/React.
+- Applied: the Stitch colour palette app-wide, a chat-style Ask panel (bubbles, mic badge, text + mic + send), a safety notice, and the 3-question Emergency Warning Checklist (Yes/No/Not sure; Yes or Not sure shows "call a vet now" and a button to the Act page). Strings are in en/kn/hi.
+- The checklist questions come from the mock and are NOT vet-reviewed; they only ever advise calling a vet. Fonts are system fonts (Stitch's Instrument Sans / Wix Madefor are not bundled). The other seven Stitch screens do not exist yet, so the rest of the app keeps its current layout in the new palette. Send the other screens' exports to restyle them.
+- Full-stack Playwright tests were not re-run after this change (database stopped).
