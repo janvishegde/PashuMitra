@@ -1139,3 +1139,5 @@ Backend 194 passed + 9 skipped + 1 xfail. NOT built: reminders, vaccination/bree
 2026-12-10  Ask fixed (DB down + empty KB): SAMPLE en/kn/hi knowledge seed, Indic tokenizer; photo picker allows gallery + preview; mic on Ask/edit name.
 
 2026-12-10  Stitch UI (1 screen: Ask + emergency checklist) applied: palette, chat Ask panel, checklist, en/kn/hi strings. Vitest 284, Playwright non-fullstack passing.
+
+2026-12-10  Stitch 5-screen mobile design applied (Home/Know/Watch/Act/Ask), wired to local data + backend sync; Mark done / Reschedule vaccinations; Ask tab.

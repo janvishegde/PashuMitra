@@ -6,8 +6,8 @@ import { BottomNav } from './components/BottomNav'
 import { HomePage } from './pages/HomePage'
 import { ActPage } from './pages/ActPage'
 import { WatchPage } from './pages/WatchPage'
+import { AskPage } from './pages/AskPage'
 import { KnowPage } from './pages/KnowPage'
-import { PlaceholderPage } from './pages/PlaceholderPage'
 import { useI18n } from './i18n/useI18n'
 import { useReminderNotifications } from './reminders/useReminderNotifications'
 
@@ -25,17 +25,14 @@ export function App() {
         {activeSection === 'home' ? (
           <HomePage onSelectSection={setActiveSection} />
         ) : activeSection === 'know' ? (
-          <KnowPage onFindVet={() => setActiveSection('act')} />
+          <KnowPage />
         ) : activeSection === 'watch' ? (
-          <WatchPage />
+          <WatchPage onGoTo={setActiveSection} />
         ) : activeSection === 'act' ? (
           <ActPage />
-        ) : (
-          <PlaceholderPage
-            section={activeSection}
-            onBackHome={() => setActiveSection('home')}
-          />
-        )}
+        ) : activeSection === 'ask' ? (
+          <AskPage onFindVet={() => setActiveSection('act')} />
+        ) : null}
       </main>
 
       <BottomNav

@@ -1,33 +1,26 @@
-import { listActiveAnimals } from '../animals/activeHousehold'
 import { PhotoPanel } from '../components/PhotoPanel'
 import { AnimalProfilePanel } from '../components/AnimalProfilePanel'
-import { useEffect, useState, type FormEvent } from 'react'
-import { liveQuery } from 'dexie'
+import { useRef, useState, type FormEvent } from 'react'
 import { SPECIES_OPTIONS, AnimalFormError, animalService } from '../animals/animalService'
 import { AnimalListItem } from '../components/AnimalListItem'
-import { AskPanel } from '../components/AskPanel'
 import { VoiceInput } from '../components/VoiceInput'
 import { useI18n } from '../i18n/useI18n'
-import type { AnimalRecord } from '../offline/types'
+import { Icon } from '../components/Icon'
+import { useLiveRecords } from '../data/useLiveRecords'
 
-export function KnowPage({ onFindVet }: { onFindVet?: () => void }) {
+export function KnowPage() {
   const { t } = useI18n()
-  const [animals, setAnimals] = useState<AnimalRecord[]>([])
+  const { animals: all, summary } = useLiveRecords()
+  const animals = [...all].sort((a, b) => b.created_at.localeCompare(a.created_at))
   const [species, setSpecies] = useState<string>(SPECIES_OPTIONS[0])
   const [name, setName] = useState('')
   const [tag, setTag] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
-
-  useEffect(() => {
-    const sub = liveQuery(() => listActiveAnimals()).subscribe({
-      next: (rows) =>
-        setAnimals([...rows].sort((a, b) => b.created_at.localeCompare(a.created_at))),
-      error: () => {},
-    })
-    return () => sub.unsubscribe()
-  }, [])
+  const [query, setQuery] = useState('')
+  const [filter, setFilter] = useState<'all' | 'healthy' | 'attention'>('all')
+  const photoRef = useRef<HTMLDivElement>(null)
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
@@ -39,17 +32,69 @@ export function KnowPage({ onFindVet }: { onFindVet?: () => void }) {
       setTag('')
       setSaved(true)
     } catch (e) {
-      setError(
-        e instanceof AnimalFormError ? t(`err.${e.code}`) : t('know.saveFailed'),
-      )
+      setError(e instanceof AnimalFormError ? t(`err.${e.code}`) : t('know.saveFailed'))
     }
   }
 
+  const q = query.trim().toLowerCase()
+  const shown = animals.filter((a) => {
+    const st = summary.byAnimal.get(a.animal_id)?.status ?? 'healthy'
+    if (filter === 'healthy' && st !== 'healthy') return false
+    if (filter === 'attention' && st === 'healthy') return false
+    return !q || `${a.name_or_label ?? ''} ${a.gov_tag_id ?? ''}`.toLowerCase().includes(q)
+  })
+  const nAttention = summary.attentionIds.length
+  const chips: ReadonlyArray<['all' | 'healthy' | 'attention', string, number]> = [
+    ['all', t('know.fAll'), animals.length],
+    ['healthy', t('status.healthy'), animals.length - nAttention],
+    ['attention', t('status.attention'), nAttention],
+  ]
+
   return (
     <section className="know-page" aria-labelledby="know-heading">
-      <h1 id="know-heading">{t('know.title')}</h1>
+      <div className="page-head">
+        <div>
+          <p className="page-eyebrow">{t('nav.know')} · {t('nav.know.hint')}</p>
+          <h1 id="know-heading">{t('know.yourAnimals')} ({animals.length})</h1>
+        </div>
+        <button type="button" className="btn-primary" onClick={() => photoRef.current?.scrollIntoView?.({ behavior: 'smooth' })}>
+          <Icon name="camera" size={18} /> {t('know.identify')}
+        </button>
+      </div>
 
-      <form className="animal-form" onSubmit={onSubmit}>
+      <div className="search-box">
+        <Icon name="search" size={20} />
+        <input
+          type="search"
+          aria-label={t('know.search')}
+          placeholder={t('know.search')}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+      </div>
+      <div className="chips" role="group" aria-label={t('know.yourAnimals')}>
+        {chips.map(([id, label, n]) => (
+          <button key={id} type="button" aria-pressed={filter === id} className={filter === id ? 'chip is-on' : 'chip'} onClick={() => setFilter(id)}>
+            {label} ({n})
+          </button>
+        ))}
+      </div>
+
+      {animals.length === 0 ? (
+        <p>{t('know.empty')}</p>
+      ) : shown.length === 0 ? (
+        <p>{t('know.noMatch')}</p>
+      ) : (
+        <ul className="animal-list">
+          {shown.map((a) => (
+            <AnimalListItem key={a.animal_id} animal={a} summary={summary.byAnimal.get(a.animal_id)} onOpen={() => setOpenId(a.animal_id)} />
+          ))}
+        </ul>
+      )}
+      {openId ? <AnimalProfilePanel animalId={openId} onClose={() => setOpenId(null)} /> : null}
+
+      <form className="animal-form card" id="add" onSubmit={onSubmit}>
+        <h2>{t('home.addAnimal')}</h2>
         <label>
           {t('know.animalType')}
           <select value={species} onChange={(e) => setSpecies(e.target.value)}>
@@ -71,24 +116,12 @@ export function KnowPage({ onFindVet }: { onFindVet?: () => void }) {
         <VoiceInput onTranscript={setName} />
         <button type="submit">{t('know.save')}</button>
         {error ? <p role="alert" className="form-error">{error}</p> : null}
-        {saved ? (
-          <p role="status" className="form-ok">{t('know.saved')}</p>
-        ) : null}
+        {saved ? <p role="status" className="form-ok">{t('know.saved')}</p> : null}
       </form>
 
-      <h2>{t('know.listTitle')} ({animals.length})</h2>
-      {animals.length === 0 ? (
-        <p>{t('know.empty')}</p>
-      ) : (
-        <ul className="animal-list">
-          {animals.map((a) => (
-            <AnimalListItem key={a.animal_id} animal={a} onOpen={() => setOpenId(a.animal_id)} />
-          ))}
-        </ul>
-      )}
-      {openId ? <AnimalProfilePanel animalId={openId} onClose={() => setOpenId(null)} /> : null}
-      <PhotoPanel />
-      <AskPanel onFindVet={onFindVet} />
+      <div ref={photoRef}>
+        <PhotoPanel />
+      </div>
     </section>
   )
 }

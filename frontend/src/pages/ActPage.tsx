@@ -2,6 +2,7 @@ import { ClaimPanel } from '../components/ClaimPanel'
 import { AgentRunViewer } from '../components/AgentRunViewer'
 import { SimulatedBadge } from '../components/SimulatedBadge'
 import { useState } from 'react'
+import { useLiveRecords } from '../data/useLiveRecords'
 import { SignInPanel } from '../components/SignInPanel'
 import { ApprovalsPanel } from '../components/ApprovalsPanel'
 import { VetMap } from '../components/VetMap'
@@ -16,6 +17,8 @@ export function ActPage() {
   const [consent, setConsent] = useState(false)
   const [status, setStatus] = useState<Status>('idle')
   const [result, setResult] = useState<NearbyResult | null>(null)
+  const [target, setTarget] = useState<string | null>(null)
+  const { summary, nameOf } = useLiveRecords()
   const [here, setHere] = useState<{ lat: number; lon: number } | null>(null)
 
   function search() {
@@ -45,7 +48,12 @@ export function ActPage() {
   const busy = status === 'locating' || status === 'searching'
   return (
     <section className="act-page" aria-labelledby="act-heading">
-      <h1 id="act-heading">{t('act.title')}</h1>
+      <div className="page-head">
+        <div>
+          <p className="page-eyebrow">{t('nav.act')} · {t('nav.act.hint')}</p>
+          <h1 id="act-heading">{t('act.title')}</h1>
+        </div>
+      </div>
       <p className="triage-notice" role="note">{t('act.simulated')}</p>
 
       <label className="consent-row">
@@ -67,20 +75,29 @@ export function ActPage() {
           {result.vets.length === 0 ? (
             <p>{t('act.none')}</p>
           ) : (
-            <ul className="animal-list">
+            <ul className="vet-list">
               {result.vets.map((v) => (
-                <li key={v.vet_id}>
-                  <strong>{v.name}</strong>
-                  <span>{v.role === 'paravet' ? t('act.paravet') : t('act.vet')}</span>
-                  <span>{v.distance_km.toFixed(1)} km</span>
-                  <SimulatedBadge show={Boolean(v.is_simulated)} />
-                  <a href={`tel:${v.contact_phone}`}>{v.contact_phone}</a>
+                <li key={v.vet_id} className="vet-card">
+                  <span className="vet-avatar" aria-hidden="true">{v.name.replace(/^Dr\.?\s*/i, '').charAt(0)}</span>
+                  <div className="vet-main">
+                    <div className="vet-top">
+                      <span className="pill pill--healthy">{v.role === 'paravet' ? t('act.paravet') : t('act.vet')}</span>
+                      <span className="mono muted">{v.distance_km.toFixed(1)} km</span>
+                    </div>
+                    <h2 className="card-title">{v.name}</h2>
+                    <SimulatedBadge show={Boolean(v.is_simulated)} />
+                    <a href={`tel:${v.contact_phone}`}>{v.contact_phone}</a>
+                  </div>
+                  <button type="button" className="btn-primary vet-pick" onClick={() => setTarget(v.name)}>
+                    {t('act.prepare', { name: v.name })}
+                  </button>
                 </li>
               ))}
             </ul>
           )}
         </>
       ) : null}
+      {target ? <p role="status" className="vet-target">{t('act.to', { name: target })}{summary.attentionIds[0] ? ` · ${nameOf(summary.attentionIds[0])}` : ''}</p> : null}
       <CaseSummaryPanel location={here} shareLocation={consent} />
       <ClaimPanel />
       <SignInPanel />

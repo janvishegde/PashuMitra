@@ -2,13 +2,25 @@ import { useState, type FormEvent } from 'react'
 import { AnimalFormError, SPECIES_OPTIONS, animalService } from '../animals/animalService'
 import { VoiceInput } from './VoiceInput'
 import { useI18n } from '../i18n/useI18n'
+import type { AnimalSummary } from '../animals/livestockSummary'
 import type { AnimalRecord } from '../offline/types'
+import { speciesEmoji } from '../animals/speciesEmoji'
+import { useStatusNote } from '../data/useStatusNote'
+import { StatusBadge } from './StatusBadge'
 
-const speciesEmoji = (species: string) => (species === 'buffalo' ? '🐃' : '🐄')
 
 /** One saved animal with its Edit and Delete actions (delete asks first). */
-export function AnimalListItem({ animal, onOpen }: { animal: AnimalRecord; onOpen: () => void }) {
+export function AnimalListItem({
+  animal,
+  summary,
+  onOpen,
+}: {
+  animal: AnimalRecord
+  summary?: AnimalSummary
+  onOpen: () => void
+}) {
   const { t } = useI18n()
+  const note = useStatusNote()
   const [mode, setMode] = useState<'view' | 'edit' | 'confirm'>('view')
   const [species, setSpecies] = useState(animal.species)
   const [name, setName] = useState(animal.name_or_label ?? '')
@@ -79,14 +91,16 @@ export function AnimalListItem({ animal, onOpen }: { animal: AnimalRecord; onOpe
   }
 
   return (
-    <li className="animal-item">
+    <li className={`animal-item${summary?.status === 'attention' ? ' animal-item--warn' : ''}`}>
       <span className="animal-emoji" aria-hidden="true">{speciesEmoji(animal.species)}</span>
       <div className="animal-main">
         <button type="button" className="link-button" onClick={onOpen}>
           <strong>{label}</strong>
         </button>
+        {summary ? <StatusBadge status={summary.status} /> : null}
         <span>{speciesName(animal.species)}</span>
         <span>{animal.gov_tag_id ? `${t('know.tagLabel')} ${animal.gov_tag_id}` : t('know.noTag')}</span>
+        {summary && summary.status !== 'healthy' ? <span className="animal-note">{note(summary)}</span> : null}
       </div>
       {mode === 'confirm' ? (
         <div className="animal-confirm" role="alertdialog" aria-label={t('know.deleteAsk', { name: label })}>

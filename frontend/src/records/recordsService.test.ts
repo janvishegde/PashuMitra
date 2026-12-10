@@ -53,3 +53,20 @@ describe('saving', () => {
     expect(await testDb.sync_queue.count()).toBe(0)
   })
 })
+
+describe('reschedule and mark done', () => {
+  it('reschedules the same record (queued as an update) and marks done as a new given-today record', async () => {
+    const d = createPashuMitraDB(`${PASHUMITRA_DB_NAME}_rs_${crypto.randomUUID()}`)
+    await ensureDbOpen(d)
+    const svc = createRecordsService(d)
+    const v = await svc.addVaccination({ animal_id: 'a', vaccine_name: 'FMD', given_on: '2026-06-01', next_due_on: '2026-12-01' })
+    await svc.rescheduleVaccination(v.record_id, '2026-12-20')
+    expect((await d.vaccinations.get(v.record_id))?.next_due_on).toBe('2026-12-20')
+    expect((await d.sync_queue.where('entity_id').equals(v.record_id).count())).toBe(2)
+    await expect(svc.rescheduleVaccination(v.record_id, '2026-01-01')).rejects.toMatchObject({ code: 'dueBeforeGiven' })
+    await expect(svc.rescheduleVaccination(v.record_id, 'nope')).rejects.toMatchObject({ code: 'badDate' })
+    const done = await svc.markVaccinationDone(v.record_id, '2026-12-10')
+    expect(done).toMatchObject({ vaccine_name: 'FMD', given_on: '2026-12-10', next_due_on: null })
+    await d.delete()
+  })
+})

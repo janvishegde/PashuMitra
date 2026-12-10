@@ -18,6 +18,7 @@ const NAV_ITEMS: ReadonlyArray<{
   { id: 'know', label: 'nav.know', hint: 'nav.know.hint', icon: 'tag' },
   { id: 'watch', label: 'nav.watch', hint: 'nav.watch.hint', icon: 'eye' },
   { id: 'act', label: 'nav.act', hint: 'nav.act.hint', icon: 'pin' },
+  { id: 'ask', label: 'nav.ask', hint: 'nav.ask.hint', icon: 'mic' },
 ]
 
 export function BottomNav({ activeSection, onSelectSection }: BottomNavProps) {

@@ -1,115 +1,93 @@
-import { listActiveAnimals } from '../animals/activeHousehold'
-import { useEffect, useState } from 'react'
-import { liveQuery } from 'dexie'
+import { useState } from 'react'
+import type { NavSection } from '../components/AppHeader'
+import { Icon } from '../components/Icon'
 import { RecordsPanel } from '../components/RecordsPanel'
+import { useLiveRecords, todayIso } from '../data/useLiveRecords'
 import { useI18n } from '../i18n/useI18n'
-import type { AnimalRecord } from '../offline/types'
-import { evaluateTriage, triageRules, type Answer } from '../triage/triage'
-import { triageCaseService } from '../triage/triageCase'
+import { RecordError, recordsService } from '../records/recordsService'
+import type { Reminder } from '../reminders/reminders'
 
-const ANSWERS: Answer[] = ['yes', 'no', 'unsure']
+/** WATCH: vaccination and breeding reminders, with Mark done and Reschedule. */
+export function WatchPage({ onGoTo }: { onGoTo?: (s: NavSection) => void }) {
+  const { t } = useI18n()
+  const { reminders, nameOf, tagOf } = useLiveRecords()
+  const [editing, setEditing] = useState<string | null>(null)
+  const [date, setDate] = useState('')
+  const [errorKey, setErrorKey] = useState<string | null>(null)
 
-/** One position fix, or null if unavailable or refused. Never blocks saving the case. */
-function currentPosition(): Promise<{ latitude: number; longitude: number } | null> {
-  return new Promise((resolve) => {
-    if (!('geolocation' in navigator)) return resolve(null)
-    navigator.geolocation.getCurrentPosition(
-      (p) => resolve({ latitude: p.coords.latitude, longitude: p.coords.longitude }),
-      () => resolve(null),
-      { enableHighAccuracy: false, timeout: 10_000, maximumAge: 300_000 },
-    )
-  })
-}
+  const title = (r: Reminder) => {
+    const name = nameOf(r.animal_id) || t('know.unnamed')
+    const tag = tagOf(r.animal_id)
+    const who = tag ? `${name} (${tag})` : name
+    if (r.kind === 'vaccination_due') return t('watch.vaccLine', { who, vaccine: r.detail })
+    return r.kind === 'pregnancy_check' ? t('watch.pregLine', { who }) : t('watch.calvLine', { who })
+  }
+  const when = (r: Reminder) =>
+    r.days_until < 0 ? t('watch.overdue', { n: -r.days_until }) : r.days_until === 0 ? t('watch.dueToday') : t('watch.dueIn', { n: r.days_until })
 
-export function WatchPage() {
-  const { t, lang } = useI18n()
-  const [animals, setAnimals] = useState<AnimalRecord[]>([])
-  const [animalId, setAnimalId] = useState('')
-  const [answers, setAnswers] = useState<Record<string, Answer>>({})
-  const [saved, setSaved] = useState(false)
-  const [shareArea, setShareArea] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    const sub = liveQuery(() => listActiveAnimals()).subscribe({ next: setAnimals, error: () => {} })
-    return () => sub.unsubscribe()
-  }, [])
-
-  const result = evaluateTriage(answers)
-  const label = (a: Answer) => t(`watch.${a}`)
-
-  async function save() {
-    setError(null)
-    setSaved(false)
+  async function run(fn: () => Promise<unknown>) {
+    setErrorKey(null)
     try {
-      const position = shareArea ? await currentPosition() : null
-      await triageCaseService.saveChecklistAsCase(animalId, answers, position)
-      setSaved(true)
-      setAnswers({})
-    } catch {
-      setError(t('watch.saveFailed'))
+      await fn()
+      setEditing(null)
+    } catch (e) {
+      setErrorKey(e instanceof RecordError ? `rec.err.${e.code}` : 'rec.err.failed')
     }
   }
 
   return (
     <section className="watch-page" aria-labelledby="watch-heading">
-      <h1 id="watch-heading">{t('watch.title')}</h1>
-      <p className="triage-notice" role="note">{t('watch.unreviewed')}</p>
-
-      <label className="animal-form">
-        {t('watch.animal')}
-        <select value={animalId} onChange={(e) => setAnimalId(e.target.value)}>
-          <option value="">—</option>
-          {animals.map((a) => (
-            <option key={a.animal_id} value={a.animal_id}>
-              {a.name_or_label || t('know.unnamed')} ({a.gov_tag_id ?? t('know.noTag')})
-            </option>
-          ))}
-        </select>
-      </label>
-
-      <ol className="triage-list">
-        {triageRules.questions.map((q) => (
-          <li key={q.id}>
-            <p>{lang === 'kn' ? q.text_kn : lang === 'hi' ? q.text_hi : q.text}</p>
-            <div role="group" aria-label={q.text} className="triage-answers">
-              {ANSWERS.map((a) => (
-                <button
-                  key={a}
-                  type="button"
-                  aria-pressed={answers[q.id] === a}
-                  className={answers[q.id] === a ? 'triage-answer triage-answer--on' : 'triage-answer'}
-                  onClick={() => setAnswers((prev) => ({ ...prev, [q.id]: a }))}
-                >
-                  {label(a)}
-                </button>
-              ))}
-            </div>
-          </li>
-        ))}
-      </ol>
-
-      <div
-        role="status"
-        aria-live="polite"
-        className={`triage-result triage-result--${result.urgency}`}
-      >
-        {result.message[lang]}
+      <div className="page-head">
+        <div>
+          <p className="page-eyebrow">{t('nav.watch')} · {t('nav.watch.hint')}</p>
+          <h1 id="watch-heading">{t('watch.pageTitle')}</h1>
+        </div>
+        <button type="button" className="pill-link" onClick={() => onGoTo?.('ask')}>
+          <Icon name="alert" size={16} /> {t('watch.triagePill')}
+        </button>
       </div>
+      <p className="muted">{t('watch.reminderNote')}</p>
 
-      <label className="consent-row">
-        <input type="checkbox" checked={shareArea} onChange={(e) => setShareArea(e.target.checked)} />
-        {t('watch.area')}
-      </label>
-      <button
-        type="button"
-        disabled={!animalId || result.urgency === 'incomplete'}
-        onClick={() => void save()}
-      >
-        {t('watch.save')}
-      </button>
-      {saved ? <p role="status" className="form-ok">{t('watch.saved')}</p> : null}
-      {error ? <p role="alert" className="form-error">{error}</p> : null}
+      {reminders.length === 0 ? <p>{t('watch.noReminders')}</p> : null}
+      <ul className="reminder-list">
+        {reminders.map((r) => {
+          const vaccine = r.kind === 'vaccination_due'
+          const recordId = r.id.slice(r.id.indexOf(':') + 1)
+          return (
+            <li key={r.id} className={`reminder reminder--${r.status}`}>
+              <div className="reminder-top">
+                <span className={`pill pill--${r.status}`}>{when(r)}</span>
+                <span className="mono muted">{r.due_on}</span>
+              </div>
+              <h2 className="card-title">{title(r)}</h2>
+              {vaccine ? (
+                editing === r.id ? (
+                  <div className="reminder-edit">
+                    <label>
+                      {t('watch.newDate')}
+                      <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+                    </label>
+                    <button type="button" onClick={() => void run(() => recordsService.rescheduleVaccination(recordId, date))}>
+                      {t('watch.saveDate')}
+                    </button>
+                    <button type="button" onClick={() => setEditing(null)}>{t('know.cancel')}</button>
+                  </div>
+                ) : (
+                  <div className="reminder-actions">
+                    <button type="button" onClick={() => { setEditing(r.id); setDate(r.due_on); setErrorKey(null) }}>
+                      {t('watch.reschedule')}
+                    </button>
+                    <button type="button" className="btn-primary" onClick={() => void run(() => recordsService.markVaccinationDone(recordId, todayIso()))}>
+                      {t('watch.markDone')}
+                    </button>
+                  </div>
+                )
+              ) : null}
+            </li>
+          )
+        })}
+      </ul>
+      {errorKey ? <p role="alert" className="form-error">{t(errorKey as never)}</p> : null}
       <RecordsPanel />
     </section>
   )

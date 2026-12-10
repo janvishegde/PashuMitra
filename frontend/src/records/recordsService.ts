@@ -69,6 +69,31 @@ export function createRecordsService(database: PashuMitraDB = defaultDb) {
       })
       return record
     },
+    /** Changes the next-due date of a saved vaccination; queued as an update of the same record. */
+    async rescheduleVaccination(recordId: string, nextDueOn: string): Promise<void> {
+      if (!isValidDate(nextDueOn)) throw new RecordError('badDate')
+      const opened = await ensureDbOpen(database)
+      await opened.transaction('rw', opened.vaccinations, opened.sync_queue, async () => {
+        const row = await opened.vaccinations.get(recordId)
+        if (!row) throw new RecordError('noAnimal')
+        if (nextDueOn < row.given_on) throw new RecordError('dueBeforeGiven')
+        await opened.vaccinations.put({ ...row, next_due_on: nextDueOn })
+        await queue.enqueueAction({
+          action_type: 'vaccination.upsert', entity_type: 'vaccination', entity_id: recordId,
+          payload: {
+            animal_id: row.animal_id, vaccine_name: row.vaccine_name, given_on: row.given_on,
+            next_due_on: nextDueOn, notes: row.notes ?? null,
+          },
+        })
+      })
+    },
+    /** "Mark done": records that the same vaccine was given on `givenOn`, which clears the reminder. */
+    async markVaccinationDone(recordId: string, givenOn: string): Promise<VaccinationRecord> {
+      const opened = await ensureDbOpen(database)
+      const row = await opened.vaccinations.get(recordId)
+      if (!row) throw new RecordError('noAnimal')
+      return this.addVaccination({ animal_id: row.animal_id, vaccine_name: row.vaccine_name, given_on: givenOn })
+    },
     async addBreeding(input: BreedingInput): Promise<BreedingRecord> {
       const clean = validateBreeding(input)
       const opened = await ensureDbOpen(database)

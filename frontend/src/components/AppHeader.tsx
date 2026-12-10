@@ -6,7 +6,7 @@ import { LanguagePicker } from './LanguagePicker'
 import { Icon } from './Icon'
 import { useI18n } from '../i18n/useI18n'
 
-export type NavSection = 'home' | 'know' | 'watch' | 'act'
+export type NavSection = 'home' | 'know' | 'watch' | 'act' | 'ask'
 
 interface AppHeaderProps {
   onLogoClick: () => void
@@ -25,7 +25,7 @@ export function AppHeader({ onLogoClick }: AppHeaderProps) {
         <span className="brand-mark"><Icon name="heart" size={24} /></span>
         <span className="brand-text">
           <span className="brand-title">PashuMitra</span>
-          <span className="brand-subtitle">{t('shell.subtitle')}</span>
+          <span className="brand-subtitle">{t('home.greeting')}</span>
         </span>
       </button>
 
