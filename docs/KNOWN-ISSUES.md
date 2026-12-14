@@ -214,7 +214,8 @@ Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: savin
 
 ## New look from the screenshot-perfect design (2026-12-14)
 - Taken from that repository: colours, side menu and bottom bar, logo, Home layout, animal cards and filters. Its app code and demo data were not used.
-- Its fonts (Inter, Plus Jakarta Sans, Noto Sans Kannada) are named but **not bundled**: a phone without them shows its own font.
+- Its fonts (Inter, Plus Jakarta Sans, Noto Sans Kannada) are bundled, Latin and Kannada parts only (about 273 kB, saved for offline use). Hindi (Devanagari) uses the phone's own font.
+- `npm audit` reports 4 moderate issues in `glob`/`minimatch`, used by the build tooling; the font packages have no dependencies. Not fixed here.
 - Its animal photos are stored on Lovable's servers, not in the repository. A card shows a photo saved on this phone, otherwise a paw.
 - Not copied: the Farmer / Paravet / Cooperative switcher (no paravet or cooperative screens yet), insurance and agent-activity menu items, the collapse-menu button.
 - Menu names changed from Home, KNOW, WATCH, ACT, Ask to Home, Animals, Health, Assistant, Find a vet. "Know · Watch · Act" is under the logo on wide screens.

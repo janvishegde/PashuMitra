@@ -85,3 +85,5 @@ No database migration. Two new browser tests run the request, approval, simulate
 | Secret scan | no likely secrets |
 
 Backend unchanged, so its tests were not run again. Screens were looked at in headless Chromium at 390 and 1440 px in English and Kannada. Browser tests were updated for the new menu names.
+
+Fonts added the same day: 308 Vitest and 43 Playwright pass again. The built app was installed in headless Chromium, the network cut and the page reloaded: all three fonts loaded and no request went to another site.

@@ -3,6 +3,8 @@
  * harvest amber, rounded white cards, a side menu on wide screens and a bottom bar on phones.
  * Base element rules are in index.css.
  */
+@import './fonts.css';
+
 :root {
   --bg: #f7f4e9;
   --card: #ffffff;
@@ -26,8 +28,8 @@
   --radius-card: 20px;
   --shadow-card: 0 1px 2px rgba(23, 77, 53, 0.06), 0 10px 28px -16px rgba(23, 77, 53, 0.22);
   --shadow-lift: 0 2px 4px rgba(23, 77, 53, 0.08), 0 18px 40px -18px rgba(23, 77, 53, 0.35);
-  --font-body: Inter, 'Noto Sans Kannada', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-display: 'Plus Jakarta Sans', 'Noto Sans Kannada', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-body: 'Inter Variable', 'Noto Sans Kannada Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Plus Jakarta Sans Variable', 'Noto Sans Kannada Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
 :root, body { background: var(--bg); color: var(--ink); font-family: var(--font-body); }
