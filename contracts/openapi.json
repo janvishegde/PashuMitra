@@ -1200,6 +1200,13 @@
             "title": "Cases",
             "type": "array"
           },
+          "health_events": {
+            "items": {
+              "$ref": "#/components/schemas/PulledHealthEvent"
+            },
+            "title": "Health Events",
+            "type": "array"
+          },
           "household_id": {
             "title": "Household Id",
             "type": "string"
@@ -1227,7 +1234,8 @@
           "animals",
           "cases",
           "vaccinations",
-          "breedings"
+          "breedings",
+          "health_events"
         ],
         "title": "HouseholdRecordsResponse",
         "type": "object"
@@ -1855,6 +1863,94 @@
           "updated_at"
         ],
         "title": "PulledCase",
+        "type": "object"
+      },
+      "PulledHealthEvent": {
+        "properties": {
+          "animal_id": {
+            "title": "Animal Id",
+            "type": "string"
+          },
+          "case_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Case Id"
+          },
+          "event_type": {
+            "title": "Event Type",
+            "type": "string"
+          },
+          "follow_up_done_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Follow Up Done On"
+          },
+          "follow_up_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Follow Up On"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "observed_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed On"
+          },
+          "record_id": {
+            "title": "Record Id",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "record_id",
+          "animal_id",
+          "case_id",
+          "event_type",
+          "observed_on",
+          "notes",
+          "follow_up_on",
+          "follow_up_done_on",
+          "version"
+        ],
+        "title": "PulledHealthEvent",
         "type": "object"
       },
       "PulledVaccination": {

@@ -30,7 +30,15 @@ export interface BreedingInput {
   event_on: string
 }
 
-export type ReminderKind = 'vaccination_due' | 'pregnancy_check' | 'expected_calving'
+export interface FollowUpInput {
+  record_id: string
+  animal_id: string
+  event_type: string
+  follow_up_on?: string | null
+  follow_up_done_on?: string | null
+}
+
+export type ReminderKind = 'vaccination_due' | 'pregnancy_check' | 'expected_calving' | 'follow_up'
 export type ReminderStatus = 'overdue' | 'due_soon' | 'upcoming'
 
 export interface Reminder {
@@ -62,6 +70,7 @@ export function computeReminders(
   breedings: BreedingInput[],
   today: string,
   rules: ReminderRules = reminderRules,
+  followUps: FollowUpInput[] = [],
 ): Reminder[] {
   const reviewed = rules.review_status === 'reviewed'
   const out: Reminder[] = []
@@ -96,6 +105,12 @@ export function computeReminders(
       push({ id: `preg:${b.record_id}`, animal_id: b.animal_id, kind: 'pregnancy_check', detail: b.event_on, due_on: addDays(b.event_on, rules.breeding.pregnancy_check_after_insemination_days) })
     }
     push({ id: `calv:${b.record_id}`, animal_id: b.animal_id, kind: 'expected_calving', detail: b.event_on, due_on: addDays(b.event_on, rules.breeding.expected_calving_after_insemination_days) })
+  }
+
+  // Only dates the farmer chose; nothing here decides when an animal should be checked.
+  for (const f of followUps) {
+    if (!f.follow_up_on || f.follow_up_done_on) continue
+    push({ id: `follow:${f.record_id}`, animal_id: f.animal_id, kind: 'follow_up', detail: f.event_type, due_on: f.follow_up_on })
   }
 
   return out.sort((a, b) => a.due_on.localeCompare(b.due_on) || a.id.localeCompare(b.id))

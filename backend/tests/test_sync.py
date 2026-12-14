@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.db.session import get_db
 from app.main import create_app
 from app.models.animal import Animal
-from app.models.animal_records import BreedingRecord, VaccinationRecord
+from app.models.animal_records import BreedingRecord, HealthEvent, VaccinationRecord
 from app.models.case import Case
 from app.models.household import Household
 from app.models.record_change import RecordChange
@@ -38,6 +38,7 @@ def sync_env(tmp_path: Path):
         RecordChange.__table__,
         VaccinationRecord.__table__,
         BreedingRecord.__table__,
+        HealthEvent.__table__,
     ]
     for tbl in tables:
         tbl.create(bind=engine)
@@ -604,7 +605,7 @@ def test_action_registry_matches_supported_actions() -> None:
 
     assert SUPPORTED_ACTIONS == {
         "animal.upsert", "animal.delete", "case.upsert", "vaccination.upsert",
-        "breeding.upsert"}
+        "breeding.upsert", "health.upsert"}
     assert set(ACTION_HANDLERS) == SUPPORTED_ACTIONS
 
 
@@ -716,5 +717,55 @@ def test_animal_details_are_stored_and_an_older_app_does_not_blank_them(sync_env
 def test_impossible_animal_details_are_refused(sync_env, bad) -> None:
     client, _ = sync_env
     result = _save(client, str(uuid.uuid4()), str(uuid.uuid4()), 0, **bad)
+    assert result["status"] == "permanent_error"
+
+
+def _health(animal_id: str, record_id: str, base_version: int = 0, **fields) -> dict:
+    item = _make_item(
+        action_type="health.upsert",
+        entity_type="health",
+        entity_id=record_id,
+        payload={
+            "animal_id": animal_id,
+            "event_type": "not_eating",
+            "observed_on": "2026-12-10",
+            **fields,
+        },
+    )
+    item["base_version"] = base_version
+    return item
+
+
+def test_health_event_is_saved_updated_and_conflicts_are_complete(sync_env) -> None:
+    client, factory = sync_env
+    aid, rid = str(uuid.uuid4()), str(uuid.uuid4())
+    _post(client, [_animal_item(aid, str(uuid.uuid4()), "A", base_version=0)])
+    first = _health(aid, rid, notes="Left the feed", follow_up_on="2026-12-12")
+    assert _post(client, [first])[0]["status"] == "accepted"
+    done = _health(aid, rid, 1, follow_up_on="2026-12-12", follow_up_done_on="2026-12-12")
+    assert _post(client, [done])[0]["version"] == 2
+    stale = _post(client, [_health(aid, rid, 1, notes="Old phone")])[0]
+    assert stale["status"] == "conflict"
+    assert stale["server_record"]["follow_up_done_on"] == "2026-12-12"
+    with factory() as db:
+        row = db.get(HealthEvent, uuid.UUID(rid))
+        assert str(row.follow_up_done_on) == "2026-12-12" and row.version == 2
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"event_type": "mastitis"},  # a diagnosis is not something a farmer records here
+        {"observed_on": "2999-01-01"},
+        {"follow_up_on": "2026-12-01"},
+        {"case_id": str(uuid.uuid4())},
+        {"notes": "x" * 501},
+    ],
+)
+def test_impossible_health_events_are_refused(sync_env, bad) -> None:
+    client, _ = sync_env
+    aid = str(uuid.uuid4())
+    _post(client, [_animal_item(aid, str(uuid.uuid4()), "A", base_version=0)])
+    result = _post(client, [_health(aid, str(uuid.uuid4()), **bad)])[0]
     assert result["status"] == "permanent_error"
 

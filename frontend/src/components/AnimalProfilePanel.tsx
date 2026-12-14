@@ -61,7 +61,16 @@ export function AnimalProfilePanel({ animalId, onClose }: { animalId: string; on
       <h3>{t('prof.vacc', { n: p.vaccinations.length })}</h3>
       <ul>{p.vaccinations.map((v) => <li key={v.record_id}>{v.given_on} · {v.vaccine_name}{v.next_due_on ? ` · ${t('prof.next', { d: v.next_due_on })}` : ''}</li>)}</ul>
       <h3>{t('prof.breeding', { n: p.breedings.length })}</h3>
-      <ul>{p.breedings.map((b) => <li key={b.record_id}>{b.event_on} · {b.event_type}</li>)}</ul>
+      <ul>{p.breedings.map((b) => <li key={b.record_id}>{b.event_on} · {t(`rec.event.${b.event_type}`)}</li>)}</ul>
+      <h3>{t('prof.health', { n: p.events.length })}</h3>
+      <ul>
+        {p.events.map((e) => (
+          <li key={e.record_id}>
+            {e.observed_on} · {t(`health.type.${e.event_type}`)}{e.notes ? ` · ${e.notes}` : ''}
+            {e.follow_up_on ? ` · ${t(e.follow_up_done_on ? 'health.checked' : 'follow.set', { d: e.follow_up_done_on ?? e.follow_up_on })}` : ''}
+          </li>
+        ))}
+      </ul>
       <h3>{t('prof.local')}</h3>
       {p.localChanges.length === 0 ? <p>{t('prof.noneWaiting')}</p> : (
         <ul>{p.localChanges.map((c, i) => <li key={i}>{c.at.slice(0, 16)} · {c.action} · {c.status}</li>)}</ul>

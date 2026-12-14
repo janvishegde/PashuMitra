@@ -115,6 +115,18 @@ class PulledBreeding(BaseModel):
     version: int
 
 
+class PulledHealthEvent(BaseModel):
+    record_id: str
+    animal_id: str
+    case_id: str | None
+    event_type: str
+    observed_on: str | None
+    notes: str | None
+    follow_up_on: str | None
+    follow_up_done_on: str | None
+    version: int
+
+
 class HouseholdRecordsResponse(BaseModel):
     household_id: str
     server_time: str
@@ -123,3 +135,4 @@ class HouseholdRecordsResponse(BaseModel):
     cases: list[PulledCase]
     vaccinations: list[PulledVaccination]
     breedings: list[PulledBreeding]
+    health_events: list[PulledHealthEvent]

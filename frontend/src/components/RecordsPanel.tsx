@@ -2,40 +2,31 @@ import { listActiveAnimals } from '../animals/activeHousehold'
 import { useEffect, useState, type FormEvent } from 'react'
 import { liveQuery } from 'dexie'
 import { useI18n } from '../i18n/useI18n'
-import { db } from '../offline/db'
-import type { AnimalRecord, BreedingRecord, VaccinationRecord } from '../offline/types'
-import { computeReminders, reminderRules } from '../reminders/reminders'
+import { localIso } from '../dates'
+import type { AnimalRecord } from '../offline/types'
 import { BREEDING_EVENTS, RecordError, recordsService } from '../records/recordsService'
 
-const today = () => new Date().toISOString().slice(0, 10)
-
-/** Vaccination and breeding records plus the reminders worked out from them. */
+/** Forms for recording a vaccination or a breeding event. */
 export function RecordsPanel() {
   const { t } = useI18n()
   const [animals, setAnimals] = useState<AnimalRecord[]>([])
-  const [vaccs, setVaccs] = useState<VaccinationRecord[]>([])
-  const [breeds, setBreeds] = useState<BreedingRecord[]>([])
   const [animalId, setAnimalId] = useState('')
   const [vName, setVName] = useState('')
-  const [vGiven, setVGiven] = useState(today())
+  const [vGiven, setVGiven] = useState(() => localIso())
   const [vNext, setVNext] = useState('')
   const [bType, setBType] = useState<string>(BREEDING_EVENTS[0])
-  const [bOn, setBOn] = useState(today())
+  const [bOn, setBOn] = useState(() => localIso())
   const [errorKey, setErrorKey] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
 
   useEffect(() => {
     const subs = [
       liveQuery(() => listActiveAnimals()).subscribe({ next: setAnimals, error: () => {} }),
-      liveQuery(() => db.vaccinations.toArray()).subscribe({ next: setVaccs, error: () => {} }),
-      liveQuery(() => db.breedings.toArray()).subscribe({ next: setBreeds, error: () => {} }),
     ]
     return () => subs.forEach((s) => s.unsubscribe())
   }, [])
 
   const selected = animalId || animals[0]?.animal_id || ''
-  const nameOf = (id: string) => animals.find((a) => a.animal_id === id)?.name_or_label || t('know.unnamed')
-  const reminders = computeReminders(vaccs, breeds, today())
 
   async function run(fn: () => Promise<unknown>) {
     setErrorKey(null)
@@ -98,24 +89,6 @@ export function RecordsPanel() {
           {errorKey ? <p role="alert" className="form-error">{t(errorKey as never)}</p> : null}
           {saved ? <p role="status" className="form-ok">{t('rec.saved')}</p> : null}
         </>
-      )}
-      <h3>{t('rec.reminders')}</h3>
-      {reminderRules.review_status !== 'reviewed' ? <p className="voice-note">{t('rec.unreviewed')}</p> : null}
-      {reminders.length === 0 ? (
-        <p>{t('rec.noReminders')}</p>
-      ) : (
-        <ul className="animal-list">
-          {reminders.map((r) => (
-            <li key={r.id} data-status={r.status}>
-              <strong>{nameOf(r.animal_id)}</strong>
-              <span>
-                {t(`rec.kind.${r.kind}` as never)}
-                {r.kind === 'vaccination_due' ? `: ${r.detail}` : ''}
-              </span>
-              <span>{r.due_on} · {t(`rec.status.${r.status}` as never)}</span>
-            </li>
-          ))}
-        </ul>
       )}
     </section>
   )

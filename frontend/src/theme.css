@@ -472,3 +472,25 @@ main button.btn-primary:hover:not(:disabled), main button.triage-answer--on:hove
 .more-page > section, .more-page > .card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 1rem; margin: 0; }
 .more-page > section h2 { margin-top: 0; }
 .more-page .sign-in form, .more-page .sign-in label { display: flex; flex-direction: column; gap: 0.4rem; }
+
+/* Vaccination calendar and health log */
+.health-log textarea { width: 100%; font: inherit; border: 1px solid var(--line); border-radius: 10px; padding: 0.5rem; resize: vertical; }
+.cal-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+main .cal-head button { width: 2.75rem; min-height: 2.75rem; font-size: 1.3rem; }
+table.cal { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: center; }
+.cal th { font-weight: 600; color: var(--ink-soft); padding: 0.25rem 0; }
+.cal td { height: 2.75rem; padding: 1px; }
+.cal td[aria-current='date'] { outline: 2px solid var(--green-800); outline-offset: -2px; border-radius: 10px; }
+main button.cal-day { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; width: 100%; min-height: 2.5rem; padding: 0; border-radius: 10px; border: 1px solid transparent; transition: none; }
+main button.cal-day span { font-size: 0.65rem; }
+main button.cal-day.cal-day--given:hover:not(:disabled), main button.cal-day.cal-day--given { background: var(--green-100); color: var(--green-900); }
+main button.cal-day.cal-day--due:hover:not(:disabled), main button.cal-day.cal-day--due { background: var(--amber-soft); color: #5c350b; }
+main button.cal-day.cal-day--late:hover:not(:disabled), main button.cal-day.cal-day--late { background: var(--warning-soft); color: #7a2a16; }
+main button.cal-day[aria-pressed='true'] { border-color: currentcolor; }
+.cal-list { list-style: none; padding: 0; margin: 0.5rem 0 0; display: flex; flex-direction: column; gap: 0.3rem; }
+
+.records-panel form { display: flex; flex-direction: column; gap: 0.6rem; }
+.records-panel label { display: flex; flex-direction: column; gap: 0.25rem; }
+.records-panel form h3 { margin: 0.4rem 0 0; }
+.records-panel input, .records-panel select { width: 100%; }
+.watch-page .records-panel, .watch-page .reminder-list { align-self: stretch; width: 100%; max-width: none; margin-inline: 0; box-sizing: border-box; }

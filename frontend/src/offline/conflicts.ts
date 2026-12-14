@@ -9,11 +9,12 @@ import type { ConflictRecord } from './types'
  */
 export type ConflictChoice = 'keep_mine' | 'use_server'
 
-const TABLES: Record<string, 'animals' | 'cases' | 'vaccinations' | 'breedings'> = {
+const TABLES: Record<string, 'animals' | 'cases' | 'vaccinations' | 'breedings' | 'health_events'> = {
   animal: 'animals',
   case: 'cases',
   vaccination: 'vaccinations',
   breeding: 'breedings',
+  health: 'health_events',
 }
 
 /** The server's record in the shape kept on the phone. */

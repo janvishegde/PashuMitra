@@ -1,7 +1,9 @@
 import 'fake-indexeddb/auto'
+import { localIso } from '../dates'
+import { computeReminders, reminderRules } from '../reminders/reminders'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { PASHUMITRA_DB_NAME, createPashuMitraDB, ensureDbOpen, type PashuMitraDB } from '../offline'
-import { RecordError, createRecordsService, isValidDate, validateBreeding, validateVaccination } from './recordsService'
+import { RecordError, createRecordsService, isValidDate, validateBreeding, validateHealthEvent, validateVaccination } from './recordsService'
 
 let testDb: PashuMitraDB
 let svc: ReturnType<typeof createRecordsService>
@@ -70,3 +72,34 @@ describe('reschedule and mark done', () => {
     await d.delete()
   })
 })
+
+describe('health log and follow-ups', () => {
+  const base = { animal_id: 'a', event_type: 'not_eating', observed_on: '2026-12-10' }
+  const tomorrow = () => localIso(new Date(Date.now() + 86_400_000))
+
+  it('refuses future sightings, past follow-up days and unknown types', () => {
+    const today = '2026-12-14'
+    expect(() => validateHealthEvent({ ...base, observed_on: '2026-12-15' }, today)).toThrowError(/futureDate/)
+    expect(() => validateHealthEvent({ ...base, follow_up_on: '2026-12-13' }, today)).toThrowError(/pastDate/)
+    expect(() => validateHealthEvent({ ...base, event_type: 'mastitis' }, today)).toThrowError(/noEvent/)
+    expect(validateHealthEvent({ ...base, notes: '  ', follow_up_on: ' ' }, today)).toMatchObject({
+      notes: null, follow_up_on: null,
+    })
+  })
+
+  it('queues the whole record on every change and drops the reminder once checked', async () => {
+    const rec = await svc.addCaseFollowUp('a', 'case-1', tomorrow())
+    const due = async () =>
+      computeReminders([], [], localIso(), reminderRules, await testDb.health_events.toArray())
+    expect((await due()).map((r) => [r.kind, r.days_until])).toEqual([['follow_up', 1]])
+
+    await svc.markFollowUpDone(rec.record_id)
+    expect(await due()).toEqual([])
+    const queued = await testDb.sync_queue.toArray()
+    expect(queued.map((q) => q.action_type)).toEqual(['health.upsert', 'health.upsert'])
+    const changes = queued.map((q) => q.payload).filter((p) => p.follow_up_done_on !== null)
+    expect(changes).toHaveLength(1)
+    expect(changes[0]).toMatchObject({ animal_id: 'a', case_id: 'case-1', event_type: 'follow_up' })
+  })
+})
+

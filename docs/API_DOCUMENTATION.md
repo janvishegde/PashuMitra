@@ -105,7 +105,9 @@ Base path `/api/v1`. Request and response schemas: `contracts/openapi.json` (reg
 Errors return `{"error": {"code", "message", "details"}, "detail"}`.
 
 ## Sync batch
-Each item has an id, `action_type` (`animal.upsert`, `animal.delete`, `case.upsert`, `vaccination.upsert`, `breeding.upsert`), payload, idempotency key and base version. A repeated key returns the first result; a stale version returns a conflict and changes nothing. See `11-sync-engine.md` and `16-sync-conflicts-and-pull.md`.
+Each item has an id, `action_type` (`animal.upsert`, `animal.delete`, `case.upsert`, `vaccination.upsert`, `breeding.upsert`, `health.upsert`), payload, idempotency key and base version. A repeated key returns the first result; a stale version returns a conflict and changes nothing. See `11-sync-engine.md` and `16-sync-conflicts-and-pull.md`.
 
 ## Limits
 No pagination. Rate limiting covers only OTP requests.
+
+`health.upsert` payload: `animal_id`, `event_type` (`not_eating`, `fever`, `low_milk`, `loose_dung`, `cough`, `injury`, `vet_visit`, `other`, `follow_up`), `observed_on` (not in the future), and optionally `case_id` (a case of the same animal), `notes` (500), `follow_up_on` (not before `observed_on`), `follow_up_done_on`. It replaces the whole record. The household records pull returns these as `health_events`.

@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.db.session import get_db
 from app.main import create_app
 from app.models.animal import Animal
-from app.models.animal_records import BreedingRecord, VaccinationRecord
+from app.models.animal_records import BreedingRecord, HealthEvent, VaccinationRecord
 from app.models.auth import AuthSession, HouseholdMember, OtpChallenge, User
 from app.models.case import Case
 from app.models.consent import Consent
@@ -32,6 +32,7 @@ TABLES = (
     RecordChange,
     VaccinationRecord,
     BreedingRecord,
+    HealthEvent,
 )
 
 

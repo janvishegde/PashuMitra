@@ -50,3 +50,16 @@ Read-aloud is tested with a fake speech engine only.
 | Vitest | 303 passed |
 | Playwright with backend | 39 passed |
 | Migration 0021 on the development database | applied; 123 animals before and after |
+
+## Phase E (2026-12-14)
+| Check | Result |
+| :--- | :--- |
+| Backend pytest | 292 passed, 19 skipped, 1 expected fail |
+| Live PostgreSQL | 19 passed |
+| ruff, mypy | pass |
+| Vitest | 308 passed |
+| tsc, oxlint, vite build | pass (main JS 576 kB, 167 kB gzip) |
+| Playwright with backend | 41 passed |
+| Migration 0022 on the development database | applied; 161 animals before and after |
+
+The new browser tests check that a health entry and its "checked" update are accepted by the real server, and scan the filled Watch page with axe. Phone and desktop layouts were looked at in headless Chromium screenshots.

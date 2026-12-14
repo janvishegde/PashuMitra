@@ -8,7 +8,7 @@ Complements `MASTER-PRODUCT-ROADMAP.md`. One phase at a time; report and wait fo
 | B. Safety and security | Auth on by default outside development; restrict maintenance and vet-response routes; `households` table with foreign keys; owner-only approval (ADR-019, already enforced) | done | |
 | C. Voice (demo impact) | Speak answers and urgent alerts, listening state, suggested questions (spoken navigation commands not built) | done | A real Android phone to check Kannada (MV-4.2) |
 | D. Onboarding and profile | Welcome and language screens, permission explanations, breed/age/sex fields, Help/About, settings off Home | done | Native-speaker check of new text |
-| E. WATCH depth | Health event log, case follow-up reminders, vaccination calendar | M | Vet-approved schedule |
+| E. WATCH depth | Health event log, case follow-up reminders, vaccination calendar of recorded dates (no suggested schedule) | done | Vet-approved schedule before the app can suggest one |
 | F. ACT clarity | Plain-language case timeline with requested / approved / simulated / failed states; manual location; vet profile | M | |
 | G. Paravet and cooperative | Paravet view, coverage figures, authorised export | L | Role decision |
 | H. Insurance | Policy record, evidence upload | M | Real insurer requirements |
@@ -18,4 +18,4 @@ Complements `MASTER-PRODUCT-ROADMAP.md`. One phase at a time; report and wait fo
 Vet review of triage rules, sources and intervals; consented muzzle photos and thresholds; native-speaker review of Kannada and Hindi; SMS provider and budget; real vet directory with consent; insurer integration; real-phone and field testing.
 
 ## Recommendation
-B, C and D are done. E (WATCH depth) is next; its vaccination calendar needs a vet-approved schedule.
+B to E are done. F (ACT clarity) is next.

@@ -453,3 +453,5 @@ Sign-in screen and household claiming (2026-12-09) were tried only in the deskto
 Read-aloud added 2026-12-14 (MV-4.2, still not started): on a real Android and iPhone check that each language is read, that the urgent alert and a voice-asked answer start on their own (iOS may block speech that does not follow a tap), and that Stop and the mic silence it. Native speakers should also review the new Kannada and Hindi safety note, "no verified source" reply and suggested questions.
 
 Onboarding and Help added 2026-12-14: have a farmer try the welcome screens on a small Android phone, and have native speakers check the Kannada and Hindi wording (including what it says about the microphone, camera and location).
+
+Health log and calendar added 2026-12-14: a vet should check the list of sightings offered in the health log and supply a vaccination schedule (MV-5.3); on a real phone check the calendar taps, the spoken note and a follow-up notification; native speakers should check the new Kannada and Hindi wording.

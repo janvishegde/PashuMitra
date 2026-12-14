@@ -67,7 +67,7 @@ def pull_household_records(
     deleted on the server, so there is nothing to remove locally."""
     server_time = datetime.now(UTC)
     from app.models.animal import Animal
-    from app.models.animal_records import BreedingRecord, VaccinationRecord
+    from app.models.animal_records import BreedingRecord, HealthEvent, VaccinationRecord
     from app.models.case import Case
     from app.services.auth import role_in_household
 
@@ -95,6 +95,7 @@ def pull_household_records(
     cases = changed(Case, Case.animal_id)
     vaccs = changed(VaccinationRecord, VaccinationRecord.animal_id)
     breeds = changed(BreedingRecord, BreedingRecord.animal_id)
+    events = changed(HealthEvent, HealthEvent.animal_id)
     return {
         "household_id": str(household_id),
         "server_time": server_time.isoformat(),
@@ -135,5 +136,15 @@ def pull_household_records(
                 "version": b.version,
             }
             for b in breeds
+        ],
+        "health_events": [
+            {
+                "record_id": str(e.record_id), "animal_id": str(e.animal_id),
+                "case_id": str(e.case_id) if e.case_id else None, "event_type": e.event_type,
+                "observed_on": iso(e.observed_on), "notes": e.notes,
+                "follow_up_on": iso(e.follow_up_on),
+                "follow_up_done_on": iso(e.follow_up_done_on), "version": e.version,
+            }
+            for e in events
         ],
     }

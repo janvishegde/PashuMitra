@@ -1,7 +1,7 @@
 from app.models.agent_run import AgentRun
 from app.models.animal import Animal
 from app.models.animal_photo import AnimalPhoto
-from app.models.animal_records import BreedingRecord, VaccinationRecord
+from app.models.animal_records import BreedingRecord, HealthEvent, VaccinationRecord
 from app.models.approval import Approval
 from app.models.auth import AuthSession, HouseholdMember, OtpChallenge, User
 from app.models.case import Case
@@ -24,6 +24,7 @@ __all__ = [
     "Animal",
     "Approval",
     "BreedingRecord",
+    "HealthEvent",
     "Case",
     "Claim",
     "AnimalPhoto",

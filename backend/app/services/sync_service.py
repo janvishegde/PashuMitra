@@ -15,7 +15,13 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.models.animal import Animal
-from app.models.animal_records import BREEDING_EVENT_TYPES, BreedingRecord, VaccinationRecord
+from app.models.animal_records import (
+    BREEDING_EVENT_TYPES,
+    HEALTH_EVENT_TYPES,
+    BreedingRecord,
+    HealthEvent,
+    VaccinationRecord,
+)
 from app.models.auth import User
 from app.models.case import Case
 from app.models.sync_conflict import SyncConflict
@@ -454,6 +460,66 @@ def _upsert_breeding(session: Session, item: SyncBatchItemRequest) -> HandlerOut
     return HandlerOutcome(True, existing.version)
 
 
+def _upsert_health(session: Session, item: SyncBatchItemRequest) -> HandlerOutcome:
+    p = item.payload
+    animal_id = _require_animal(session, p)
+    event_type = p.get("event_type")
+    if event_type not in HEALTH_EVENT_TYPES:
+        raise ItemValidationError(
+            "VALIDATION_ERROR", f"Field 'event_type' must be one of {HEALTH_EVENT_TYPES}."
+        )
+    observed_on = _parse_date(p.get("observed_on"), "observed_on")
+    # One day of slack: the phone's local date can be ahead of the server's.
+    if observed_on > date.today() + timedelta(days=1):
+        raise ItemValidationError("VALIDATION_ERROR", "Field 'observed_on' is in the future.")
+    follow_up_on = _parse_optional_date(p.get("follow_up_on"), "follow_up_on")
+    if follow_up_on is not None and follow_up_on < observed_on:
+        raise ItemValidationError("VALIDATION_ERROR", "A follow-up cannot be before the event.")
+    case_id = None
+    if p.get("case_id") is not None:
+        case_id = _parse_uuid(p.get("case_id"), "case_id")
+        case = session.get(Case, case_id)
+        if case is None or case.animal_id != animal_id:
+            raise ItemValidationError("CASE_NOT_FOUND", "That case is not for this animal.")
+    values: dict[str, Any] = {
+        "animal_id": animal_id,
+        "case_id": case_id,
+        "event_type": event_type,
+        "observed_on": observed_on,
+        "notes": _optional_text(p, "notes", 500),
+        "follow_up_on": follow_up_on,
+        "follow_up_done_on": _parse_optional_date(p.get("follow_up_done_on"), "follow_up_done_on"),
+    }
+    existing = session.get(HealthEvent, item.entity_id)
+    if not _version_matches(existing.version if existing else None, item.base_version):
+        if existing is None:
+            return _conflict(session, item, 0, None)
+        return _conflict(session, item, existing.version, _health_snapshot(existing))
+    if existing is None:
+        session.add(HealthEvent(record_id=item.entity_id, version=1, **values))
+        return HandlerOutcome(True, 1)
+    existing.version += 1
+    for field, value in values.items():
+        setattr(existing, field, value)
+    return HandlerOutcome(True, existing.version)
+
+
+def _health_snapshot(e: HealthEvent) -> dict[str, Any]:
+    def iso(v: date | None) -> str | None:
+        return v.isoformat() if v else None
+
+    return {
+        "animal_id": str(e.animal_id),
+        "case_id": str(e.case_id) if e.case_id else None,
+        "event_type": e.event_type,
+        "observed_on": iso(e.observed_on),
+        "notes": e.notes,
+        "follow_up_on": iso(e.follow_up_on),
+        "follow_up_done_on": iso(e.follow_up_done_on),
+        "version": e.version,
+    }
+
+
 def _delete_animal(session: Session, item: SyncBatchItemRequest) -> HandlerOutcome:
     """Soft delete: keeps the row, its cases and history; frees the tag number."""
     existing = session.get(Animal, item.entity_id)
@@ -475,6 +541,7 @@ ACTION_HANDLERS: dict[str, Callable[[Session, SyncBatchItemRequest], HandlerOutc
     "case.upsert": _upsert_case,
     "vaccination.upsert": _upsert_vaccination,
     "breeding.upsert": _upsert_breeding,
+    "health.upsert": _upsert_health,
 }
 SUPPORTED_ACTIONS = frozenset(ACTION_HANDLERS)
 
@@ -556,9 +623,11 @@ def _history_before(session: Session, item: SyncBatchItemRequest) -> dict[str, A
     return None
 
 
-RECORD_MODELS: dict[str, type[VaccinationRecord] | type[BreedingRecord]] = {
+AnimalRecordModel = type[VaccinationRecord] | type[BreedingRecord] | type[HealthEvent]
+RECORD_MODELS: dict[str, AnimalRecordModel] = {
     "vaccination.upsert": VaccinationRecord,
     "breeding.upsert": BreedingRecord,
+    "health.upsert": HealthEvent,
 }
 
 
@@ -583,9 +652,12 @@ def _authorize_item(session: Session, user: User, item: SyncBatchItemRequest) ->
         animal = session.get(Animal, _parse_uuid(item.payload.get("animal_id"), "animal_id"))
         households.append(animal.household_id if animal else None)
         # Also the animal the record belongs to NOW, or anyone could take over a record by id.
-        record = session.get(RECORD_MODELS[item.action_type], item.entity_id)
-        if record is not None:
-            current = session.get(Animal, record.animal_id)
+        model = RECORD_MODELS[item.action_type]
+        record_animal_id = session.scalar(
+            select(model.animal_id).where(model.record_id == item.entity_id)
+        )
+        if record_animal_id is not None:
+            current = session.get(Animal, record_animal_id)
             households.append(current.household_id if current else None)
     for household_id in households:
         if household_id is not None and role_in_household(session, user, household_id) is None:

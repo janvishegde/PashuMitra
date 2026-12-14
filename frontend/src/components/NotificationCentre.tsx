@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react'
 import { liveQuery } from 'dexie'
 import { useI18n } from '../i18n/useI18n'
 import { db } from '../offline/db'
-import type { BreedingRecord, VaccinationRecord } from '../offline/types'
-import { computeReminders } from '../reminders/reminders'
+import type { BreedingRecord, HealthEventRecord, VaccinationRecord } from '../offline/types'
+import { localIso } from '../dates'
+import { computeReminders, reminderRules } from '../reminders/reminders'
 import type { StringKey } from '../i18n/i18n'
 import {
   browserNotifier,
@@ -19,7 +20,8 @@ export function NotificationCentre() {
   const { t } = useI18n()
   const [vaccs, setVaccs] = useState<VaccinationRecord[]>([])
   const [breeds, setBreeds] = useState<BreedingRecord[]>([])
-  const [today] = useState(() => new Date().toISOString().slice(0, 10))
+  const [events, setEvents] = useState<HealthEventRecord[]>([])
+  const [today] = useState(() => localIso())
   const [enabled, setEnabled] = useState(false)
   const [support, setSupport] = useState<NotifySupport>(() => browserNotifier.permission())
   useEffect(() => {
@@ -42,10 +44,11 @@ export function NotificationCentre() {
     const subs = [
       liveQuery(() => db.vaccinations.toArray()).subscribe({ next: setVaccs, error: () => {} }),
       liveQuery(() => db.breedings.toArray()).subscribe({ next: setBreeds, error: () => {} }),
+      liveQuery(() => db.health_events.toArray()).subscribe({ next: setEvents, error: () => {} }),
     ]
     return () => subs.forEach((s) => s.unsubscribe())
   }, [])
-  const items = computeReminders(vaccs, breeds, today).filter(
+  const items = computeReminders(vaccs, breeds, today, reminderRules, events).filter(
     (r) => r.status !== 'upcoming',
   )
   return (

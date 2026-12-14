@@ -188,3 +188,14 @@ Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: savin
 - The welcome screens show once per browser (`localStorage` key `pm.welcomed`), existing users included.
 - New Kannada and Hindi text is my draft, not reviewed by a native speaker.
 - Fixed while here: choosing the saved record in a sync conflict left the phone's own values on screen, and hovering a dark main button made its white text unreadable.
+
+## WATCH depth, phase E (2026-12-14)
+- Run `alembic upgrade head` (migration 0022: `health_events`).
+- The calendar and reminders use only dates the farmer entered. There is **no** vaccination schedule: the app does not say which vaccine is due for a species or age. That needs a vet-approved schedule (MV-5.3).
+- Health log entries are a diary. They do not raise urgency or alert anyone; the warning-sign checklist is still the only urgent path.
+- Entries cannot be edited or deleted after saving; only a follow-up can be moved or marked checked.
+- A follow-up stays listed if its case is later closed, until marked done.
+- Health entries are not used by the case summary, the agent or claim documents, and do not appear in the server change history.
+- Spoken notes use the browser's speech engine; not tried on a real phone. New Kannada and Hindi text is my draft, not reviewed.
+- Fixed while here: another household could overwrite a vaccination or breeding record by reusing its id; "today" was taken in UTC, so before 5:30 a.m. in India dates were a day behind.
+- A second copy of the reminders list under the record forms was removed.

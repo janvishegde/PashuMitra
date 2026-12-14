@@ -36,12 +36,13 @@
 | Item | Status | Note |
 | :--- | :--- | :--- |
 | Vaccination log, due/overdue, reschedule, mark done | COMPLETE | |
-| Vaccination calendar view | MISSING | List only |
+| Vaccination calendar view | COMPLETE | Month view of recorded doses and entered due dates |
+| Suggested vaccination schedule by species/age | MISSING | Needs a vet-approved schedule (MV-5.3); none is invented |
 | Breeding records and reminders | PARTIAL / NMV | Intervals are placeholders |
 | Phone notifications | PARTIAL | Only while the app is open or backgrounded |
-| Symptom reporting, health events | PARTIAL | Checklist answers saved as a case; no free-form event log |
+| Symptom reporting, health events | COMPLETE | Health log: fixed list of sightings plus a note (typed or spoken), saved offline and synced. Dictation not tried on a real phone |
 | Emergency checklist and urgent alert | PARTIAL / NMV | Works; **rules not vet-reviewed**; the rule version is stored with each case |
-| Follow-up reminders for cases | MISSING | |
+| Follow-up reminders for cases | COMPLETE | The farmer picks the day; shown in Watch, Home and phone notifications |
 
 ## Voice and knowledge (§9, §10)
 | Item | Status | Note |

@@ -9,6 +9,8 @@ export interface AnimalSummary {
   activeCaseId?: string
   /** The most urgent vaccination reminder, if any (overdue first, then due soon). */
   vaccine?: Reminder
+  /** A follow-up the farmer asked for that is due today or earlier. */
+  followUp?: Reminder
 }
 
 export interface LivestockSummary {
@@ -45,10 +47,14 @@ export function summarizeLivestock(
     const vaccine = vaccines
       .filter((r) => r.animal_id === a.animal_id)
       .sort((x, y) => x.days_until - y.days_until)[0]
+    const followUp = reminders.find(
+      (r) => r.kind === 'follow_up' && r.animal_id === a.animal_id && r.days_until <= 0,
+    )
     byAnimal.set(a.animal_id, {
-      status: open ? 'attention' : vaccine ? 'vaccine_due' : 'healthy',
+      status: open || followUp ? 'attention' : vaccine ? 'vaccine_due' : 'healthy',
       activeCaseId: open?.case_id,
       vaccine,
+      followUp,
     })
   }
   return {

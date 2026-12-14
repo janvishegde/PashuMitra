@@ -1,13 +1,16 @@
 import { useState } from 'react'
 import type { NavSection } from '../components/AppHeader'
 import { Icon } from '../components/Icon'
+import { CaseFollowUps } from '../components/CaseFollowUps'
+import { HealthLogPanel } from '../components/HealthLogPanel'
 import { RecordsPanel } from '../components/RecordsPanel'
+import { VaccinationCalendar } from '../components/VaccinationCalendar'
 import { useLiveRecords, todayIso } from '../data/useLiveRecords'
 import { useI18n } from '../i18n/useI18n'
 import { RecordError, recordsService } from '../records/recordsService'
-import type { Reminder } from '../reminders/reminders'
+import { reminderRules, type Reminder } from '../reminders/reminders'
 
-/** WATCH: vaccination and breeding reminders, with Mark done and Reschedule. */
+/** WATCH: reminders, the vaccination calendar, the health log and the record forms. */
 export function WatchPage({ onGoTo }: { onGoTo?: (s: NavSection) => void }) {
   const { t } = useI18n()
   const { reminders, nameOf, tagOf } = useLiveRecords()
@@ -20,6 +23,7 @@ export function WatchPage({ onGoTo }: { onGoTo?: (s: NavSection) => void }) {
     const tag = tagOf(r.animal_id)
     const who = tag ? `${name} (${tag})` : name
     if (r.kind === 'vaccination_due') return t('watch.vaccLine', { who, vaccine: r.detail })
+    if (r.kind === 'follow_up') return t('watch.followLine', { who, what: t(`health.type.${r.detail}` as never) })
     return r.kind === 'pregnancy_check' ? t('watch.pregLine', { who }) : t('watch.calvLine', { who })
   }
   const when = (r: Reminder) =>
@@ -47,11 +51,14 @@ export function WatchPage({ onGoTo }: { onGoTo?: (s: NavSection) => void }) {
         </button>
       </div>
       <p className="muted">{t('watch.reminderNote')}</p>
+      {reminderRules.review_status !== 'reviewed' ? <p className="voice-note">{t('rec.unreviewed')}</p> : null}
 
       {reminders.length === 0 ? <p>{t('watch.noReminders')}</p> : null}
       <ul className="reminder-list">
         {reminders.map((r) => {
-          const vaccine = r.kind === 'vaccination_due'
+          // Only dates the farmer entered can be changed; breeding estimates cannot.
+          const followUp = r.kind === 'follow_up'
+          const editable = followUp || r.kind === 'vaccination_due'
           const recordId = r.id.slice(r.id.indexOf(':') + 1)
           return (
             <li key={r.id} className={`reminder reminder--${r.status}`}>
@@ -60,14 +67,16 @@ export function WatchPage({ onGoTo }: { onGoTo?: (s: NavSection) => void }) {
                 <span className="mono muted">{r.due_on}</span>
               </div>
               <h2 className="card-title">{title(r)}</h2>
-              {vaccine ? (
+              {editable ? (
                 editing === r.id ? (
                   <div className="reminder-edit">
                     <label>
                       {t('watch.newDate')}
                       <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
                     </label>
-                    <button type="button" onClick={() => void run(() => recordsService.rescheduleVaccination(recordId, date))}>
+                    <button type="button" onClick={() => void run(() => followUp
+                      ? recordsService.rescheduleFollowUp(recordId, date)
+                      : recordsService.rescheduleVaccination(recordId, date))}>
                       {t('watch.saveDate')}
                     </button>
                     <button type="button" onClick={() => setEditing(null)}>{t('know.cancel')}</button>
@@ -77,7 +86,9 @@ export function WatchPage({ onGoTo }: { onGoTo?: (s: NavSection) => void }) {
                     <button type="button" onClick={() => { setEditing(r.id); setDate(r.due_on); setErrorKey(null) }}>
                       {t('watch.reschedule')}
                     </button>
-                    <button type="button" className="btn-primary" onClick={() => void run(() => recordsService.markVaccinationDone(recordId, todayIso()))}>
+                    <button type="button" className="btn-primary" onClick={() => void run(() => followUp
+                      ? recordsService.markFollowUpDone(recordId)
+                      : recordsService.markVaccinationDone(recordId, todayIso()))}>
                       {t('watch.markDone')}
                     </button>
                   </div>
@@ -88,6 +99,9 @@ export function WatchPage({ onGoTo }: { onGoTo?: (s: NavSection) => void }) {
         })}
       </ul>
       {errorKey ? <p role="alert" className="form-error">{t(errorKey as never)}</p> : null}
+      <CaseFollowUps />
+      <VaccinationCalendar />
+      <HealthLogPanel />
       <RecordsPanel />
     </section>
   )

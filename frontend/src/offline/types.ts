@@ -176,6 +176,25 @@ export interface VaccinationRecord {
   created_at: string
 }
 
+/** What a farmer can see for themselves. `follow_up` is only a date to look at a case again. */
+export type HealthEventType =
+  | 'not_eating' | 'fever' | 'low_milk' | 'loose_dung' | 'cough' | 'injury' | 'vet_visit' | 'other'
+  | 'follow_up'
+
+export interface HealthEventRecord {
+  record_id: string
+  animal_id: string
+  case_id?: string | null
+  event_type: HealthEventType
+  observed_on: string // YYYY-MM-DD
+  notes?: string | null
+  /** A day the farmer chose to look again. */
+  follow_up_on?: string | null
+  follow_up_done_on?: string | null
+  version?: number
+  created_at: string
+}
+
 export type BreedingEventType = 'heat' | 'insemination' | 'pregnancy_confirmed' | 'calving'
 
 export interface BreedingRecord {
@@ -212,6 +231,7 @@ export type QueueEntityType =
   | 'batch'
   | 'vaccination'
   | 'breeding'
+  | 'health'
 
 export interface SyncQueueItemRecord {
   queue_item_id: string

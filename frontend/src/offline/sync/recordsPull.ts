@@ -1,7 +1,7 @@
 import { authStore } from '../../auth/authStore'
 import { createApiClient } from '../../services/apiClient'
 import { db, ensureDbOpen, type PashuMitraDB } from '../db'
-import { nowIsoUtc, type BreedingEventType } from '../types'
+import { nowIsoUtc, type BreedingEventType, type HealthEventType } from '../types'
 
 /**
  * Downloads a household's records from the server (BL-2.4) so a new or reset phone gets them.
@@ -31,6 +31,8 @@ interface Snapshot {
   cases: Row[]
   vaccinations: Row[]
   breedings: Row[]
+  /** Absent from an older server. */
+  health_events?: Row[]
 }
 
 const UNSENT = new Set(['pending', 'syncing', 'failed', 'dead_letter'])
@@ -97,7 +99,8 @@ export async function pullHouseholdRecords(
 
   await database.transaction(
     'rw',
-    [database.animals, database.cases, database.vaccinations, database.breedings, database.meta],
+    [database.animals, database.cases, database.vaccinations, database.breedings,
+      database.health_events, database.meta],
     async () => {
       for (const a of body.animals) {
         await merge(database.animals, String(a.animal_id), (ex) => ({
@@ -143,6 +146,21 @@ export async function pullHouseholdRecords(
           version: Number(v.version),
           created_at: ex?.created_at ?? now,
         }), Number(v.version))
+      }
+      for (const e of body.health_events ?? []) {
+        await merge(database.health_events, String(e.record_id), (ex) => ({
+          ...ex,
+          record_id: String(e.record_id),
+          animal_id: String(e.animal_id),
+          case_id: (e.case_id as string | null) ?? null,
+          event_type: String(e.event_type) as HealthEventType,
+          observed_on: String(e.observed_on),
+          notes: (e.notes as string | null) ?? null,
+          follow_up_on: (e.follow_up_on as string | null) ?? null,
+          follow_up_done_on: (e.follow_up_done_on as string | null) ?? null,
+          version: Number(e.version),
+          created_at: ex?.created_at ?? now,
+        }), Number(e.version))
       }
       for (const b of body.breedings) {
         await merge(database.breedings, String(b.record_id), (ex) => ({

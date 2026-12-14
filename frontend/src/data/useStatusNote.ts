@@ -6,6 +6,7 @@ export function useStatusNote() {
   const { t } = useI18n()
   return (s: AnimalSummary | undefined): string => {
     if (!s) return ''
+    if (s.followUp) return t('status.followUp')
     if (s.activeCaseId) return t('status.activeCase')
     const v = s.vaccine
     if (!v) return ''

@@ -1,7 +1,8 @@
+import { localIso } from '../dates'
 import { languageStore, translate } from '../i18n/i18n'
 import { db as defaultDb, ensureDbOpen, type PashuMitraDB } from '../offline/db'
 import { nowIsoUtc } from '../offline/types'
-import { computeReminders, type Reminder } from './reminders'
+import { computeReminders, reminderRules, type Reminder } from './reminders'
 
 /**
  * Phone notifications for due reminders, using the browser Notification API. HONEST LIMITS:
@@ -76,11 +77,13 @@ export async function notifyDueReminders(
   const notifier = options.notifier ?? browserNotifier
   if (notifier.permission() !== 'granted' || !(await isNotifyEnabled(database))) return 0
   await ensureDbOpen(database)
-  const today = options.today ?? new Date().toISOString().slice(0, 10)
+  const today = options.today ?? localIso()
   const due = computeReminders(
     await database.vaccinations.toArray(),
     await database.breedings.toArray(),
     today,
+    reminderRules,
+    await database.health_events.toArray(),
   ).filter((r) => r.status !== 'upcoming')
   const fresh: Reminder[] = []
   for (const r of due) {
