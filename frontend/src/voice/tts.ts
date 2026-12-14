@@ -39,6 +39,9 @@ export function createTtsAdapter(
   synth: SynthesisLike | null = browserSynthesis(),
   makeUtterance: UtteranceFactory = browserUtterance(),
 ): TtsAdapter {
+  // Browsers load the voice list late. Asking once now starts the loading, so it is there
+  // by the time someone taps "Listen".
+  synth?.getVoices()
   const hasVoiceFor = (bcp47: string) =>
     synth !== null && synth.getVoices().some((v) => sameLanguage(v.lang, bcp47))
 

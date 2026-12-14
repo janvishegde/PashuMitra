@@ -6,7 +6,7 @@ Complements `MASTER-PRODUCT-ROADMAP.md`. One phase at a time; report and wait fo
 | :-- | :--- | :-: | :--- |
 | A. Audit | These documents | done | |
 | B. Safety and security | Auth on by default outside development; restrict maintenance and vet-response routes; `households` table with foreign keys; owner-only approval (ADR-019, already enforced) | done | |
-| C. Voice (demo impact) | Speak answers and urgent alerts (connect existing TTS), listening state, suggested commands | S-M | A real Android phone to check Kannada |
+| C. Voice (demo impact) | Speak answers and urgent alerts, listening state, suggested questions (spoken navigation commands not built) | done | A real Android phone to check Kannada (MV-4.2) |
 | D. Onboarding and profile | Welcome and language screen, permission explanations, breed/age/sex fields, Help/About, move settings off Home | M | |
 | E. WATCH depth | Health event log, case follow-up reminders, vaccination calendar | M | Vet-approved schedule |
 | F. ACT clarity | Plain-language case timeline with requested / approved / simulated / failed states; manual location; vet profile | M | |

@@ -14,7 +14,7 @@ The repository is a working offline-first PWA with a FastAPI/PostGIS backend, no
 | Database | PostgreSQL 16 + PostGIS (Docker Compose), GiST index on vet locations |
 | Agent | Deterministic state machine with approval binding, retries, contact attempts |
 | AI/ML | DINOv2-small int8 via onnxruntime-web (general model, not muzzle-trained); BM25 retrieval over verified text; optional OpenAI-compatible model adapter, off by default |
-| Voice | Browser speech recognition. A text-to-speech module exists but no screen uses it |
+| Voice | Browser speech recognition. Read-aloud (browser voice) on answers and the emergency check since phase C |
 | Design | Own CSS, rebuilt from the owner's Stitch exports (5 mobile screens). Stitch itself was not used by the coding agent |
 | Deployment | GitHub CI file (never run), Compose for the database only. No app Dockerfile, no host |
 
@@ -42,7 +42,7 @@ The repository is a working offline-first PWA with a FastAPI/PostGIS backend, no
 The tracked-file secret scan found nothing. It is a pattern check, not a guarantee.
 
 ### Integration problems and technical debt
-- TTS is built but not connected, so there are no spoken answers or urgent alerts.
+- *(Fixed in phase C)* Answers and urgent alerts can be heard. Still unchecked on a real phone.
 - `VetMap` is a schematic drawing, not a street map.
 - No pagination on list endpoints.
 - The home page still carries settings, household, consent, cooperative and notification panels in one long column.

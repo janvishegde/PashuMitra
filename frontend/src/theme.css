@@ -432,3 +432,11 @@ main .seg button.is-warn.is-on { background: var(--warning); color: #fff; }
 .nav-item, .nav-item:active { transition: none !important; }
 .chat-form .voice-input button { width: 100%; min-height: 3.5rem; background: var(--green-100); border-color: rgba(36, 92, 67, 0.3); font-size: 1.05rem; }
 .chat-form { display: flex; flex-direction: column; gap: 0.6rem; }
+.speak { margin: 0.3rem 0; }
+main button.speak-button { width: auto; min-height: 2.75rem; border-radius: 999px; background: #fff; color: var(--green-900); border: 1px solid var(--line); padding: 0.2rem 1.1rem; font-size: 0.95rem; }
+main button.speak-button--on { background: var(--amber-soft); color: #5c350b; border-color: var(--warning); }
+.answer-text { white-space: pre-line; }
+.suggestions { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.suggestions-title { width: 100%; color: var(--ink-soft); font-size: 0.85rem; font-weight: 600; }
+.suggestions button.chip { white-space: normal; text-align: left; }
+.chat-form .voice-input button[aria-pressed='true'] { background: var(--amber-soft); color: #5c350b; border-color: var(--warning); animation: pulse 1.2s ease-in-out infinite; }

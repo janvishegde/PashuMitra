@@ -166,11 +166,11 @@ These record the owner's decisions of 2026-12-08. They authorise provisional imp
 
 ### ADR-019: Household Owner/Admin Approval
 - **Decision:** For the MVP, one named household owner/admin can approve an action. Approval is action-specific, records identity and timestamp, is an explicit approve or reject, and is never reused for another action. Data models must allow delegated family members later.
-- **Status:** Approved provisionally. **Typed-name approval is simulation only** until real authentication exists. Current code records a typed name and `approver_verified = false`; it has no owner/admin role yet (BL-8.11).
+- **Status:** Approved provisionally. **Typed-name approval is simulation only** until real authentication exists. **Current code (2026-12-14):** a signed-in user must be the household owner to approve (otherwise 403); with sign-in off, local development only, a typed name is recorded with `approver_verified = false`. Sign-in is forced outside development. Delegation is not built.
 
 ### ADR-020: Phone OTP Sign-In with a Mock Provider for Development
 - **Decision:** Phone OTP is the intended production sign-in. For development use a replaceable **mock OTP provider**, clearly labelled as mock. Design household and role authorisation boundaries. Send no real SMS and incur no charges. Do not claim production authentication is complete.
-- **Status:** Approved provisionally; **nothing implemented** (BL-11.1, BL-11.16).
+- **Status:** Approved provisionally; mock provider and owner/member/paravet boundaries implemented; the mock runs only when `APP_ENV` is `development` or `test`. No real SMS provider.
 
 ### ADR-021: Operating Decisions (git, dependencies, hosting, SMS, vet directory)
 - **Git:** local feature branches; meaningful commits after completed tasks; preserve `main`; **no push to GitHub without explicit approval**; no force-push or history rewrite.

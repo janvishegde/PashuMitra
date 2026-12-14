@@ -29,6 +29,29 @@ NO_SOURCE = (
     "I do not have a verified source that answers this, so I will not guess. "
     "Please contact a veterinarian."
 )
+# Kannada and Hindi wording awaits a native speaker's review (manual verification register).
+_UNCERTAINTY = {
+    "en": UNCERTAINTY,
+    "kn": (
+        "ಇದು ಪಟ್ಟಿ ಮಾಡಿದ ಮೂಲಗಳಿಂದ ಪಡೆದ ಸಾಮಾನ್ಯ ಮಾಹಿತಿ, ರೋಗನಿರ್ಣಯವಲ್ಲ. "
+        "ನಿಮ್ಮ ಪ್ರಾಣಿ ಅಸ್ವಸ್ಥವಾಗಿದ್ದರೆ ಪಶುವೈದ್ಯರನ್ನು ಸಂಪರ್ಕಿಸಿ."
+    ),
+    "hi": (
+        "यह सूचीबद्ध स्रोतों से ली गई सामान्य जानकारी है, रोग की पहचान नहीं। "
+        "अगर आपका पशु बीमार है तो पशु चिकित्सक से संपर्क करें।"
+    ),
+}
+_NO_SOURCE = {
+    "en": NO_SOURCE,
+    "kn": (
+        "ಇದಕ್ಕೆ ಉತ್ತರಿಸುವ ಪರಿಶೀಲಿಸಿದ ಮೂಲ ನನ್ನ ಬಳಿ ಇಲ್ಲ, ಆದ್ದರಿಂದ ನಾನು ಊಹಿಸುವುದಿಲ್ಲ. "
+        "ದಯವಿಟ್ಟು ಪಶುವೈದ್ಯರನ್ನು ಸಂಪರ್ಕಿಸಿ."
+    ),
+    "hi": (
+        "इसका जवाब देने वाला कोई जाँचा हुआ स्रोत मेरे पास नहीं है, इसलिए मैं अनुमान नहीं लगाऊँगा। "
+        "कृपया पशु चिकित्सक से संपर्क करें।"
+    ),
+}
 SYSTEM_PROMPT = (
     "You answer livestock-care questions for farmers using ONLY the numbered passages given. "
     "Cite every claim as [n]. If the passages do not answer the question, say you do not know. "
@@ -80,9 +103,28 @@ def _user_prompt(question: str, passages: list[Passage]) -> str:
     return f"Passages:\n{numbered}\n\nQuestion: {question}"
 
 
+def question_language(text: str) -> str:
+    """Judged by script: Kannada, Devanagari (read as Hindi), otherwise English."""
+    if re.search(r"[\u0c80-\u0cff]", text):
+        return "kn"
+    if re.search(r"[\u0900-\u0963\u0966-\u097f]", text):
+        return "hi"
+    return "en"
+
+
 def answer_question(
     db: Session, question: str, provider: LlmProvider, *, top_k: int = 3
 ) -> RagAnswer:
+    """The answer, with its safety note in the language of the question."""
+    result = _answer(db, question, provider, top_k=top_k)
+    language = question_language(question)
+    result.uncertainty = _UNCERTAINTY[language]
+    if result.mode == "no_source":
+        result.answer = _NO_SOURCE[language]
+    return result
+
+
+def _answer(db: Session, question: str, provider: LlmProvider, *, top_k: int) -> RagAnswer:
     guard = check_question(question)
     if not guard.allowed:
         return RagAnswer(

@@ -406,6 +406,12 @@ const EN = {
   'sync.signIn.d': 'Your changes are safe on this phone. Sign in on the ACT tab to send them.',
   'auth.signInFirst': 'Please sign in first, on the ACT tab.',
   'approvals.ownerOnly': 'Only the household owner can approve.',
+  'voice.listen': 'Listen',
+  'voice.stopReading': 'Stop',
+  'ask.suggest': 'Try asking',
+  'ask.q.fever': 'My cow has a fever and is not eating',
+  'ask.q.calf': 'How do I care for a newborn calf?',
+  'ask.q.vaccine': 'Vaccination schedule for cattle',
 } as const
 
 export type StringKey = keyof typeof EN
@@ -803,6 +809,12 @@ const KN: Partial<Strings> = {
   'sync.signIn.d': 'ನಿಮ್ಮ ಬದಲಾವಣೆಗಳು ಈ ಫೋನ್‌ನಲ್ಲಿ ಸುರಕ್ಷಿತ. ಕಳುಹಿಸಲು ಕ್ರಿಯೆ ಟ್ಯಾಬ್‌ನಲ್ಲಿ ಸೈನ್ ಇನ್ ಮಾಡಿ.',
   'auth.signInFirst': 'ಮೊದಲು ಕ್ರಿಯೆ ಟ್ಯಾಬ್‌ನಲ್ಲಿ ಸೈನ್ ಇನ್ ಮಾಡಿ.',
   'approvals.ownerOnly': 'ಮನೆಯ ಮಾಲೀಕರು ಮಾತ್ರ ಅನುಮೋದಿಸಬಹುದು.',
+  'voice.listen': 'ಕೇಳಿಸಿ',
+  'voice.stopReading': 'ನಿಲ್ಲಿಸಿ',
+  'ask.suggest': 'ಹೀಗೆ ಕೇಳಿ ನೋಡಿ',
+  'ask.q.fever': 'ಹಸುವಿಗೆ ಜ್ವರ ಇದೆ, ಮೇವು ತಿನ್ನುತ್ತಿಲ್ಲ',
+  'ask.q.calf': 'ಹುಟ್ಟಿದ ಕರುವಿನ ಆರೈಕೆ ಹೇಗೆ?',
+  'ask.q.vaccine': 'ಕಾಲು ಬಾಯಿ ರೋಗದ ಲಸಿಕೆ ಯಾವಾಗ?',
 }
 
 /** Hindi: UNREVIEWED draft; a native speaker must review it (MV-10.3). Falls back to English. */
@@ -1198,6 +1210,12 @@ const HI: Partial<Strings> = {
   'sync.signIn.d': 'आपके बदलाव इस फ़ोन पर सुरक्षित हैं। भेजने के लिए कार्रवाई टैब में साइन इन करें।',
   'auth.signInFirst': 'पहले कार्रवाई टैब में साइन इन करें।',
   'approvals.ownerOnly': 'सिर्फ़ घर के मालिक ही मंज़ूरी दे सकते हैं।',
+  'voice.listen': 'सुनें',
+  'voice.stopReading': 'रोकें',
+  'ask.suggest': 'ऐसे पूछकर देखें',
+  'ask.q.fever': 'गाय को बुखार है और चारा नहीं खा रही',
+  'ask.q.calf': 'नवजात बछड़े की देखभाल कैसे करें?',
+  'ask.q.vaccine': 'टीकाकरण कब करवाना चाहिए?',
 }
 
 export const TRANSLATIONS: Record<Language, Partial<Strings>> = { en: EN, kn: KN, hi: HI }

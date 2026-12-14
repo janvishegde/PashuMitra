@@ -245,3 +245,49 @@ def test_sample_knowledge_answers_in_the_language_asked(factory) -> None:
                 or "नमूना" in res.citations[0].source_title
                 or "ಮಾದರಿ" in res.citations[0].source_title
             )
+
+
+# The suggestion buttons on the Ask screen. Each must reach the passage it is about.
+SUGGESTED_QUESTIONS = [
+    ("My cow has a fever and is not eating", "Fever and not eating"),
+    ("How do I care for a newborn calf?", "Calf care"),
+    ("Vaccination schedule for cattle", "Vaccination"),
+    ("ಹಸುವಿಗೆ ಜ್ವರ ಇದೆ, ಮೇವು ತಿನ್ನುತ್ತಿಲ್ಲ", "ಜ್ವರ ಮತ್ತು ಮೇವು ತಿನ್ನದಿರುವುದು"),
+    ("ಹುಟ್ಟಿದ ಕರುವಿನ ಆರೈಕೆ ಹೇಗೆ?", "ಕರುವಿನ ಆರೈಕೆ"),
+    ("ಕಾಲು ಬಾಯಿ ರೋಗದ ಲಸಿಕೆ ಯಾವಾಗ?", "ಲಸಿಕೆ"),
+    ("गाय को बुखार है और चारा नहीं खा रही", "बुखार और चारा न खाना"),
+    ("नवजात बछड़े की देखभाल कैसे करें?", "बछड़े की देखभाल"),
+    ("टीकाकरण कब करवाना चाहिए?", "टीकाकरण"),
+]
+
+
+@pytest.mark.parametrize(("question", "heading"), SUGGESTED_QUESTIONS)
+def test_each_suggested_question_reaches_its_passage(factory, question, heading) -> None:
+    from app.services.seed_knowledge import seed_knowledge
+
+    with factory() as db:
+        seed_knowledge(db)
+        res = answer_question(db, question, NullProvider())
+        assert res.mode == "extractive" and res.answer.startswith(heading), res.answer[:60]
+
+
+def test_suggested_questions_are_the_ones_the_app_shows() -> None:
+    i18n = Path(__file__).resolve().parents[2] / "frontend" / "src" / "i18n" / "i18n.ts"
+    source = i18n.read_text(encoding="utf-8")
+    assert [q for q, _ in SUGGESTED_QUESTIONS if f"'{q}'" not in source] == []
+
+
+@pytest.mark.parametrize(
+    ("question", "word"),
+    [
+        ("how do I fix a tractor engine", "veterinarian"),
+        ("ಟ್ರಾಕ್ಟರ್ ಎಂಜಿನ್ ದುರಸ್ತಿ ಹೇಗೆ", "ಪಶುವೈದ್ಯರನ್ನು"),
+        ("ट्रैक्टर का इंजन कैसे ठीक करें", "पशु चिकित्सक"),
+    ],
+)
+def test_safety_note_and_no_answer_follow_the_question_language(factory, question, word) -> None:
+    with factory() as db:
+        res = answer_question(db, question, NullProvider())
+        assert res.mode == "no_source"
+        assert word in res.answer and word in res.uncertainty
+

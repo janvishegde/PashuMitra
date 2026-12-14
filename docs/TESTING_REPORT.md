@@ -28,3 +28,16 @@ Commands: `bash scripts/check.sh` for lint, types, tests and build; `cd frontend
 | Load and penetration testing | not done |
 
 Manual items are tracked in `MANUAL-VERIFICATION-REGISTER.md` and stay pending.
+
+## Phases B and C (2026-12-14)
+| Check | Result |
+| :--- | :--- |
+| Backend pytest | 280 passed, 19 skipped, 1 expected fail |
+| Live PostgreSQL | 19 passed |
+| ruff, mypy | pass |
+| Vitest | 297 passed |
+| tsc, oxlint, vite build | pass (main JS 538 kB, 157 kB gzip) |
+| Playwright with backend | 36 passed |
+| Migration 0020 on the development database | applied; 101 animals before and after |
+
+Read-aloud is tested with a fake speech engine only.

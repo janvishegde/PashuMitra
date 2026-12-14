@@ -47,8 +47,8 @@
 | Item | Status | Note |
 | :--- | :--- | :--- |
 | Speech-to-text with text fallback | PARTIAL / NMV | Browser engine, usually needs internet |
-| Text-to-speech, spoken alerts | PARTIAL | Module tested, **not connected to any screen** |
-| Listening animation, suggested commands | MISSING | |
+| Text-to-speech, spoken alerts | PARTIAL / NMV | "Listen" on answers and triage results; urgent alert and voice-asked answers are read automatically. Not tried on a real phone |
+| Listening animation, suggested questions | COMPLETE | Pulsing mic badge and button; three one-tap questions in en/kn/hi |
 | Voice commands | MISSING | Dictation only |
 | Questions queued offline | COMPLETE | |
 | Cited answers, refusal without evidence | COMPLETE (mechanism) | |

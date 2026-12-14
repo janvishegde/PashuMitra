@@ -5,6 +5,8 @@ import { useI18n } from '../i18n/useI18n'
 import type { AnimalRecord } from '../offline/types'
 import { evaluateTriage, triageRules, type Answer } from '../triage/triage'
 import { triageCaseService } from '../triage/triageCase'
+import { speaker } from '../voice/speak'
+import { SpeakButton } from './SpeakButton'
 
 const ANSWERS: Answer[] = ['yes', 'no', 'unsure']
 
@@ -22,7 +24,7 @@ function currentPosition(): Promise<{ latitude: number; longitude: number } | nu
 
 /** The emergency warning-sign checklist (rules from the triage engine) with save-as-case. */
 export function TriagePanel({ onFindVet }: { onFindVet?: () => void }) {
-  const { t, lang } = useI18n()
+  const { t, lang, bcp47 } = useI18n()
   const [animals, setAnimals] = useState<AnimalRecord[]>([])
   const [animalId, setAnimalId] = useState('')
   const [answers, setAnswers] = useState<Record<string, Answer>>({})
@@ -37,6 +39,14 @@ export function TriagePanel({ onFindVet }: { onFindVet?: () => void }) {
 
   const result = evaluateTriage(answers)
   const label = (a: Answer) => t(`watch.${a}`)
+  const message = result.message[lang]
+  const urgent = result.urgency === 'urgent'
+
+  // An urgent warning is read out as soon as the answers call for it.
+  useEffect(() => {
+    if (urgent) void speaker.speak('triage', message, bcp47)
+    return () => speaker.stop()
+  }, [urgent, message, bcp47])
 
   async function save() {
     setError(null)
@@ -87,8 +97,9 @@ export function TriagePanel({ onFindVet }: { onFindVet?: () => void }) {
         ))}
       </ol>
       <div role="status" aria-live="polite" className={`triage-result triage-result--${result.urgency}`}>
-        {result.message[lang]}
+        {message}
       </div>
+      {result.urgency !== 'incomplete' ? <SpeakButton id="triage" text={message} /> : null}
       {result.urgency === 'urgent' && onFindVet ? (
         <button type="button" onClick={onFindVet}>{t('ask.findVet')}</button>
       ) : null}
