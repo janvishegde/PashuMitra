@@ -12,6 +12,7 @@ from app.models.auth import User
 from app.models.case import Case
 from app.services import auth as auth_service
 from app.services.case_summary import build_case_summary
+from app.services.case_timeline import build_case_timeline
 
 router = APIRouter(prefix="/api/v1/cases", tags=["cases"])
 
@@ -35,6 +36,39 @@ class CaseSummaryOut(BaseModel):
     location: SummaryLocation | None
     location_note: str
     disclaimer: str
+
+
+class TimelineEvent(BaseModel):
+    at: str
+    kind: str
+    vet_name: str | None
+    by: str | None
+    verified: bool | None
+    simulated: bool
+
+
+class CaseTimelineOut(BaseModel):
+    case_id: str
+    state: str
+    run_id: str | None
+    action_id: str | None
+    events: list[TimelineEvent]
+
+
+@router.get("/{case_id}/timeline", response_model=CaseTimelineOut)
+def case_timeline(
+    case_id: uuid.UUID,
+    user: User | None = Depends(require_user_if_configured),
+    db: Session = Depends(get_db),
+) -> dict:
+    case = db.get(Case, case_id)
+    if case is None:
+        raise HTTPException(404, "Case not found.")
+    animal = db.get(Animal, case.animal_id)
+    if user is not None and animal is not None:
+        if auth_service.role_in_household(db, user, animal.household_id) is None:
+            raise HTTPException(403, "Not a member of this household.")
+    return build_case_timeline(db, case)
 
 
 @router.get("/{case_id}/summary", response_model=CaseSummaryOut)

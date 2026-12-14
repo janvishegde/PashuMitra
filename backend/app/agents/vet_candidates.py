@@ -6,11 +6,14 @@ and attempts stay unassigned, which the record states.
 """
 
 from typing import Any
+from uuid import UUID
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.animal import Animal
 from app.models.case import Case
+from app.models.vet import Vet
 
 MAX_CANDIDATES = 5
 
@@ -49,6 +52,21 @@ def vet_candidates(
     if not vets:
         result["reason"] = "no_vet_within_100km"
     return result
+
+
+def vet_names(session: Session, ids: list[UUID]) -> dict[UUID, str]:
+    """Names only, so this works without PostGIS functions."""
+    if not ids:
+        return {}
+    rows = session.execute(select(Vet.vet_id, Vet.name).where(Vet.vet_id.in_(ids))).all()
+    return {row.vet_id: row.name for row in rows}
+
+
+def chosen_first(candidates: dict[str, Any], vet_id: UUID, name: str) -> dict[str, Any]:
+    """The family's chosen vet is asked first; the nearest others follow."""
+    rest = [v for v in candidates.get("vets", []) if v["vet_id"] != str(vet_id)]
+    first = {"vet_id": str(vet_id), "name": name}
+    return {**candidates, "vets": [first, *rest][:MAX_CANDIDATES]}
 
 
 def _consented(session: Session, animal: Animal, has_consent: Any) -> bool:

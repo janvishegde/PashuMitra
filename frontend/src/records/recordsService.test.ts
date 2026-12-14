@@ -103,3 +103,23 @@ describe('health log and follow-ups', () => {
   })
 })
 
+describe('closing a case', () => {
+  it('queues the closed case without touching the checklist result, and ends its follow-ups', async () => {
+    await testDb.cases.put({
+      case_id: 'c1', animal_id: 'a', status: 'open', farmer_observations: 'Not eating',
+      family_approval_status: 'not_required', triage_urgency: 'monitor',
+      created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z',
+    })
+    const follow = await svc.addCaseFollowUp('a', 'c1', localIso())
+    await svc.closeCase('c1')
+
+    expect((await testDb.cases.get('c1'))?.status).toBe('closed')
+    expect((await testDb.health_events.get(follow.record_id))?.follow_up_done_on).toBe(localIso())
+    const sent = (await testDb.sync_queue.toArray()).find((q) => q.action_type === 'case.upsert')
+    expect(sent?.payload).toEqual({
+      animal_id: 'a', farmer_observations: 'Not eating', status: 'closed',
+      family_approval_status: 'not_required',
+    })
+  })
+})
+

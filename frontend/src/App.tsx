@@ -19,6 +19,15 @@ export function App() {
   useReminderNotifications()
   const { t } = useI18n()
   const [welcomed, setWelcomed] = useState(hasSeenWelcome)
+  const [checkSigns, setCheckSigns] = useState(false)
+  const openCheck = () => {
+    setCheckSigns(true)
+    setActiveSection('ask')
+  }
+  const select = (section: NavSection) => {
+    setCheckSigns(false)
+    setActiveSection(section)
+  }
 
   const showWelcome = (show: boolean) => {
     setWelcomeSeen(!show)
@@ -39,15 +48,15 @@ export function App() {
 
       <main className="app-content" id="main-content">
         {activeSection === 'home' ? (
-          <HomePage onSelectSection={setActiveSection} />
+          <HomePage onSelectSection={select} />
         ) : activeSection === 'know' ? (
           <KnowPage />
         ) : activeSection === 'watch' ? (
-          <WatchPage onGoTo={setActiveSection} />
+          <WatchPage onCheckSigns={openCheck} />
         ) : activeSection === 'act' ? (
-          <ActPage />
+          <ActPage onCheckSigns={openCheck} />
         ) : activeSection === 'ask' ? (
-          <AskPage onFindVet={() => setActiveSection('act')} />
+          <AskPage startWithCheck={checkSigns} onFindVet={() => select('act')} />
         ) : (
           <MorePage onShowWelcome={() => showWelcome(true)} />
         )}
@@ -55,7 +64,7 @@ export function App() {
 
       <BottomNav
         activeSection={activeSection}
-        onSelectSection={setActiveSection}
+        onSelectSection={select}
       />
     </div>
   )

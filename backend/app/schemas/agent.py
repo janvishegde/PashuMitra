@@ -15,6 +15,8 @@ class AgentStartRequest(BaseModel):
     involves_legal_commitment: bool = False
     involves_personal_data: bool = False
     retry_limit: int = Field(default=2, ge=0, le=5)
+    # The vet the family picked. Recorded, asked first, and covered by the approval.
+    vet_id: UUID | None = None
     # Optional position for nearest-vet ranking; used only with location_sharing consent.
     latitude: float | None = Field(default=None, ge=-90, le=90)
     longitude: float | None = Field(default=None, ge=-180, le=180)

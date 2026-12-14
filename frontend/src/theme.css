@@ -494,3 +494,17 @@ main button.cal-day[aria-pressed='true'] { border-color: currentcolor; }
 .records-panel form h3 { margin: 0.4rem 0 0; }
 .records-panel input, .records-panel select { width: 100%; }
 .watch-page .records-panel, .watch-page .reminder-list { align-self: stretch; width: 100%; max-width: none; margin-inline: 0; box-sizing: border-box; }
+
+/* Vet profile and case timeline */
+.district-pick { display: flex; flex-direction: column; gap: 0.25rem; }
+.vet-profile { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 0.5rem; }
+.vet-profile p, .vet-profile h3 { margin: 0; }
+.vet-profile label { display: flex; flex-direction: column; gap: 0.25rem; }
+.share-preview { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 0.9rem; background: var(--green-100); border-radius: 10px; padding: 0.6rem 0.8rem; margin: 0; }
+.records-panel > button, .records-panel > div > button { margin: 0.25rem 0.5rem 0.25rem 0; width: auto; }
+.tl-state { font-weight: 700; padding: 0.5rem 0.8rem; border-radius: 10px; background: var(--amber-soft); color: #5c350b; }
+.tl-state--closed { background: var(--green-100); color: var(--green-900); }
+.tl-state--failed, .tl-state--rejected, .tl-state--call_yourself { background: var(--warning-soft); color: #7a2a16; }
+.timeline { list-style: none; margin: 0 0 0.5rem; padding: 0 0 0 0.9rem; border-left: 2px solid var(--line); display: flex; flex-direction: column; gap: 0.6rem; }
+.timeline li { display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; }
+

@@ -4,9 +4,9 @@ import { TriagePanel } from '../components/TriagePanel'
 import { useI18n } from '../i18n/useI18n'
 
 /** "Ask PashuMitra": voice and chat for care questions, and the emergency check. */
-export function AskPage({ onFindVet }: { onFindVet: () => void }) {
+export function AskPage({ onFindVet, startWithCheck = false }: { onFindVet: () => void; startWithCheck?: boolean }) {
   const { t } = useI18n()
-  const [tab, setTab] = useState<'chat' | 'emergency'>('chat')
+  const [tab, setTab] = useState<'chat' | 'emergency'>(startWithCheck ? 'emergency' : 'chat')
   return (
     <section className="ask-page" aria-labelledby="ask-page-heading">
       <p className="page-eyebrow">{t('nav.ask')} · {t('nav.ask.hint')}</p>

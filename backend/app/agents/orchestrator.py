@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.agents.context import gather_case_context
 from app.agents.executors import executor_for
 from app.agents.state_machine import TERMINAL_STATES, AgentState, validate_transition
+from app.agents.vet_candidates import chosen_first, vet_candidates, vet_names
 from app.models.agent_run import AgentRun
 from app.models.auth import User
 from app.models.case import Case
@@ -100,20 +101,23 @@ def _check_prohibited_request(req: AgentStartRequest) -> None:
 
 
 AGENT_SUBJECT = "agent_action"
+CLOSED_CASE_STATUSES = ("closed", "resolved")
 
 
 def action_hash_for(run: AgentRun) -> str:
     """Hash of exactly what a family member is asked to approve for this run."""
     planned = run.planned_action or {}
-    return hash_action(
-        {
-            "run_id": str(run.run_id),
-            "case_id": str(run.case_id),
-            "objective": run.objective,
-            "action_id": planned.get("action_id"),
-            "action_type": planned.get("action_type"),
-        }
-    )
+    covered = {
+        "run_id": str(run.run_id),
+        "case_id": str(run.case_id),
+        "objective": run.objective,
+        "action_id": planned.get("action_id"),
+        "action_type": planned.get("action_type"),
+    }
+    # The recipient is part of what was approved. Absent for runs without a chosen vet.
+    if planned.get("vet_id"):
+        covered["vet_id"] = planned["vet_id"]
+    return hash_action(covered)
 
 
 def _case_is_urgent(case: Case) -> bool:
@@ -165,6 +169,14 @@ def start_agent_run(session: Session, req: AgentStartRequest) -> AgentRun:
     case = session.get(Case, req.case_id)
     if case is None:
         raise AgentCaseNotFoundError(f"Case '{req.case_id}' was not found.")
+    if case.status in CLOSED_CASE_STATUSES:
+        raise AgentDuplicateRunError("This case is closed.")
+    vet_name = None
+    if req.vet_id is not None:
+        vet_name = vet_names(session, [req.vet_id]).get(req.vet_id)
+        if vet_name is None:
+            raise AgentCaseNotFoundError(f"Vet '{req.vet_id}' was not found.")
+    chosen = {"vet_id": str(req.vet_id), "vet_name": vet_name} if req.vet_id else {}
 
     active = session.scalar(
         select(AgentRun.run_id).where(
@@ -226,14 +238,13 @@ def start_agent_run(session: Session, req: AgentStartRequest) -> AgentRun:
             "action_type": "vet_escalation_prepare",
             "is_simulated": True,
             "requires_approval": False,
+            **chosen,
         }
         run.external_response_status = "awaiting_vet"
-        from app.agents.vet_candidates import vet_candidates
-
-        run.context = {
-            **(run.context or {}),
-            "vet_candidates": vet_candidates(session, case, req.latitude, req.longitude),
-        }
+        candidates = vet_candidates(session, case, req.latitude, req.longitude)
+        if req.vet_id and vet_name:
+            candidates = chosen_first(candidates, req.vet_id, vet_name)
+        run.context = {**(run.context or {}), "vet_candidates": candidates}
         _transition(
             run,
             AgentState.WAITING_FOR_EXTERNAL_RESPONSE,
@@ -257,7 +268,14 @@ def start_agent_run(session: Session, req: AgentStartRequest) -> AgentRun:
         "action_type": req.requested_action_type.strip(),
         "is_simulated": True,
         "requires_approval": requires_approval,
+        **chosen,
     }
+    if req.vet_id and vet_name:
+        nobody = {"vets": [], "location_used": False, "reason": "chosen_by_family"}
+        run.context = {
+            **(run.context or {}),
+            "vet_candidates": chosen_first(nobody, req.vet_id, vet_name),
+        }
 
     if requires_approval:
         run.approval_required = True
@@ -337,6 +355,20 @@ def _commit_new_run(session: Session, run: AgentRun) -> None:
         session.rollback()
         raise AgentDuplicateRunError("Case already has an active agent run.") from exc
     session.refresh(run)
+
+
+def stop_runs_for_closed_case(session: Session, case_id: UUID) -> None:
+    """A closed case needs no help: unfinished runs stop, so nothing can still be approved
+    or sent. Does not commit; the caller's transaction covers it."""
+    runs = session.scalars(
+        select(AgentRun).where(
+            AgentRun.case_id == case_id,
+            AgentRun.current_state.not_in([st.value for st in TERMINAL_STATES]),
+        )
+    ).all()
+    for run in runs:
+        _close_attempt(session, run, "cancelled", "Case closed.")
+        _transition(run, AgentState.FAILED, event="case_closed", outcome="stopped")
 
 
 def get_agent_run(session: Session, run_id: UUID) -> AgentRun:

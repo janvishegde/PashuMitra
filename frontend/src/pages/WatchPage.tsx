@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import type { NavSection } from '../components/AppHeader'
 import { Icon } from '../components/Icon'
 import { CaseFollowUps } from '../components/CaseFollowUps'
 import { HealthLogPanel } from '../components/HealthLogPanel'
@@ -11,7 +10,7 @@ import { RecordError, recordsService } from '../records/recordsService'
 import { reminderRules, type Reminder } from '../reminders/reminders'
 
 /** WATCH: reminders, the vaccination calendar, the health log and the record forms. */
-export function WatchPage({ onGoTo }: { onGoTo?: (s: NavSection) => void }) {
+export function WatchPage({ onCheckSigns }: { onCheckSigns?: () => void }) {
   const { t } = useI18n()
   const { reminders, nameOf, tagOf } = useLiveRecords()
   const [editing, setEditing] = useState<string | null>(null)
@@ -46,7 +45,7 @@ export function WatchPage({ onGoTo }: { onGoTo?: (s: NavSection) => void }) {
           <p className="page-eyebrow">{t('nav.watch')} · {t('nav.watch.hint')}</p>
           <h1 id="watch-heading">{t('watch.pageTitle')}</h1>
         </div>
-        <button type="button" className="pill-link" onClick={() => onGoTo?.('ask')}>
+        <button type="button" className="pill-link" onClick={() => onCheckSigns?.()}>
           <Icon name="alert" size={16} /> {t('watch.triagePill')}
         </button>
       </div>

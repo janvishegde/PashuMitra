@@ -63,3 +63,15 @@ Read-aloud is tested with a fake speech engine only.
 | Migration 0022 on the development database | applied; 161 animals before and after |
 
 The new browser tests check that a health entry and its "checked" update are accepted by the real server, and scan the filled Watch page with axe. Phone and desktop layouts were looked at in headless Chromium screenshots.
+
+## Phase F (2026-12-14)
+| Check | Result |
+| :--- | :--- |
+| Backend pytest | 297 passed, 19 skipped, 1 expected fail |
+| Live PostgreSQL | 19 passed |
+| ruff, mypy | pass |
+| Vitest | 308 passed |
+| tsc, oxlint, vite build | pass (main JS 598 kB, 172 kB gzip) |
+| Playwright with backend | 43 passed |
+
+No database migration. Two new browser tests run the request, approval, simulated sending and closing flow, and the urgent flow, against the real server, with an axe scan of the filled ACT page. Phone-width screens were looked at in headless Chromium.

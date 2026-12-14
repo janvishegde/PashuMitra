@@ -111,3 +111,10 @@ Each item has an id, `action_type` (`animal.upsert`, `animal.delete`, `case.upse
 No pagination. Rate limiting covers only OTP requests.
 
 `health.upsert` payload: `animal_id`, `event_type` (`not_eating`, `fever`, `low_milk`, `loose_dung`, `cough`, `injury`, `vet_visit`, `other`, `follow_up`), `observed_on` (not in the future), and optionally `case_id` (a case of the same animal), `notes` (500), `follow_up_on` (not before `observed_on`), `follow_up_done_on`. It replaces the whole record. The household records pull returns these as `health_events`.
+
+### Case timeline and chosen vet (phase F)
+`GET /api/v1/cases/{case_id}/timeline` (household member): `state`, the latest `run_id` and `action_id`, and `events` (`at`, `kind`, `vet_name`, `by`, `verified`, `simulated`), built only from recorded case, run, approval and contact-attempt rows.
+
+`POST /api/v1/agent/runs` takes an optional `vet_id`. That vet is asked first and is part of what the owner approves; changing it after approval blocks sending. A closed case is refused (409).
+
+`case.upsert` with status `closed` or `resolved` stops the case's unfinished runs. `triage_metadata` and `latitude`/`longitude` left out of an update now keep the stored values.

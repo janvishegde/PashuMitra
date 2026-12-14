@@ -62,12 +62,15 @@
 | Item | Status | Note |
 | :--- | :--- | :--- |
 | Nearby vets/paravets with distance and contact | COMPLETE (mechanism), MOCKED data | Fictional providers, labelled SIMULATED |
-| Real map with pins, manual location, filters, vet profile | MISSING | Schematic drawing only |
+| Manual location | COMPLETE | Pick one of the seven pilot districts; distances are from its main town |
+| Vet profile | COMPLETE | Name, role, distance, phone; availability shown as not confirmed |
+| Real map with pins, search filters | MISSING | Schematic drawing only |
+| Asking a chosen vet, owner approval, sending | COMPLETE (mechanism), MOCKED | New in phase F; nothing is sent |
 | Case creation and summary | COMPLETE | Summary text is English |
 | Agent state machine, retries, alternative vet | COMPLETE (mechanism) | |
 | Contacting a vet, appointment | MOCKED | Nothing is sent; appointments MISSING |
 | Family approval with audit history | COMPLETE | Only the household owner can approve (ADR-019); delegation not built |
-| Case timeline and closure in the UI | PARTIAL | Run viewer; no friendly timeline |
+| Case timeline and closure in the UI | COMPLETE | Plain-language steps in en/kn/hi; closing cancels a waiting request |
 
 ## Insurance (§3H, §15)
 | Item | Status | Note |

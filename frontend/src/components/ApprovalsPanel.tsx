@@ -8,9 +8,10 @@ import {
   type PendingApproval,
 } from '../approvals/approvalsApi'
 import { accessErrorKey, decisionErrorKey } from '../services/accessErrors'
+import { sendApproved, VET_REQUEST_ACTION } from '../cases/caseRequest'
 
 /** Family approval list. Needs the internet; nothing is approved offline. */
-export function ApprovalsPanel() {
+export function ApprovalsPanel({ refreshKey = 0, onDecided }: { refreshKey?: number; onDecided?: () => void }) {
   const { t } = useI18n()
   const [items, setItems] = useState<PendingApproval[] | null>(null)
   const [name, setName] = useState('')
@@ -18,6 +19,7 @@ export function ApprovalsPanel() {
     | 'approvals.offline'
     | 'approvals.needName'
     | 'approvals.failed'
+    | 'approvals.sendFailed'
     | 'approvals.ownerOnly'
     | 'auth.signInFirst'
   const [error, setError] = useState<ErrorKey | null>(null)
@@ -40,7 +42,7 @@ export function ApprovalsPanel() {
     return () => {
       alive = false
     }
-  }, [reload])
+  }, [reload, refreshKey])
 
   async function decide(item: PendingApproval, approved: boolean) {
     try {
@@ -51,7 +53,12 @@ export function ApprovalsPanel() {
         approved,
         authStore.getToken() ? (signedInName?.display_name ?? signedInName?.phone ?? name) : name,
       )
+      // Approving a request is what sends it. If sending fails the timeline offers it again.
+      if (approved && item.action_type === VET_REQUEST_ACTION) {
+        await sendApproved(item.run_id).catch(() => setError('approvals.sendFailed'))
+      }
       setReload((n) => n + 1)
+      onDecided?.()
     } catch (e) {
       setError(e instanceof RangeError ? 'approvals.needName' : (decisionErrorKey(e) ?? 'approvals.failed'))
     }
@@ -64,6 +71,7 @@ export function ApprovalsPanel() {
       {items && items.length === 0 ? <p>{t('approvals.none')}</p> : null}
       {items && items.length > 0 ? (
         <>
+          <p className="voice-note">{t('approvals.free')}</p>
           <label className="animal-form">
             {t('approvals.yourName')}
             <input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />

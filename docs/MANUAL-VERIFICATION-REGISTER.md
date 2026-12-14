@@ -455,3 +455,5 @@ Read-aloud added 2026-12-14 (MV-4.2, still not started): on a real Android and i
 Onboarding and Help added 2026-12-14: have a farmer try the welcome screens on a small Android phone, and have native speakers check the Kannada and Hindi wording (including what it says about the microphone, camera and location).
 
 Health log and calendar added 2026-12-14: a vet should check the list of sightings offered in the health log and supply a vaccination schedule (MV-5.3); on a real phone check the calendar taps, the spoken note and a follow-up notification; native speakers should check the new Kannada and Hindi wording.
+
+ACT request and timeline added 2026-12-14 (MV-8.3): check with a family that "what would be shared", "who receives it" and each timeline line are understood, that nobody believes help is coming from a simulated step, and have native speakers check the Kannada and Hindi wording. Confirm the district positions.

@@ -118,6 +118,27 @@ export function createRecordsService(database: PashuMitraDB = defaultDb) {
   }
 
   return {
+    /** Closes a case on this phone and queues it. Its follow-ups are marked checked. */
+    async closeCase(caseId: string): Promise<void> {
+      const opened = await ensureDbOpen(database)
+      await opened.transaction('rw', opened.cases, opened.health_events, opened.sync_queue, async () => {
+        const row = await opened.cases.get(caseId)
+        if (!row) return
+        await opened.cases.put({ ...row, status: 'closed', updated_at: new Date().toISOString() })
+        // The server keeps the checklist result and area, which are not repeated here.
+        await queue.enqueueAction({
+          action_type: 'case.upsert', entity_type: 'case', entity_id: caseId,
+          payload: {
+            animal_id: row.animal_id, farmer_observations: row.farmer_observations,
+            status: 'closed', family_approval_status: row.family_approval_status,
+          },
+        })
+        const waiting = await opened.health_events
+          .filter((e) => e.case_id === caseId && !!e.follow_up_on && !e.follow_up_done_on)
+          .toArray()
+        for (const e of waiting) await changeHealthEvent(e.record_id, { follow_up_done_on: localIso() })
+      })
+    },
     async addHealthEvent(input: HealthInput): Promise<HealthEventRecord> {
       const clean = validateHealthEvent(input)
       const opened = await ensureDbOpen(database)

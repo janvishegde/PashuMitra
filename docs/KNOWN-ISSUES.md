@@ -199,3 +199,15 @@ Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: savin
 - Spoken notes use the browser's speech engine; not tried on a real phone. New Kannada and Hindi text is my draft, not reviewed.
 - Fixed while here: another household could overwrite a vaccination or breeding record by reusing its id; "today" was taken in UTC, so before 5:30 a.m. in India dates were a day behind.
 - A second copy of the reminders list under the record forms was removed.
+
+## ACT clarity, phase F (2026-12-14)
+- Before this phase the app never sent a request to the server: the vet button only showed a line of text. It now records one, still **SIMULATED**: nothing reaches any vet.
+- An urgent request waits until someone records a reply, or the expiry maintenance call is run. No worker runs it, so the timeline can say "no reply yet" indefinitely. It tells the family to call.
+- A request needs the internet and a case that has reached the server. It is never queued for later.
+- The details shared are the English server summary; the preview shown is English too.
+- Districts are only the seven pilot districts, with approximate town positions typed by hand (not surveyed).
+- No real map, search filters or appointment booking.
+- A closed case cannot be reopened in the app.
+- The bottom "Summary for the vet" panel still shows the newest case, not the one picked in the timeline.
+- The developer "Agent run" box was removed; the timeline replaces it.
+- New Kannada and Hindi text is my draft, not reviewed.

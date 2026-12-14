@@ -14,6 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from app.agents.orchestrator import CLOSED_CASE_STATUSES, stop_runs_for_closed_case
 from app.models.animal import Animal
 from app.models.animal_records import (
     BREEDING_EVENT_TYPES,
@@ -344,10 +345,15 @@ def _upsert_case(session: Session, item: SyncBatchItemRequest) -> HandlerOutcome
     existing.animal_id = animal_id
     existing.status = case_status.strip()
     existing.farmer_observations = observations.strip()
-    existing.triage_metadata = triage_metadata
+    # Absent fields keep what is stored, so closing a case cannot blank them.
+    if "triage_metadata" in payload:
+        existing.triage_metadata = triage_metadata
     existing.family_approval_status = approval_status.strip()
-    existing.area_lat = area[0] if area else None
-    existing.area_lon = area[1] if area else None
+    if "latitude" in payload:
+        existing.area_lat = area[0] if area else None
+        existing.area_lon = area[1] if area else None
+    if existing.status in CLOSED_CASE_STATUSES:
+        stop_runs_for_closed_case(session, existing.case_id)
     return HandlerOutcome(True, existing.version)
 
 
