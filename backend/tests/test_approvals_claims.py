@@ -14,6 +14,7 @@ from app.models.animal import Animal
 from app.models.approval import Approval
 from app.models.case import Case
 from app.models.claim import Claim
+from app.models.household import Household
 from app.models.vet_contact import VetContactAttempt
 
 
@@ -22,6 +23,7 @@ def env(tmp_path: Path):
     engine = create_engine(
         f"sqlite:///{tmp_path / 'ac.db'}", connect_args={"check_same_thread": False}
     )
+    Household.__table__.create(bind=engine)
     for tbl in (
         Animal.__table__, Case.__table__, AgentRun.__table__, Approval.__table__, Claim.__table__,
         VetContactAttempt.__table__

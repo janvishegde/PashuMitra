@@ -4,6 +4,7 @@ import { authStore } from '../auth/authStore'
 import { db } from '../offline/db'
 import type { CaseRecord } from '../offline/types'
 import { API_BASE_URL } from '../config'
+import { accessErrorKey, decisionErrorKey } from '../services/accessErrors'
 import { createApiClient } from '../services/apiClient'
 import { SimulatedBadge } from './SimulatedBadge'
 import { useI18n } from '../i18n/useI18n'
@@ -44,7 +45,7 @@ export function ClaimPanel() {
   function run(fn: () => Promise<void>): Promise<void> {
     setMsg(null)
     const next = queue.current.then(async () => {
-      try { await fn() } catch { setMsg(t('claim.err')) }
+      try { await fn() } catch (e) { setMsg(t(accessErrorKey(e) ?? 'claim.err')) }
     })
     queue.current = next
     return next
@@ -98,7 +99,14 @@ export function ClaimPanel() {
           {claim.status === 'draft' ? (
             <p>
               <button type="button" disabled={claim.missing_fields.length > 0} onClick={() => void run(async () => {
-                await api.postJson(`/api/v1/claims/${claim.claim_id}/approval`, { approved: true, approver_label: auth.user?.display_name || t('claim.owner') })
+                try {
+                  await api.postJson(`/api/v1/claims/${claim.claim_id}/approval`, { approved: true, approver_label: auth.user?.display_name || t('claim.owner') })
+                } catch (e) {
+                  const key = decisionErrorKey(e)
+                  if (!key) throw e
+                  setMsg(t(key))
+                  return
+                }
                 await refresh(await api.postJson<Claim>(`/api/v1/claims/${claim.claim_id}/submit-simulated`, {}))
               })}>{t('claim.submit')}</button>
             </p>

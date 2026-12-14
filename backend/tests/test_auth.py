@@ -16,6 +16,7 @@ from app.models.approval import Approval
 from app.models.auth import AuthSession, HouseholdMember, OtpChallenge, User
 from app.models.case import Case
 from app.models.claim import Claim
+from app.models.household import Household
 from app.models.knowledge import KnowledgeChunk, KnowledgeSource
 from app.models.record_change import RecordChange
 from app.models.sync_conflict import SyncConflict
@@ -38,6 +39,7 @@ def env(tmp_path: Path):
     engine = create_engine(
         f"sqlite:///{tmp_path / 'auth.db'}", connect_args={"check_same_thread": False}
     )
+    Household.__table__.create(bind=engine)
     for model in TABLES:
         model.__table__.create(bind=engine)
     factory = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)

@@ -14,6 +14,7 @@ from app.models.animal_records import BreedingRecord, VaccinationRecord
 from app.models.auth import AuthSession, HouseholdMember, OtpChallenge, User
 from app.models.case import Case
 from app.models.consent import Consent
+from app.models.household import Household
 from app.models.record_change import RecordChange
 from app.models.sync_conflict import SyncConflict
 from app.models.sync_idempotency import SyncIdempotencyRecord
@@ -39,6 +40,7 @@ def env(tmp_path: Path):
     engine = create_engine(
         f"sqlite:///{tmp_path / 'h.db'}", connect_args={"check_same_thread": False}
     )
+    Household.__table__.create(bind=engine)
     for m in TABLES:
         m.__table__.create(bind=engine)
     factory = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)

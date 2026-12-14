@@ -14,6 +14,7 @@ import {
   describeSyncState,
   type SyncCoordinatorDeps,
   type SyncStatusState,
+  describeSyncKeys,
 } from './syncCoordinator'
 import { createSyncService, type SyncRunSummary } from './syncService'
 
@@ -110,6 +111,19 @@ describe('Sync coordinator', () => {
     await flush()
     expect(h.runSync).toHaveBeenCalledTimes(1)
     expect(c.getState().phase).toBe('synced')
+    c.stop()
+  })
+
+  it('says sign-in is needed, not that the server is unreachable, on a 401', async () => {
+    const h = harness(true)
+    h.setCounts(counts({ failed: 2, total: 2 }))
+    h.runSync.mockResolvedValue(
+      summary({ outcome: 'failed', error: 'HTTP 401', needsSignIn: true }),
+    )
+    const c = createSyncCoordinator(h.deps, { pollIntervalMs: 0 })
+    c.start()
+    await flush()
+    expect(describeSyncKeys(c.getState())).toMatchObject({ label: 'sync.signIn', n: 2 })
     c.stop()
   })
 
@@ -420,4 +434,5 @@ describe('Sync coordinator with the real queue and sync service', () => {
       c.stop()
     })
   })
+
 })

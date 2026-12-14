@@ -27,6 +27,7 @@ from app.schemas.sync import (
     SyncBatchRequest,
     SyncBatchResponse,
 )
+from app.services.households import ensure_household
 
 
 @dataclass(frozen=True)
@@ -213,6 +214,7 @@ def _upsert_animal(session: Session, item: SyncBatchItemRequest) -> HandlerOutco
         if existing is None:
             return _conflict(session, item, 0, None)
         return _conflict(session, item, existing.version, _animal_snapshot(existing))
+    ensure_household(session, household_id)
     if existing is None:
         session.add(
             Animal(

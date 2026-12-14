@@ -7,13 +7,19 @@ import {
   submitDecision,
   type PendingApproval,
 } from '../approvals/approvalsApi'
+import { accessErrorKey, decisionErrorKey } from '../services/accessErrors'
 
 /** Family approval list. Needs the internet; nothing is approved offline. */
 export function ApprovalsPanel() {
   const { t } = useI18n()
   const [items, setItems] = useState<PendingApproval[] | null>(null)
   const [name, setName] = useState('')
-  type ErrorKey = 'approvals.offline' | 'approvals.needName' | 'approvals.failed'
+  type ErrorKey =
+    | 'approvals.offline'
+    | 'approvals.needName'
+    | 'approvals.failed'
+    | 'approvals.ownerOnly'
+    | 'auth.signInFirst'
   const [error, setError] = useState<ErrorKey | null>(null)
 
   const [reload, setReload] = useState(0)
@@ -26,10 +32,10 @@ export function ApprovalsPanel() {
         setItems(list)
         setError(null)
       })
-      .catch(() => {
+      .catch((e) => {
         if (!alive) return
         setItems(null)
-        setError('approvals.offline')
+        setError(accessErrorKey(e) ?? 'approvals.offline')
       })
     return () => {
       alive = false
@@ -47,7 +53,7 @@ export function ApprovalsPanel() {
       )
       setReload((n) => n + 1)
     } catch (e) {
-      setError(e instanceof RangeError ? 'approvals.needName' : 'approvals.failed')
+      setError(e instanceof RangeError ? 'approvals.needName' : (decisionErrorKey(e) ?? 'approvals.failed'))
     }
   }
 

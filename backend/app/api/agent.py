@@ -23,7 +23,8 @@ from app.agents import (
     start_agent_run,
     submit_approval,
 )
-from app.api.auth import optional_user, require_user_if_configured
+from app.api.auth import operator, optional_user, require_user_if_configured
+from app.core.config import Settings, get_settings
 from app.db.session import get_db
 from app.models.agent_run import AgentRun
 from app.models.auth import User
@@ -65,6 +66,19 @@ def _run_for(db: Session, user: User | None, run_id: UUID) -> AgentRun:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     _require_member(db, user, run.case_id)
     return run
+
+
+def _run_for_operator(
+    db: Session, user: User | None, settings: Settings, run_id: UUID
+) -> AgentRun:
+    """An allow-listed operator is not a household member, so is not checked as one. With no
+    allow-list (development only) a signed-in caller is still limited to their household."""
+    if not settings.operator_phones.strip():
+        return _run_for(db, user, run_id)
+    try:
+        return get_agent_run(db, run_id)
+    except AgentRunNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
 
 
 def _to_response(run: AgentRun) -> AgentRunResponse:
@@ -157,9 +171,10 @@ def record_run_outcome(
     run_id: UUID,
     request: AgentOutcomeRequest,
     db: Session = Depends(get_db),
-    user: User | None = Depends(optional_user),
+    user: User | None = Depends(operator),
+    settings: Settings = Depends(get_settings),
 ) -> AgentRunResponse:
-    _run_for(db, user, run_id)
+    _run_for_operator(db, user, settings, run_id)
     try:
         return _to_response(record_action_outcome(db, run_id, request))
     except AgentRunNotFoundError as exc:
@@ -181,9 +196,10 @@ def record_vet_response(
     run_id: UUID,
     request: AgentExternalResponseRequest,
     db: Session = Depends(get_db),
-    user: User | None = Depends(optional_user),
+    user: User | None = Depends(operator),
+    settings: Settings = Depends(get_settings),
 ) -> AgentRunResponse:
-    _run_for(db, user, run_id)
+    _run_for_operator(db, user, settings, run_id)
     try:
         return _to_response(record_external_response(db, run_id, request))
     except AgentRunNotFoundError as exc:
@@ -238,7 +254,11 @@ class ExpireOut(BaseModel):
     advanced_run_ids: list[UUID]
 
 
-@router.post("/maintenance/expire-vet-attempts", response_model=ExpireOut)
+@router.post(
+    "/maintenance/expire-vet-attempts",
+    response_model=ExpireOut,
+    dependencies=[Depends(operator)],
+)
 def expire_vet_attempts(timeout_minutes: int = 30, db: Session = Depends(get_db)) -> ExpireOut:
     """Worker tick: pending vet attempts older than the timeout count as 'no response' and the
     next vet is tried (simulated). A scheduler calling this is not set up yet."""

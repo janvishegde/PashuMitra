@@ -402,7 +402,10 @@ const EN = {
   'nav.ask.hint': 'Voice & questions',
   'act.prepare': 'Prepare case for {name}',
   'act.to': 'To: {name}',
-
+  'sync.signIn': 'Sign in to send',
+  'sync.signIn.d': 'Your changes are safe on this phone. Sign in on the ACT tab to send them.',
+  'auth.signInFirst': 'Please sign in first, on the ACT tab.',
+  'approvals.ownerOnly': 'Only the household owner can approve.',
 } as const
 
 export type StringKey = keyof typeof EN
@@ -796,7 +799,10 @@ const KN: Partial<Strings> = {
   'nav.ask.hint': 'ಧ್ವನಿ ಮತ್ತು ಪ್ರಶ್ನೆ',
   'act.prepare': '{name} ಅವರಿಗಾಗಿ ಪ್ರಕರಣ ಸಿದ್ಧಪಡಿಸಿ',
   'act.to': 'ಇವರಿಗೆ: {name}',
-
+  'sync.signIn': 'ಕಳುಹಿಸಲು ಸೈನ್ ಇನ್ ಮಾಡಿ',
+  'sync.signIn.d': 'ನಿಮ್ಮ ಬದಲಾವಣೆಗಳು ಈ ಫೋನ್‌ನಲ್ಲಿ ಸುರಕ್ಷಿತ. ಕಳುಹಿಸಲು ಕ್ರಿಯೆ ಟ್ಯಾಬ್‌ನಲ್ಲಿ ಸೈನ್ ಇನ್ ಮಾಡಿ.',
+  'auth.signInFirst': 'ಮೊದಲು ಕ್ರಿಯೆ ಟ್ಯಾಬ್‌ನಲ್ಲಿ ಸೈನ್ ಇನ್ ಮಾಡಿ.',
+  'approvals.ownerOnly': 'ಮನೆಯ ಮಾಲೀಕರು ಮಾತ್ರ ಅನುಮೋದಿಸಬಹುದು.',
 }
 
 /** Hindi: UNREVIEWED draft; a native speaker must review it (MV-10.3). Falls back to English. */
@@ -1188,7 +1194,10 @@ const HI: Partial<Strings> = {
   'nav.ask.hint': 'आवाज़ और सवाल',
   'act.prepare': '{name} के लिए मामला तैयार करें',
   'act.to': 'प्राप्तकर्ता: {name}',
-
+  'sync.signIn': 'भेजने के लिए साइन इन करें',
+  'sync.signIn.d': 'आपके बदलाव इस फ़ोन पर सुरक्षित हैं। भेजने के लिए कार्रवाई टैब में साइन इन करें।',
+  'auth.signInFirst': 'पहले कार्रवाई टैब में साइन इन करें।',
+  'approvals.ownerOnly': 'सिर्फ़ घर के मालिक ही मंज़ूरी दे सकते हैं।',
 }
 
 export const TRANSLATIONS: Record<Language, Partial<Strings>> = { en: EN, kn: KN, hi: HI }

@@ -5,9 +5,10 @@ No host has been selected and nothing is deployed. This lists what any deploymen
 ## Backend environment variables (see `backend/.env.example`)
 | Variable | Local default | Deployment |
 | :--- | :--- | :--- |
-| `APP_ENV` | `development` | `production` (mock OTP is refused in production) |
+| `APP_ENV` | `development` | `production` (anything other than `development`/`test` requires sign-in and refuses the mock OTP) |
 | `DATABASE_URL` | local Docker PostGIS | managed PostgreSQL **with the PostGIS extension** |
-| `REQUIRE_AUTH` | `false` | `true` |
+| `REQUIRE_AUTH` | `false` | forced `true` (the server refuses `false`) |
+| `OPERATOR_PHONES` | empty (open in dev) | the few people who may run maintenance or record vet responses |
 | `KNOWLEDGE_ADMIN_PHONES` | empty (open in dev) | the few people who may verify sources |
 | `CORS_ALLOWED_ORIGINS` | empty | the exact PWA origin, e.g. `https://app.example` |
 | `OTP_PROVIDER` | `mock` | a real SMS provider does not exist yet (needs approved provider, credentials, budget); sign-in will not work in production until then |

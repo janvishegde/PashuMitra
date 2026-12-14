@@ -166,3 +166,10 @@ Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: savin
 ## Audit 2026-12-14
 - Full findings in PROJECT_AUDIT.md and FEATURE_STATUS.md. Text-to-speech is built but not connected to any screen.
 - Full-stack Playwright tests were re-run after the redesign with the backend: 32 pass. This replaces the "not re-run" notes above.
+
+## Security phase B (2026-12-14)
+- Sign-in is forced whenever `APP_ENV` is not `development`/`test`. The mock OTP is refused there too, so **no one can sign in on a shared server** until a real SMS provider is added. A demo on a laptop or demo server must knowingly use `APP_ENV=development` with `REQUIRE_AUTH=true`, where anyone can sign in as any phone number.
+- Maintenance and vet-response routes need a phone in `OPERATOR_PHONES`.
+- New `households` table (migration 0020). Run `alembic upgrade head`.
+- Still open: a household with no members can be claimed by whoever knows its id; token in `localStorage`; rate limit only on code requests.
+- Where sign-in is required, unsent changes stay on the phone and the badge says "Sign in to send".

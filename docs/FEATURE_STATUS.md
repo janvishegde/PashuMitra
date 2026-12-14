@@ -65,7 +65,7 @@
 | Case creation and summary | COMPLETE | Summary text is English |
 | Agent state machine, retries, alternative vet | COMPLETE (mechanism) | |
 | Contacting a vet, appointment | MOCKED | Nothing is sent; appointments MISSING |
-| Family approval with audit history | COMPLETE | "Who counts as family" undecided |
+| Family approval with audit history | COMPLETE | Only the household owner can approve (ADR-019); delegation not built |
 | Case timeline and closure in the UI | PARTIAL | Run viewer; no friendly timeline |
 
 ## Insurance (§3H, §15)
@@ -92,8 +92,8 @@
 | Sync while app is closed | MISSING | |
 | Loading/empty/error states | PARTIAL | Not uniform |
 | URL routes, protected routes | MISSING | Section state only |
-| Migrations, indexes, validation | COMPLETE | See audit S7 on households |
-| Authorization and household isolation | PARTIAL | Enforced only with `REQUIRE_AUTH=true` for several route groups |
+| Migrations, indexes, validation | COMPLETE | `households` table and foreign keys since 0020 |
+| Authorization and household isolation | COMPLETE (mechanism) | Forced on outside development; first-come household claim remains |
 | Authentication | MOCKED | |
 | Automated tests | COMPLETE | See TESTING_REPORT.md |
 | Deployment, backups, monitoring, HTTPS | MISSING | |

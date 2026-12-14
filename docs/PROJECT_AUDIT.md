@@ -25,15 +25,17 @@ The repository is a working offline-first PWA with a FastAPI/PostGIS backend, no
 2. **Full-stack claim test was stale** after the redesign (triage moved to the Ask tab; "tag" also matched the new search box). Test updated.
 
 ### Security
+*Updated after phase B (2026-12-14): S1, S3, S4 and S7 are fixed; see each row.*
+
 | # | Finding | Severity |
 | :-: | :--- | :--- |
-| S1 | `REQUIRE_AUTH=false` by default: agent, claim, case-summary, RAG, coop and knowledge-admin routes are open to anyone who can reach the server | High for any shared deployment |
-| S2 | Sign-in is a mock (code shown on screen); refused when `APP_ENV=production`, so production currently has no sign-in | High (blocker) |
-| S3 | `/agent/maintenance/expire-vet-attempts` acts across all households; with auth on, any signed-in user can call it | Medium |
-| S4 | Vet outcome / external-response endpoints let a household member record a "vet response". Fine while simulated; must be restricted before real contact | Medium |
+| S1 | Routes were open by default. **Fixed:** sign-in is forced outside `development`/`test` and cannot be switched off there. Local development stays open | Fixed |
+| S2 | Sign-in is a mock (code shown on screen). It now runs only in `development`/`test`, so a shared server has **no sign-in** until a real SMS provider exists | High (blocker) |
+| S3 | Maintenance route acted across all households. **Fixed:** operators only | Fixed |
+| S4 | A household member could record a "vet response". **Fixed:** operators only | Fixed |
 | S5 | Households can be claimed first-come; no invitation step | Medium |
 | S6 | Session token in `localStorage`; rate limiting only on OTP requests and only per process | Medium |
-| S7 | No `households` table: `household_id` is a bare UUID with no foreign key on `animals` | Medium (integrity) |
+| S7 | There was no `households` table. **Fixed:** table and foreign keys added (migration 0020) | Fixed |
 | S8 | Audit and history tables are append-only by convention, not tamper-evident | Medium |
 | S9 | Server photo backups and database are not encrypted by the app | Low for pilot |
 

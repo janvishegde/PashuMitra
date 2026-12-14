@@ -56,6 +56,24 @@ def knowledge_admin(
     return user
 
 
+def operator(
+    user: User | None = Depends(optional_user),
+    settings: Settings = Depends(get_settings),
+) -> User | None:
+    """Maintenance and vet-response routes: what they record must not come from a household.
+    Phone allow-list (OPERATOR_PHONES); open only in development with REQUIRE_AUTH off."""
+    allowed = {p.strip() for p in settings.operator_phones.split(",") if p.strip()}
+    if not allowed:
+        if settings.require_auth:
+            raise HTTPException(403, "No operators are configured.")
+        return user
+    if user is None:
+        raise HTTPException(401, "Please sign in.")
+    if user.phone not in allowed:
+        raise HTTPException(403, "Only an operator can do this.")
+    return user
+
+
 def require_user(user: User | None = Depends(optional_user)) -> User:
     if user is None:
         raise HTTPException(401, "Please sign in.")
@@ -104,7 +122,7 @@ class HouseholdOut(BaseModel):
 
 
 def _raise(exc: auth_service.AuthError) -> HTTPException:
-    status = {"OTP_LOCKED": 429, "EXISTS": 409, "NO_PROVIDER": 503, "MOCK_IN_PRODUCTION": 503}
+    status = {"OTP_LOCKED": 429, "EXISTS": 409, "NO_PROVIDER": 503, "MOCK_OUTSIDE_DEVELOPMENT": 503}
     return HTTPException(status.get(exc.code, 400), str(exc))
 
 

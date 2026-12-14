@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { liveQuery } from 'dexie'
 import { askService, QuestionError } from '../ask/askService'
 import { useI18n } from '../i18n/useI18n'
+import { accessErrorKey } from '../services/accessErrors'
 import { db } from '../offline/db'
 import type { QuestionRecord } from '../offline/types'
 import { VoiceInput } from './VoiceInput'
@@ -46,7 +47,7 @@ export function AskPanel() {
       await askService.ask(text)
       setText('')
     } catch (e) {
-      setErrorKey(e instanceof QuestionError ? `ask.${e.code}` : 'ask.failed')
+      setErrorKey(e instanceof QuestionError ? `ask.${e.code}` : (accessErrorKey(e) ?? 'ask.failed'))
     } finally {
       setBusy(false)
     }

@@ -7,6 +7,7 @@ from app.models.auth import AuthSession, HouseholdMember, OtpChallenge, User
 from app.models.case import Case
 from app.models.claim import Claim
 from app.models.consent import Consent
+from app.models.household import Household
 from app.models.knowledge import KnowledgeChunk, KnowledgeSource
 from app.models.record_change import RecordChange
 from app.models.sync_conflict import SyncConflict
@@ -27,6 +28,7 @@ __all__ = [
     "Claim",
     "AnimalPhoto",
     "Consent",
+    "Household",
     "RecordChange",
     "KnowledgeChunk",
     "KnowledgeSource",

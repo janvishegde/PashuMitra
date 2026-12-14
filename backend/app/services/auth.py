@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.models.auth import AuthSession, HouseholdMember, OtpChallenge, User
+from app.services.households import ensure_household
 
 PHONE_RE = re.compile(r"^\+?[0-9]{10,13}$")
 
@@ -46,8 +47,13 @@ class MockOtpProvider:
 
 def build_otp_provider(settings: Settings) -> OtpProvider:
     if settings.otp_provider.lower() == "mock":
-        if settings.app_env.lower() == "production":
-            raise AuthError("MOCK_IN_PRODUCTION", "The mock OTP provider cannot run in production.")
+        # The mock hands the code to whoever asks, so anyone could sign in as anyone. It is
+        # only safe on a developer's own machine.
+        if not settings.is_development:
+            raise AuthError(
+                "MOCK_OUTSIDE_DEVELOPMENT",
+                "The mock OTP provider only runs in development.",
+            )
         return MockOtpProvider()
     raise AuthError("NO_PROVIDER", "No real OTP provider is configured.")
 
@@ -153,6 +159,7 @@ def create_household(db: Session, owner: User, household_id: uuid.UUID | None = 
     hid = household_id or uuid.uuid4()
     if db.scalars(select(HouseholdMember).where(HouseholdMember.household_id == hid)).first():
         raise AuthError("EXISTS", "This household already has members.")
+    ensure_household(db, hid)
     db.add(HouseholdMember(household_id=hid, user_id=owner.user_id, role="owner"))
     db.commit()
     return hid

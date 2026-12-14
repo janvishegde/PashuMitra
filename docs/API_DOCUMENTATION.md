@@ -2,7 +2,7 @@
 
 Base path `/api/v1`. Request and response schemas: `contracts/openapi.json` (regenerate with `scripts/export_contracts.py`), or `http://localhost:8000/docs` on a running server. This table was generated from the route definitions.
 
-**Access:** `signed in` = always needs a session token (`Authorization: Bearer`). `if REQUIRE_AUTH` = open when `REQUIRE_AUTH=false` (development default). `admin list` = phone allow-list, open while `REQUIRE_AUTH=false`. `public` = no check.
+**Access:** `signed in` = always needs a session token (`Authorization: Bearer`). `if REQUIRE_AUTH` = open when `REQUIRE_AUTH=false` (development default). `admin list` = phone allow-list, open while `REQUIRE_AUTH=false`. `public` = no check. `operator` = a phone in `OPERATOR_PHONES`; open only while `REQUIRE_AUTH=false` and the list is empty. `REQUIRE_AUTH` is forced on unless `APP_ENV` is `development` or `test`.
 
 ## health
 | Method | Path | Access | Purpose |
@@ -60,11 +60,11 @@ Base path `/api/v1`. Request and response schemas: `contracts/openapi.json` (reg
 | POST | `/api/v1/agent/runs` | if REQUIRE_AUTH | start run |
 | GET | `/api/v1/agent/runs/{run_id}` | if REQUIRE_AUTH | inspect run |
 | POST | `/api/v1/agent/runs/{run_id}/approval` | if REQUIRE_AUTH | approve run action |
-| POST | `/api/v1/agent/runs/{run_id}/outcome` | if REQUIRE_AUTH | record run outcome |
-| POST | `/api/v1/agent/runs/{run_id}/external-response` | if REQUIRE_AUTH | record vet response |
+| POST | `/api/v1/agent/runs/{run_id}/outcome` | operator | record run outcome |
+| POST | `/api/v1/agent/runs/{run_id}/external-response` | operator | record vet response |
 | GET | `/api/v1/agent/runs/{run_id}/contact-attempts` | if REQUIRE_AUTH | Every vet contact attempt for the run and what came of it. Simulated until real |
 | POST | `/api/v1/agent/runs/{run_id}/execute` | if REQUIRE_AUTH | Run the registered SIMULATED executor for the planned action (BL-6.2). |
-| POST | `/api/v1/agent/maintenance/expire-vet-attempts` | if REQUIRE_AUTH | Worker tick: pending vet attempts older than the timeout count as 'no response' and the |
+| POST | `/api/v1/agent/maintenance/expire-vet-attempts` | operator | Worker tick: pending vet attempts older than the timeout count as 'no response' and the |
 
 ## approvals
 | Method | Path | Access | Purpose |

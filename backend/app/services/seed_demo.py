@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.db.session import get_session_factory
 from app.models.animal import Animal
 from app.models.case import Case
+from app.services.households import ensure_household
 
 DEMO_HOUSEHOLD_ID = uuid.UUID("de000000-0000-4000-8000-000000000001")
 DEMO_ANIMAL_IDS = (
@@ -33,6 +34,7 @@ def seed_demo(session: Session) -> int:
         (DEMO_ANIMAL_IDS[0], "DEMO Lakshmi (fictional cow)", "DEMO0001"),
         (DEMO_ANIMAL_IDS[1], "DEMO Ganga (fictional buffalo)", "DEMO0002"),
     )
+    ensure_household(session, DEMO_HOUSEHOLD_ID)
     for animal_id, name, tag in animals:
         if session.get(Animal, animal_id) is None:
             session.add(

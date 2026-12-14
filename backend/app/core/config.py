@@ -1,7 +1,10 @@
 from functools import lru_cache
 
-from pydantic import SecretStr
+from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Only these environments may run without sign-in or with the mock OTP provider.
+DEVELOPMENT_ENVS = frozenset({"development", "test"})
 
 
 class Settings(BaseSettings):
@@ -28,10 +31,13 @@ class Settings(BaseSettings):
     # Authentication (ADR-020). "mock" never sends an SMS: in development the code is returned
     # in the API response. Real SMS needs a provider, credentials and budget the owner has not
     # approved. "mock" is refused when app_env is "production".
-    # When true, /sync/batch needs a signed-in household member (BL-11.2). Off by default so
-    # local development and the existing tests work without signing in; turn it on for any
-    # shared deployment. A signed-in caller is always checked, whatever this is set to.
+    # Sign-in requirement (BL-11.2). Off by default only in development and test, so local work
+    # and the tests run without signing in. In every other APP_ENV it is on, and turning it off
+    # is refused. A signed-in caller is always checked, whatever this is set to.
     require_auth: bool = False
+    # Comma-separated phone numbers of operators: the only people who may run maintenance
+    # tasks or record what a vet answered. Empty means open only while REQUIRE_AUTH is off.
+    operator_phones: str = ""
     # Comma-separated browser origins allowed to call the API (e.g. the hosted PWA). Empty =
     # no cross-origin access. Local development uses the Vite proxy and needs none.
     # Comma-separated phone numbers allowed to register, upload and VERIFY knowledge sources.
@@ -49,6 +55,21 @@ class Settings(BaseSettings):
     otp_ttl_seconds: int = 300
     otp_max_attempts: int = 5
     session_ttl_seconds: int = 60 * 60 * 24 * 14
+
+    @property
+    def is_development(self) -> bool:
+        return self.app_env.strip().lower() in DEVELOPMENT_ENVS
+
+    @model_validator(mode="after")
+    def _sign_in_required_outside_development(self) -> "Settings":
+        if not self.is_development:
+            if "require_auth" not in self.model_fields_set:
+                self.require_auth = True
+            elif not self.require_auth:
+                raise ValueError(
+                    "REQUIRE_AUTH=false is only allowed when APP_ENV is development or test."
+                )
+        return self
 
     model_config = SettingsConfigDict(
         env_file=".env",

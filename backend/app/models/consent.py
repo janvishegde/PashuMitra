@@ -30,7 +30,12 @@ class Consent(Base):
     consent_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    household_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False, index=True)
+    household_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("households.household_id", name="fk_consents_household_id_households"),
+        nullable=False,
+        index=True,
+    )
     purpose: Mapped[str] = mapped_column(String(32), nullable=False)
     granted: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     decided_by: Mapped[uuid.UUID | None] = mapped_column(

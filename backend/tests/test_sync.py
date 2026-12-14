@@ -14,6 +14,7 @@ from app.main import create_app
 from app.models.animal import Animal
 from app.models.animal_records import BreedingRecord, VaccinationRecord
 from app.models.case import Case
+from app.models.household import Household
 from app.models.record_change import RecordChange
 from app.models.sync_conflict import SyncConflict
 from app.models.sync_idempotency import SyncIdempotencyRecord
@@ -29,6 +30,7 @@ def sync_env(tmp_path: Path):
         connect_args={"check_same_thread": False},
     )
     tables = [
+        Household.__table__,
         Animal.__table__,
         Case.__table__,
         SyncIdempotencyRecord.__table__,

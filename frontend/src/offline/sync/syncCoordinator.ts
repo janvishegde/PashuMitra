@@ -10,6 +10,7 @@ export interface SyncStatusState {
   counts: QueueCounts
   lastSyncAt: string | null
   lastError: string | null
+  needsSignIn?: boolean
 }
 
 export interface SyncCoordinatorDeps {
@@ -72,6 +73,9 @@ export function describeSyncKeys(state: SyncStatusState): {
         ? { label: 'sync.savedOnPhone', detail: 'sync.offline.d.waiting', n: waiting, k: 0 }
         : { label: 'conn.offline', detail: 'sync.offline.d', n: 0, k: 0 }
     case 'error':
+      if (state.needsSignIn && dead === 0) {
+        return { label: 'sync.signIn', detail: 'sync.signIn.d', n: waiting, k: 0 }
+      }
       return dead > 0
         ? { label: 'sync.needs', detail: 'sync.needs.d', n: dead, k: 0 }
         : {
@@ -206,6 +210,7 @@ export function createSyncCoordinator(
       setState({
         counts,
         lastError: thrown ?? summary?.error ?? 'Some changes could not be sent.',
+        needsSignIn: summary?.needsSignIn ?? false,
       })
       scheduleRetry()
       return summary
@@ -218,6 +223,7 @@ export function createSyncCoordinator(
       setState({
         counts,
         lastError: null,
+        needsSignIn: false,
         lastSyncAt:
           summary.outcome === 'completed' ? now().toISOString() : state.lastSyncAt,
       })

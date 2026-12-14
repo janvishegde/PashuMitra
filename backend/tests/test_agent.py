@@ -18,6 +18,7 @@ from app.models.agent_run import AgentRun
 from app.models.animal import Animal
 from app.models.approval import Approval
 from app.models.case import Case
+from app.models.household import Household
 from app.models.vet_contact import VetContactAttempt
 
 
@@ -28,6 +29,7 @@ def agent_env(tmp_path: Path):
         f"sqlite:///{db_file}",
         connect_args={"check_same_thread": False},
     )
+    Household.__table__.create(bind=engine)
     for tbl in (Animal.__table__, Case.__table__, AgentRun.__table__, Approval.__table__,
                 VetContactAttempt.__table__):
         tbl.create(bind=engine)

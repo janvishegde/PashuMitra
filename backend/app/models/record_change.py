@@ -24,7 +24,12 @@ class RecordChange(Base):
     entity_type: Mapped[str] = mapped_column(String(16), nullable=False)  # animal | case
     entity_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False, index=True)
     animal_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False, index=True)
-    household_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False, index=True)
+    household_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("households.household_id", name="fk_record_changes_household_id_households"),
+        nullable=False,
+        index=True,
+    )
     version: Mapped[int] = mapped_column(Integer, nullable=False)
     kind: Mapped[str] = mapped_column(String(8), nullable=False)  # created | updated
     changes: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)

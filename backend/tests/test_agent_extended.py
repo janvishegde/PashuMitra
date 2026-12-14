@@ -19,6 +19,7 @@ from app.models.auth import AuthSession, HouseholdMember, OtpChallenge, User
 from app.models.case import Case
 from app.models.claim import Claim
 from app.models.consent import Consent
+from app.models.household import Household
 from app.models.vet_contact import VetContactAttempt
 
 TABLES = (
@@ -43,6 +44,7 @@ def env(tmp_path: Path):
     engine = create_engine(
         f"sqlite:///{tmp_path / 'ax.db'}", connect_args={"check_same_thread": False}
     )
+    Household.__table__.create(bind=engine)
     for m in TABLES:
         m.__table__.create(bind=engine)
     factory = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)

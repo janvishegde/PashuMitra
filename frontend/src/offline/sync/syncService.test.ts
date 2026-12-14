@@ -461,4 +461,23 @@ describe('PashuMitra Frontend Sync Engine', () => {
       'failed',
     )
   })
+
+  it('keeps changes queued and flags sign-in when the server answers 401', async () => {
+    const item = await queue.enqueueAction({
+      action_type: 'animal.upsert',
+      entity_type: 'animal',
+      entity_id: crypto.randomUUID(),
+      payload: {},
+    })
+    const sync = createSyncService({
+      database: testDb,
+      fetchFn: (async () => new Response('{}', { status: 401 })) as unknown as typeof fetch,
+      isOnlineFn: () => true,
+    })
+
+    const result = await sync.runSync()
+
+    expect(result.needsSignIn).toBe(true)
+    expect((await queue.getQueueItem(item.queue_item_id))?.sync_status).toBe('failed')
+  })
 })

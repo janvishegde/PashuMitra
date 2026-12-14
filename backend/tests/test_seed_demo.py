@@ -6,11 +6,13 @@ from sqlalchemy.orm import sessionmaker
 from app.models.agent_run import AgentRun
 from app.models.animal import Animal
 from app.models.case import Case
+from app.models.household import Household
 from app.services.seed_demo import DEMO_ANIMAL_IDS, reset_demo, seed_demo
 
 
 def _session(tmp_path: Path):
     engine = create_engine(f"sqlite:///{tmp_path / 'd.db'}")
+    Household.__table__.create(bind=engine)
     for t in (Animal, Case, AgentRun):
         t.__table__.create(bind=engine)
     return sessionmaker(bind=engine, expire_on_commit=False)()

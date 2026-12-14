@@ -14,6 +14,7 @@ from app.models.animal import Animal
 from app.models.animal_records import BreedingRecord, VaccinationRecord
 from app.models.auth import AuthSession, HouseholdMember, OtpChallenge, User
 from app.models.case import Case
+from app.models.household import Household
 
 TABLES = (Animal, Case, VaccinationRecord, BreedingRecord, User, HouseholdMember, OtpChallenge,
           AuthSession)
@@ -23,6 +24,7 @@ TABLES = (Animal, Case, VaccinationRecord, BreedingRecord, User, HouseholdMember
 def env(tmp_path: Path):
     engine = create_engine(f"sqlite:///{tmp_path / 'p.db'}",
                            connect_args={"check_same_thread": False})
+    Household.__table__.create(bind=engine)
     for m in TABLES:
         m.__table__.create(bind=engine)
     factory = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)

@@ -15,6 +15,7 @@ from app.models.animal_photo import AnimalPhoto
 from app.models.auth import AuthSession, HouseholdMember, OtpChallenge, User
 from app.models.case import Case
 from app.models.consent import Consent
+from app.models.household import Household
 
 TABLES = (Animal, Case, User, HouseholdMember, OtpChallenge, AuthSession, Consent, AnimalPhoto)
 JPEG = b"\xff\xd8\xff\xe0" + b"0" * 64
@@ -26,6 +27,7 @@ def env(tmp_path: Path):
     engine = create_engine(
         f"sqlite:///{tmp_path / 'ph.db'}", connect_args={"check_same_thread": False}
     )
+    Household.__table__.create(bind=engine)
     for m in TABLES:
         m.__table__.create(bind=engine)
     factory = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)

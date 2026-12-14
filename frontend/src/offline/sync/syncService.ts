@@ -49,6 +49,8 @@ export interface SyncRunSummary {
   /** Items the server refused as version conflicts (kept in the `conflicts` table). */
   conflicts?: number
   error?: string
+  /** The server wants a signed-in user. Nothing is lost: the items stay queued. */
+  needsSignIn?: boolean
 }
 
 export interface SyncServiceOptions {
@@ -263,6 +265,7 @@ export function createSyncService(options: SyncServiceOptions = {}) {
             failed: syncingItems.length,
             dead_letter: 0,
             error: message,
+            needsSignIn: response.status === 401,
           }
         }
 

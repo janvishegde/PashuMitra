@@ -23,12 +23,15 @@ from alembic.config import Config
 from alembic.script import ScriptDirectory
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, create_engine, inspect, text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.db.session import get_db
 from app.main import create_app
 from app.models.animal import Animal
+from app.models.household import Household
 from app.models.sync_idempotency import SyncIdempotencyRecord
+from app.services.households import ensure_household
 from app.services.seed_vets import SIMULATED_VET_SEEDS, seed_simulated_vets
 
 pytestmark = pytest.mark.postgres
@@ -230,7 +233,9 @@ def _make_case(factory, urgent: bool = False) -> str:
 
     animal_id, case_id = uuid.uuid4(), uuid.uuid4()
     with factory() as db:
-        db.add(Animal(animal_id=animal_id, household_id=uuid.uuid4(), species="cattle"))
+        household_id = uuid.uuid4()
+        ensure_household(db, household_id)
+        db.add(Animal(animal_id=animal_id, household_id=household_id, species="cattle"))
         db.flush()
         db.add(
             Case(
@@ -576,3 +581,71 @@ def test_soft_delete_on_postgres(pg_engine: Engine) -> None:
     pulled = client.get(f"/api/v1/sync/households/{hid}/records", headers=headers).json()
     assert pulled["animals"][0]["deleted_at"] is not None
     app.dependency_overrides.clear()
+
+
+def test_every_household_reference_is_a_real_household(pg_engine: Engine) -> None:
+    with Session(pg_engine) as db:
+        db.add(Animal(animal_id=uuid.uuid4(), household_id=uuid.uuid4(), species="cattle"))
+        with pytest.raises(IntegrityError):
+            db.flush()
+
+
+def test_first_synced_animal_creates_its_household(pg_engine: Engine) -> None:
+    app = create_app()
+    factory = sessionmaker(bind=pg_engine, expire_on_commit=False)
+
+    def _db() -> Generator[Session, None, None]:
+        with factory() as session:
+            yield session
+
+    app.dependency_overrides[get_db] = _db
+    household_id, animal_id = uuid.uuid4(), uuid.uuid4()
+    batch = {
+        "batch_id": str(uuid.uuid4()),
+        "schema_version": 1,
+        "items": [
+            {
+                "queue_item_id": str(uuid.uuid4()),
+                "idempotency_key": str(uuid.uuid4()),
+                "action_type": "animal.upsert",
+                "entity_type": "animal",
+                "entity_id": str(animal_id),
+                "payload": {"household_id": str(household_id), "species": "cattle"},
+                "created_at": "2026-12-14T10:00:00Z",
+                "base_version": 0,
+            }
+        ],
+    }
+    result = TestClient(app).post("/api/v1/sync/batch", json=batch).json()["results"][0]
+    assert result["status"] == "accepted"
+    with factory() as db:
+        assert db.get(Household, household_id) is not None
+
+
+def test_households_migration_keeps_existing_rows(pg_engine: Engine) -> None:
+    """Data written before households existed must survive the upgrade."""
+    url = pg_engine.url.render_as_string(hide_password=False)
+
+    def alembic(*args: str) -> None:
+        done = subprocess.run(
+            [sys.executable, "-m", "alembic", *args],
+            cwd=BACKEND_DIR,
+            env={**os.environ, "DATABASE_URL": url},
+            capture_output=True,
+            text=True,
+        )
+        assert done.returncode == 0, done.stderr
+
+    alembic("downgrade", "20261210_0019")
+    household_id = uuid.uuid4()
+    with pg_engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO animals (animal_id, household_id, species, version,"
+                " created_at, updated_at) VALUES (:a, :h, 'cattle', 1, now(), now())"
+            ),
+            {"a": uuid.uuid4(), "h": household_id},
+        )
+    alembic("upgrade", "head")
+    with Session(pg_engine) as db:
+        assert db.get(Household, household_id) is not None

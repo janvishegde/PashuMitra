@@ -24,7 +24,12 @@ class AnimalPhoto(Base):
         nullable=False,
         index=True,
     )
-    household_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False, index=True)
+    household_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("households.household_id", name="fk_animal_photos_household_id_households"),
+        nullable=False,
+        index=True,
+    )
     content_type: Mapped[str] = mapped_column(String(32), nullable=False)
     size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
     sha256: Mapped[str] = mapped_column(String(64), nullable=False)
