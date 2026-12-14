@@ -5,12 +5,12 @@ import { expect, test, type Page } from '@playwright/test'
 async function saveCase(page: Page, name: string, firstAnswer: 'Yes' | 'No') {
   await page.goto('/')
   await page.getByRole('combobox').first().selectOption('en')
-  await page.getByRole('button', { name: /^KNOW/ }).last().click()
+  await page.getByRole('button', { name: /^Animals/ }).last().click()
   await page.getByLabel(/^name/i).fill(name)
   await page.getByRole('button', { name: 'Save animal' }).click()
   await expect(page.locator('strong', { hasText: name })).toBeVisible()
 
-  await page.locator('nav').last().getByRole('button').nth(4).click() // Ask
+  await page.locator('nav').last().getByRole('button').nth(3).click() // Assistant
   await page.getByRole('button', { name: 'Emergency check', exact: true }).click()
   const questions = page.locator('.triage-answers')
   await expect(questions.first()).toBeVisible()
@@ -20,7 +20,7 @@ async function saveCase(page: Page, name: string, firstAnswer: 'Yes' | 'No') {
   await page.locator('.ask-card--warn select').selectOption({ label: `${name} (No tag)` })
   await page.locator('.ask-card--warn').getByRole('button', { name: /save/i }).click()
   await expect(page.getByText('All saved')).toBeVisible({ timeout: 15_000 })
-  await page.getByRole('button', { name: /^ACT/ }).last().click()
+  await page.getByRole('button', { name: /^Find a vet/ }).last().click()
 }
 
 async function openFirstVet(page: Page, name: string) {

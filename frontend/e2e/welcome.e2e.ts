@@ -62,7 +62,7 @@ test('breed, sex and age are saved with the animal', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'English' }).click()
   await page.getByRole('button', { name: 'Skip' }).click()
-  await page.locator('.bottom-nav button, .side-nav button').filter({ hasText: 'KNOW' }).last().click()
+  await page.locator('.bottom-nav button, .side-nav button').filter({ hasText: 'Animals' }).last().click()
   await page.getByLabel(/^name/i).fill('Ganga')
   await page.getByLabel('Breed (if known)').fill('Hallikar')
   await page.getByLabel('Male or female').selectOption('female')

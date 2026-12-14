@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 
 // Automated checks catch only part of accessibility problems. They do not replace a manual
 // screen-reader and low-literacy review (stays pending in the manual verification register).
-const TABS = ['HOME', 'KNOW', 'WATCH', 'ACT', 'ASK']
+const TABS = ['HOME', 'ANIMALS', 'HEALTH', 'ASSISTANT', 'VET']
 
 for (const lang of ['en', 'kn', 'hi']) {
   TABS.forEach((tab, index) => {

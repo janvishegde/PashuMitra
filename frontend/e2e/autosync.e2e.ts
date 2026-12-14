@@ -9,7 +9,7 @@ test('saves offline, then syncs by itself when back online', async ({ page, cont
 
   await page.goto('/')
   await page.getByRole('combobox').first().selectOption('en')
-  await page.getByRole('button', { name: /know/i }).last().click()
+  await page.getByRole('button', { name: /^animals/i }).last().click()
   await context.setOffline(true)
   const name = `AUTO-${Date.now()}`
   await page.getByLabel(/^name/i).fill(name)

@@ -5,13 +5,13 @@ import { expect, test } from '@playwright/test'
 test('log a sighting with a check-again day, then see it as a reminder and on the profile', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('combobox').first().selectOption('en')
-  await page.getByRole('button', { name: /^KNOW/ }).last().click()
+  await page.getByRole('button', { name: /^Animals/ }).last().click()
   const name = `Log-${Date.now()}`
   await page.getByLabel(/^name/i).fill(name)
   await page.getByRole('button', { name: 'Save animal' }).click()
   await expect(page.locator('strong', { hasText: name })).toBeVisible()
 
-  await page.getByRole('button', { name: /^WATCH/ }).last().click()
+  await page.getByRole('button', { name: /^Health/ }).last().click()
   const log = page.locator('.health-log')
   await log.getByLabel('Animal').selectOption({ label: name })
   await log.getByLabel('What did you notice?').selectOption('cough')
@@ -30,7 +30,7 @@ test('log a sighting with a check-again day, then see it as a reminder and on th
   await page.getByRole('button', { name: /^Home/ }).last().click()
   await expect(page.locator('.attn', { hasText: name })).toContainText('Time to check again')
 
-  await page.getByRole('button', { name: /^WATCH/ }).last().click()
+  await page.getByRole('button', { name: /^Health/ }).last().click()
   await reminder.getByRole('button', { name: 'Mark done' }).click()
   await expect(reminder).toHaveCount(0)
 
@@ -58,13 +58,13 @@ test('log a sighting with a check-again day, then see it as a reminder and on th
 test('the calendar marks a recorded dose and its due date', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('combobox').first().selectOption('en')
-  await page.getByRole('button', { name: /^KNOW/ }).last().click()
+  await page.getByRole('button', { name: /^Animals/ }).last().click()
   const name = `Cal-${Date.now()}`
   await page.getByLabel(/^name/i).fill(name)
   await page.getByRole('button', { name: 'Save animal' }).click()
   await expect(page.locator('strong', { hasText: name })).toBeVisible()
 
-  await page.getByRole('button', { name: /^WATCH/ }).last().click()
+  await page.getByRole('button', { name: /^Health/ }).last().click()
   const forms = page.locator('.records-panel', { has: page.locator('#records-heading') })
   await forms.getByLabel('Animal').selectOption({ label: name })
   await forms.getByLabel(/vaccine name/i).fill('FMD')

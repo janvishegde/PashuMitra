@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test'
 test('edits and deletes a saved animal', async ({ page, context }) => {
   await page.goto('/')
   await page.getByRole('combobox').first().selectOption('en')
-  await page.getByRole('button', { name: /know/i }).last().click()
+  await page.getByRole('button', { name: /^animals/i }).last().click()
   await context.setOffline(true)
   const wrong = `Wrng-${Date.now()}`
   await page.getByLabel(/^name/i).fill(wrong)

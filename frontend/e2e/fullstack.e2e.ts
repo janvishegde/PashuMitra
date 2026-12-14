@@ -13,7 +13,7 @@ const NAME = `E2E-FS-${stamp}`
 const TAG = `TAG${String(stamp).slice(-8)}`
 
 async function signIn(page: Page, phone: string) {
-  await nav(page, /act/i)
+  await nav(page, /^find a vet/i)
   await page.getByLabel('Phone number').fill(phone)
   await page.getByRole('button', { name: 'Get code' }).click()
   const mock = await page.getByText(/^MOCK: \d+/).innerText()
@@ -37,13 +37,13 @@ test.beforeEach(async ({ request }) => {
 test('registers an animal, signs in, becomes owner and sets consent', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('combobox').first().selectOption('en')
-  await nav(page, /know/i)
+  await nav(page, /^animals/i)
   await page.getByLabel(/^name/i).fill(NAME)
   await page.getByLabel(/ear tag number/i).fill(TAG)
   await page.getByRole('button', { name: 'Save animal' }).click()
   await expect(syncBadge(page)).toContainText(/all saved/i, { timeout: 20_000 })
 
-  await nav(page, /act/i)
+  await nav(page, /^find a vet/i)
   await page.getByLabel('Phone number').fill(PHONE)
   await page.getByRole('button', { name: 'Get code' }).click()
   const mock = await page.getByText(/^MOCK: \d+/).innerText()
@@ -65,7 +65,7 @@ test('registers an animal, signs in, becomes owner and sets consent', async ({ p
   await expect(page.getByLabel(/Back up my animal photos/)).not.toBeChecked() // off by default
   await expectNoAxeViolations(page) // signed-in settings page with consent and cooperative panels
 
-  await nav(page, /know/i)
+  await nav(page, /^animals/i)
   await page.getByRole('button', { name: NAME, exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Changes recorded on the server' })).toBeVisible()
   await expect(page.getByText(/animal created \(v1\)/)).toBeVisible({ timeout: 10_000 })
@@ -77,13 +77,13 @@ test('saves a case, drafts an insurance claim and submits it as SIMULATED', asyn
   await page.getByRole('combobox').first().selectOption('en')
   // Each test has fresh browser storage, so register the animal (with an ear tag) again.
   const name2 = `${NAME}-b`
-  await nav(page, /know/i)
+  await nav(page, /^animals/i)
   await page.getByLabel(/^name/i).fill(name2)
   await page.getByLabel(/ear tag number/i).fill(`${TAG}B`)
   await page.getByRole('button', { name: 'Save animal' }).click()
   await expect(syncBadge(page)).toContainText(/all saved/i, { timeout: 20_000 })
 
-  await nav(page, /^ask/i)
+  await nav(page, /^assistant/i)
   await page.getByRole('button', { name: 'Emergency check', exact: true }).click()
   await page.locator('label.animal-form select').selectOption({ index: 1 })
   for (const group of await page.locator('.triage-answers').all()) {
@@ -93,7 +93,7 @@ test('saves a case, drafts an insurance claim and submits it as SIMULATED', asyn
   await expect(page.getByText('Case saved on this phone.')).toBeVisible()
   await expect(syncBadge(page)).toContainText(/all saved/i, { timeout: 20_000 })
 
-  await nav(page, /act/i)
+  await nav(page, /^find a vet/i)
   await page.getByRole('button', { name: /Start a claim draft/ }).click()
   await expect(page.getByText(/Missing: Insurer/)).toBeVisible()
   const submit = page.getByRole('button', { name: /Approve and submit \(simulated\)/ })
@@ -129,7 +129,7 @@ test('owner adds a paravet by phone, sees the consent warning, then removes them
 
   await page.goto('/')
   await page.getByRole('combobox').first().selectOption('en')
-  await nav(page, /know/i)
+  await nav(page, /^animals/i)
   await page.getByLabel(/^name/i).fill(`${NAME}-c`)
   await page.getByRole('button', { name: 'Save animal' }).click()
   await expect(syncBadge(page)).toContainText(/all saved/i, { timeout: 20_000 })

@@ -75,3 +75,13 @@ The new browser tests check that a health entry and its "checked" update are acc
 | Playwright with backend | 43 passed |
 
 No database migration. Two new browser tests run the request, approval, simulated sending and closing flow, and the urgent flow, against the real server, with an axe scan of the filled ACT page. Phone-width screens were looked at in headless Chromium.
+
+## New look (2026-12-14)
+| Check | Result |
+| :--- | :--- |
+| Vitest | 308 passed |
+| tsc, oxlint, vite build | pass (JS 609 kB, 175 kB gzip; CSS 28 kB) |
+| Playwright with backend | 43 passed, including axe on every tab in en, kn and hi |
+| Secret scan | no likely secrets |
+
+Backend unchanged, so its tests were not run again. Screens were looked at in headless Chromium at 390 and 1440 px in English and Kannada. Browser tests were updated for the new menu names.

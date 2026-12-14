@@ -68,7 +68,7 @@ const heard = (page: Page) => page.evaluate(() => (window as unknown as { heard:
 async function openAsk(page: Page, language = 'en') {
   await page.goto('/')
   await page.getByRole('combobox').first().selectOption(language)
-  await page.locator('.bottom-nav button, .side-nav button').filter({ hasText: /Ask|ಕೇಳಿ|पूछें/ }).last().click()
+  await page.locator('.bottom-nav button, .side-nav button').filter({ hasText: /Assistant|ಸಹಾಯಕ|सहायक/ }).last().click()
 }
 
 test('a suggested question is asked in one tap, and the answer can be heard and stopped', async ({ page }) => {

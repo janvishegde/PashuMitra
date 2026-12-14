@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test'
 test('ask page has a chat tab and an emergency check that leads to the vet page', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('combobox').first().selectOption('en')
-  await page.getByRole('button', { name: /^Ask/ }).last().click()
+  await page.getByRole('button', { name: /^Assistant/ }).last().click()
   await expect(page.getByRole('heading', { level: 1, name: 'Ask PashuMitra' })).toBeVisible()
   await expect(page.getByPlaceholder(/Type a question/)).toBeVisible()
   await page.screenshot({ path: 'test-results/ask-chat.png', fullPage: true })

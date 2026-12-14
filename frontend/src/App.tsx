@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import './App.css'
 import './theme.css'
 import { AppHeader, type NavSection } from './components/AppHeader'
 import { BottomNav } from './components/BottomNav'
@@ -7,7 +6,7 @@ import { HomePage } from './pages/HomePage'
 import { ActPage } from './pages/ActPage'
 import { WatchPage } from './pages/WatchPage'
 import { AskPage } from './pages/AskPage'
-import { KnowPage } from './pages/KnowPage'
+import { KnowPage, type KnowTarget } from './pages/KnowPage'
 import { MorePage } from './pages/MorePage'
 import { WelcomePage } from './pages/WelcomePage'
 import { hasSeenWelcome, setWelcomeSeen } from './onboarding/welcomeSeen'
@@ -20,12 +19,18 @@ export function App() {
   const { t } = useI18n()
   const [welcomed, setWelcomed] = useState(hasSeenWelcome)
   const [checkSigns, setCheckSigns] = useState(false)
+  const [knowTarget, setKnowTarget] = useState<KnowTarget>()
+  const openKnow = (target?: KnowTarget) => {
+    setKnowTarget(target)
+    setActiveSection('know')
+  }
   const openCheck = () => {
     setCheckSigns(true)
     setActiveSection('ask')
   }
   const select = (section: NavSection) => {
     setCheckSigns(false)
+    setKnowTarget(undefined)
     setActiveSection(section)
   }
 
@@ -41,16 +46,16 @@ export function App() {
     <div className="app-shell">
       <a className="skip-link" href="#main-content">{t('shell.skip')}</a>
       <AppHeader
-        onLogoClick={() => setActiveSection('home')}
+        onLogoClick={() => select('home')}
         onOpenMore={() => setActiveSection('more')}
         moreActive={activeSection === 'more'}
       />
 
       <main className="app-content" id="main-content">
         {activeSection === 'home' ? (
-          <HomePage onSelectSection={select} />
+          <HomePage onSelectSection={select} onOpenKnow={openKnow} onCheckSigns={openCheck} />
         ) : activeSection === 'know' ? (
-          <KnowPage />
+          <KnowPage target={knowTarget} />
         ) : activeSection === 'watch' ? (
           <WatchPage onCheckSigns={openCheck} />
         ) : activeSection === 'act' ? (

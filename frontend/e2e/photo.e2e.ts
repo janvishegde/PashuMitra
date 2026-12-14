@@ -13,7 +13,7 @@ test('saves a photo, embeds it in the browser and gets a decision', async ({ pag
   test.setTimeout(120_000)
   await page.goto('/')
   await page.getByRole('combobox').first().selectOption('en')
-  await page.getByRole('button', { name: /know/i }).last().click()
+  await page.getByRole('button', { name: /^animals/i }).last().click()
   await page.getByLabel(/^name/i).fill(`PH-${Date.now()}`)
   await page.getByRole('button', { name: 'Save animal' }).click()
   await page.getByLabel(/I agree to keep this photo/).check()

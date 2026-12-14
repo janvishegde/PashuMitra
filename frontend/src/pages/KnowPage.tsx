@@ -1,6 +1,6 @@
 import { PhotoPanel } from '../components/PhotoPanel'
 import { AnimalProfilePanel } from '../components/AnimalProfilePanel'
-import { useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   SPECIES_OPTIONS, AnimalFormError, EMPTY_DETAILS, animalService, detailsInput,
 } from '../animals/animalService'
@@ -10,10 +10,15 @@ import { VoiceInput } from '../components/VoiceInput'
 import { useI18n } from '../i18n/useI18n'
 import { Icon } from '../components/Icon'
 import { useLiveRecords } from '../data/useLiveRecords'
+import { useAnimalPhotos } from '../data/useAnimalPhotos'
 
-export function KnowPage() {
+/** Where a shortcut on Home should land. */
+export type KnowTarget = { to: 'add' | 'photo' } | { to: 'animal'; id: string }
+
+export function KnowPage({ target }: { target?: KnowTarget }) {
   const { t } = useI18n()
-  const { animals: all, summary } = useLiveRecords()
+  const { animals: all, summary, reminders } = useLiveRecords()
+  const photos = useAnimalPhotos()
   const animals = [...all].sort((a, b) => b.created_at.localeCompare(a.created_at))
   const [species, setSpecies] = useState<string>(SPECIES_OPTIONS[0])
   const [name, setName] = useState('')
@@ -21,10 +26,18 @@ export function KnowPage() {
   const [details, setDetails] = useState(EMPTY_DETAILS)
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
-  const [openId, setOpenId] = useState<string | null>(null)
+  const [openId, setOpenId] = useState<string | null>(target?.to === 'animal' ? target.id : null)
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<'all' | 'healthy' | 'attention'>('all')
+  const [kind, setKind] = useState('all')
+  const addRef = useRef<HTMLFormElement>(null)
   const photoRef = useRef<HTMLDivElement>(null)
+  const show = (el: HTMLElement | null) => el?.scrollIntoView?.({ behavior: 'smooth' })
+
+  useEffect(() => {
+    if (target?.to === 'add') show(addRef.current)
+    if (target?.to === 'photo') show(photoRef.current)
+  }, [target])
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
@@ -48,59 +61,70 @@ export function KnowPage() {
     const st = summary.byAnimal.get(a.animal_id)?.status ?? 'healthy'
     if (filter === 'healthy' && st !== 'healthy') return false
     if (filter === 'attention' && st === 'healthy') return false
+    if (kind !== 'all' && a.species !== kind) return false
     return !q || `${a.name_or_label ?? ''} ${a.gov_tag_id ?? ''}`.toLowerCase().includes(q)
   })
-  const nAttention = summary.attentionIds.length
-  const chips: ReadonlyArray<['all' | 'healthy' | 'attention', string, number]> = [
-    ['all', t('know.fAll'), animals.length],
-    ['healthy', t('status.healthy'), animals.length - nAttention],
-    ['attention', t('status.attention'), nAttention],
-  ]
-
   return (
     <section className="know-page" aria-labelledby="know-heading">
       <div className="page-head">
         <div>
-          <p className="page-eyebrow">{t('nav.know')} · {t('nav.know.hint')}</p>
           <h1 id="know-heading">{t('know.yourAnimals')} ({animals.length})</h1>
+          <p className="page-sub">{t('know.sub')}</p>
         </div>
-        <button type="button" className="btn-primary" onClick={() => photoRef.current?.scrollIntoView?.({ behavior: 'smooth' })}>
-          <Icon name="camera" size={18} /> {t('know.identify')}
-        </button>
+        <div className="page-actions">
+          <button type="button" onClick={() => show(photoRef.current)}>
+            <Icon name="scan" size={18} /> {t('know.identify')}
+          </button>
+          <button type="button" className="btn-primary" onClick={() => show(addRef.current)}>
+            <Icon name="plus" size={18} /> {t('home.addAnimal')}
+          </button>
+        </div>
       </div>
 
-      <div className="search-box">
-        <Icon name="search" size={20} />
-        <input
-          type="search"
-          aria-label={t('know.search')}
-          placeholder={t('know.search')}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-      </div>
-      <div className="chips" role="group" aria-label={t('know.yourAnimals')}>
-        {chips.map(([id, label, n]) => (
-          <button key={id} type="button" aria-pressed={filter === id} className={filter === id ? 'chip is-on' : 'chip'} onClick={() => setFilter(id)}>
-            {label} ({n})
-          </button>
-        ))}
+      <div className="filters">
+        <div className="search-box">
+          <Icon name="search" size={20} />
+          <input
+            type="search"
+            aria-label={t('know.search')}
+            placeholder={t('know.search')}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
+        <select aria-label={t('know.byStatus')} value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)}>
+          <option value="all">{t('know.allStatuses')}</option>
+          <option value="healthy">{t('status.healthy')}</option>
+          <option value="attention">{t('status.attention')}</option>
+        </select>
+        <select aria-label={t('know.bySpecies')} value={kind} onChange={(e) => setKind(e.target.value)}>
+          <option value="all">{t('know.allSpecies')}</option>
+          <option value="cattle">{t('know.cow')}</option>
+          <option value="buffalo">{t('know.buffalo')}</option>
+        </select>
       </div>
 
       {animals.length === 0 ? (
-        <p>{t('know.empty')}</p>
+        <div className="empty"><Icon name="paw" size={28} /><p>{t('know.empty')}</p></div>
       ) : shown.length === 0 ? (
-        <p>{t('know.noMatch')}</p>
+        <div className="empty"><Icon name="search" size={28} /><p>{t('know.noMatch')}</p></div>
       ) : (
         <ul className="animal-list">
           {shown.map((a) => (
-            <AnimalListItem key={a.animal_id} animal={a} summary={summary.byAnimal.get(a.animal_id)} onOpen={() => setOpenId(a.animal_id)} />
+            <AnimalListItem
+              key={a.animal_id}
+              animal={a}
+              summary={summary.byAnimal.get(a.animal_id)}
+              photo={photos.get(a.animal_id)}
+              nextVaccine={reminders.find((r) => r.kind === 'vaccination_due' && r.animal_id === a.animal_id)}
+              onOpen={() => setOpenId(a.animal_id)}
+            />
           ))}
         </ul>
       )}
       {openId ? <AnimalProfilePanel animalId={openId} onClose={() => setOpenId(null)} /> : null}
 
-      <form className="animal-form card" id="add" onSubmit={onSubmit}>
+      <form className="animal-form card" id="add" ref={addRef} onSubmit={onSubmit}>
         <h2>{t('home.addAnimal')}</h2>
         <label>
           {t('know.animalType')}

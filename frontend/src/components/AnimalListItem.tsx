@@ -7,7 +7,8 @@ import { VoiceInput } from './VoiceInput'
 import { useI18n } from '../i18n/useI18n'
 import type { AnimalSummary } from '../animals/livestockSummary'
 import type { AnimalRecord } from '../offline/types'
-import { speciesEmoji } from '../animals/speciesEmoji'
+import { AnimalPhoto } from './AnimalPhoto'
+import type { Reminder } from '../reminders/reminders'
 import { useStatusNote } from '../data/useStatusNote'
 import { StatusBadge } from './StatusBadge'
 
@@ -16,10 +17,14 @@ import { StatusBadge } from './StatusBadge'
 export function AnimalListItem({
   animal,
   summary,
+  photo,
+  nextVaccine,
   onOpen,
 }: {
   animal: AnimalRecord
   summary?: AnimalSummary
+  photo?: string
+  nextVaccine?: Reminder
   onOpen: () => void
 }) {
   const { t } = useI18n()
@@ -69,7 +74,7 @@ export function AnimalListItem({
     return (
       <li className="animal-item animal-item--editing">
         <form className="animal-form" onSubmit={(e) => void save(e)} aria-label={t('know.editing', { name: label })}>
-          <p className="animal-edit-title"><span aria-hidden="true">✏️ </span>{t('know.editing', { name: label })}</p>
+          <p className="animal-edit-title">{t('know.editing', { name: label })}</p>
           <label>
             {t('know.animalType')}
             <select value={species} onChange={(e) => setSpecies(e.target.value)}>
@@ -100,14 +105,22 @@ export function AnimalListItem({
 
   return (
     <li className={`animal-item${summary?.status === 'attention' ? ' animal-item--warn' : ''}`}>
-      <span className="animal-emoji" aria-hidden="true">{speciesEmoji(animal.species)}</span>
-      <div className="animal-main">
-        <button type="button" className="link-button" onClick={onOpen}>
-          <strong>{label}</strong>
-        </button>
+      <div className="animal-cover">
+        <AnimalPhoto url={photo} />
         {summary ? <StatusBadge status={summary.status} /> : null}
-        <span>{speciesName(animal.species)}{animal.breed ? ` · ${animal.breed}` : ''}</span>
-        <span>{animal.gov_tag_id ? `${t('know.tagLabel')} ${animal.gov_tag_id}` : t('know.noTag')}</span>
+      </div>
+      <div className="animal-main">
+        <div className="animal-title">
+          <button type="button" className="link-button animal-open" onClick={onOpen}>
+            <strong>{label}</strong>
+          </button>
+          <span className="mono">{animal.gov_tag_id ? `${t('know.tagLabel')} ${animal.gov_tag_id}` : t('know.noTag')}</span>
+        </div>
+        <span className="muted">{speciesName(animal.species)}{animal.breed ? ` · ${animal.breed}` : ''}</span>
+        <p className="animal-next">
+          <span className="muted">{t('know.nextVaccine')} </span>
+          <strong>{nextVaccine ? `${nextVaccine.detail} · ${nextVaccine.due_on}` : t('know.noneDue')}</strong>
+        </p>
         {summary && summary.status !== 'healthy' ? <span className="animal-note">{note(summary)}</span> : null}
       </div>
       {mode === 'confirm' ? (
@@ -121,10 +134,10 @@ export function AnimalListItem({
       ) : (
         <div className="animal-actions">
           <button type="button" onClick={startEdit} aria-label={`${t('know.edit')}: ${label}`}>
-            <span aria-hidden="true">✏️ </span>{t('know.edit')}
+            {t('know.edit')}
           </button>
           <button type="button" className="danger" onClick={() => setMode('confirm')} aria-label={`${t('know.delete')}: ${label}`}>
-            <span aria-hidden="true">🗑️ </span>{t('know.delete')}
+            {t('know.delete')}
           </button>
         </div>
       )}

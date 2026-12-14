@@ -42,7 +42,6 @@ export function WatchPage({ onCheckSigns }: { onCheckSigns?: () => void }) {
     <section className="watch-page" aria-labelledby="watch-heading">
       <div className="page-head">
         <div>
-          <p className="page-eyebrow">{t('nav.watch')} · {t('nav.watch.hint')}</p>
           <h1 id="watch-heading">{t('watch.pageTitle')}</h1>
         </div>
         <button type="button" className="pill-link" onClick={() => onCheckSigns?.()}>

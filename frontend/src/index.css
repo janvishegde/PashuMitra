@@ -4,8 +4,8 @@
     sans-serif;
   line-height: 1.5;
   font-weight: 400;
-  color: #162218;
-  background-color: #f4f7f4;
+  color: #12281c;
+  background-color: #f7f4e9;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -19,7 +19,7 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100dvh;
-  background-color: #f4f7f4;
+  background-color: #f7f4e9;
 }
 
 button {
@@ -28,7 +28,7 @@ button {
 }
 
 button:focus-visible {
-  outline: 3px solid #0d47a1;
+  outline: 3px solid #235a78;
   outline-offset: 2px;
 }
 

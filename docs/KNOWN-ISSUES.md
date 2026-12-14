@@ -211,3 +211,12 @@ Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: savin
 - The bottom "Summary for the vet" panel still shows the newest case, not the one picked in the timeline.
 - The developer "Agent run" box was removed; the timeline replaces it.
 - New Kannada and Hindi text is my draft, not reviewed.
+
+## New look from the screenshot-perfect design (2026-12-14)
+- Taken from that repository: colours, side menu and bottom bar, logo, Home layout, animal cards and filters. Its app code and demo data were not used.
+- Its fonts (Inter, Plus Jakarta Sans, Noto Sans Kannada) are named but **not bundled**: a phone without them shows its own font.
+- Its animal photos are stored on Lovable's servers, not in the repository. A card shows a photo saved on this phone, otherwise a paw.
+- Not copied: the Farmer / Paravet / Cooperative switcher (no paravet or cooperative screens yet), insurance and agent-activity menu items, the collapse-menu button.
+- Menu names changed from Home, KNOW, WATCH, ACT, Ask to Home, Animals, Health, Assistant, Find a vet. "Know · Watch · Act" is under the logo on wide screens.
+- The Home photo strip and Animals grid have not been tried with a large herd.
+- New Kannada and Hindi text is my draft, not reviewed. Not tried on a real phone.

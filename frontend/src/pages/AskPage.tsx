@@ -9,7 +9,6 @@ export function AskPage({ onFindVet, startWithCheck = false }: { onFindVet: () =
   const [tab, setTab] = useState<'chat' | 'emergency'>(startWithCheck ? 'emergency' : 'chat')
   return (
     <section className="ask-page" aria-labelledby="ask-page-heading">
-      <p className="page-eyebrow">{t('nav.ask')} · {t('nav.ask.hint')}</p>
       <h1 id="ask-page-heading">{t('ask.pageTitle')}</h1>
       <p role="note" className="ask-notice">
         <span aria-hidden="true">ℹ️ </span>{t('ask.note')}

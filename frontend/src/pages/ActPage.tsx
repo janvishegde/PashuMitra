@@ -66,7 +66,6 @@ export function ActPage({ onCheckSigns }: { onCheckSigns?: () => void }) {
     <section className="act-page" aria-labelledby="act-heading">
       <div className="page-head">
         <div>
-          <p className="page-eyebrow">{t('nav.act')} · {t('nav.act.hint')}</p>
           <h1 id="act-heading">{t('act.title')}</h1>
         </div>
       </div>
@@ -76,7 +75,7 @@ export function ActPage({ onCheckSigns }: { onCheckSigns?: () => void }) {
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
         {t('act.consent')}
       </label>
-      <button type="button" disabled={!consent || busy} onClick={search}>
+      <button type="button" className="btn-primary" disabled={!consent || busy} onClick={search}>
         {busy ? t('act.searching') : t('act.find')}
       </button>
       <label className="district-pick">
