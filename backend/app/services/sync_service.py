@@ -411,9 +411,10 @@ def _upsert_vaccination(session: Session, item: SyncBatchItemRequest) -> Handler
     notes = _optional_text(p, "notes", 300)
     existing = session.get(VaccinationRecord, item.entity_id)
     if not _version_matches(existing.version if existing else None, item.base_version):
-        snap = None if existing is None else {"vaccine_name": existing.vaccine_name,
-                                              "given_on": str(existing.given_on),
-                                              "version": existing.version}
+        snap = None if existing is None else {
+            "vaccine_name": existing.vaccine_name, "given_on": str(existing.given_on),
+            "next_due_on": str(existing.next_due_on) if existing.next_due_on else None,
+            "notes": existing.notes, "version": existing.version}
         return _conflict(session, item, existing.version if existing else 0, snap)
     if existing is None:
         session.add(VaccinationRecord(
@@ -438,9 +439,9 @@ def _upsert_breeding(session: Session, item: SyncBatchItemRequest) -> HandlerOut
     notes = _optional_text(p, "notes", 300)
     existing = session.get(BreedingRecord, item.entity_id)
     if not _version_matches(existing.version if existing else None, item.base_version):
-        snap = None if existing is None else {"event_type": existing.event_type,
-                                              "event_on": str(existing.event_on),
-                                              "version": existing.version}
+        snap = None if existing is None else {
+            "event_type": existing.event_type, "event_on": str(existing.event_on),
+            "notes": existing.notes, "version": existing.version}
         return _conflict(session, item, existing.version if existing else 0, snap)
     if existing is None:
         session.add(BreedingRecord(
@@ -555,6 +556,12 @@ def _history_before(session: Session, item: SyncBatchItemRequest) -> dict[str, A
     return None
 
 
+RECORD_MODELS: dict[str, type[VaccinationRecord] | type[BreedingRecord]] = {
+    "vaccination.upsert": VaccinationRecord,
+    "breeding.upsert": BreedingRecord,
+}
+
+
 def _authorize_item(session: Session, user: User, item: SyncBatchItemRequest) -> None:
     """A signed-in caller may only touch records of households they belong to (BL-11.2)."""
     from app.services.auth import role_in_household
@@ -572,9 +579,14 @@ def _authorize_item(session: Session, user: User, item: SyncBatchItemRequest) ->
         if existing_case is not None:
             owner_animal = session.get(Animal, existing_case.animal_id)
             households.append(owner_animal.household_id if owner_animal else None)
-    elif item.action_type in ("vaccination.upsert", "breeding.upsert"):
+    elif item.action_type in RECORD_MODELS:
         animal = session.get(Animal, _parse_uuid(item.payload.get("animal_id"), "animal_id"))
         households.append(animal.household_id if animal else None)
+        # Also the animal the record belongs to NOW, or anyone could take over a record by id.
+        record = session.get(RECORD_MODELS[item.action_type], item.entity_id)
+        if record is not None:
+            current = session.get(Animal, record.animal_id)
+            households.append(current.household_id if current else None)
     for household_id in households:
         if household_id is not None and role_in_household(session, user, household_id) is None:
             raise ItemValidationError(

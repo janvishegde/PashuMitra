@@ -97,6 +97,25 @@ def push_animal(client: TestClient, headers: dict, hid: uuid.UUID, name: str) ->
     return r.get("error_code") or r["status"]
 
 
+def push_animal_id(client: TestClient, headers: dict, hid: uuid.UUID) -> str:
+    """Registers an animal for the household and returns its id."""
+    animal_id = str(uuid.uuid4())
+    item = {
+        "queue_item_id": str(uuid.uuid4()),
+        "idempotency_key": str(uuid.uuid4()),
+        "action_type": "animal.upsert",
+        "entity_type": "animal",
+        "entity_id": animal_id,
+        "base_version": 0,
+        "created_at": "2026-12-09T10:00:00Z",
+        "payload": {"household_id": str(hid), "species": "cattle"},
+    }
+    batch = {"batch_id": str(uuid.uuid4()), "schema_version": 1, "items": [item]}
+    res = client.post("/api/v1/sync/batch", headers=headers, json=batch)
+    assert res.json()["results"][0]["status"] == "accepted"
+    return animal_id
+
+
 def test_paravet_has_no_access_until_owner_consents_and_loses_it_on_withdrawal(env) -> None:
     client, hid, _ = env
     owner = sign_in(client, "9845000001")
@@ -177,3 +196,47 @@ def test_member_management_rules(env) -> None:
     assert client.delete(f"{url}/{owner_id}", headers=owner).status_code == 404
     assert client.delete(f"{url}/{other_id}", headers=owner).status_code == 204
     assert client.get(f"/api/v1/sync/households/{hid}/records", headers=other).status_code == 403
+
+
+def _vaccination(
+    client: TestClient, headers: dict, record_id: str, animal_id: str, name: str
+) -> str:
+    res = client.post(
+        "/api/v1/sync/batch",
+        headers=headers,
+        json={
+            "batch_id": str(uuid.uuid4()),
+            "schema_version": 1,
+            "items": [
+                {
+                    "queue_item_id": str(uuid.uuid4()),
+                    "idempotency_key": str(uuid.uuid4()),
+                    "action_type": "vaccination.upsert",
+                    "entity_type": "vaccination",
+                    "entity_id": record_id,
+                    "base_version": 0 if name == "FMD" else 1,
+                    "created_at": "2026-12-09T10:00:00Z",
+                    "payload": {
+                        "animal_id": animal_id,
+                        "vaccine_name": name,
+                        "given_on": "2026-12-01",
+                    },
+                }
+            ],
+        },
+    )
+    r = res.json()["results"][0]
+    return r.get("error_code") or r["status"]
+
+
+def test_another_household_cannot_take_over_a_record_by_its_id(env) -> None:
+    client, hid, aid = env
+    owner, outsider = sign_in(client, "9845000001"), sign_in(client, "9845000009")
+    client.post("/api/v1/auth/households", json={"household_id": str(hid)}, headers=owner)
+    other = uuid.uuid4()
+    client.post("/api/v1/auth/households", json={"household_id": str(other)}, headers=outsider)
+    record_id = str(uuid.uuid4())
+    assert _vaccination(client, owner, record_id, str(aid), "FMD") == "accepted"
+
+    theirs = push_animal_id(client, outsider, other)
+    assert _vaccination(client, outsider, record_id, theirs, "Changed") == "FORBIDDEN"
