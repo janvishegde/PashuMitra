@@ -16,6 +16,14 @@ const TABLES: Record<string, 'animals' | 'cases' | 'vaccinations' | 'breedings'>
   breeding: 'breedings',
 }
 
+/** The server's record in the shape kept on the phone. */
+function savedValues(record: Record<string, unknown> | null): Record<string, unknown> {
+  if (!record) return {}
+  const { triage_metadata, ...values } = record
+  const urgency = (triage_metadata as { urgency?: unknown } | null | undefined)?.urgency
+  return urgency ? { ...values, triage_urgency: urgency } : values
+}
+
 export async function listOpenConflicts(database: PashuMitraDB = defaultDb): Promise<ConflictRecord[]> {
   await ensureDbOpen(database)
   return database.conflicts.where('status').equals('open').toArray()
@@ -31,10 +39,12 @@ export async function resolveConflict(
   if (!conflict || conflict.status !== 'open') return
   const table = TABLES[conflict.entity_type]
   if (table) {
-    // Only the version moves; the local row keeps the person's values.
+    // Keeping mine: only the version moves. Using the saved record: its values replace mine, or
+    // the next edit would silently push my discarded values over it.
+    const saved = choice === 'use_server' ? savedValues(conflict.server_record) : {}
     await (database[table] as unknown as { update: (id: string, c: object) => Promise<number> }).update(
       conflict.entity_id,
-      { version: conflict.server_version },
+      { ...saved, version: conflict.server_version },
     )
   }
   if (choice === 'keep_mine') {

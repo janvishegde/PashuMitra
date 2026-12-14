@@ -29,6 +29,7 @@ describe('resolveConflict', () => {
   it('use_server drops the change and queues nothing', async () => {
     await resolveConflict('c1', 'use_server', d)
     expect((await d.animals.get(id))?.version).toBe(4)
+    expect((await d.animals.get(id))?.name_or_label).toBe('Theirs')
     expect(await d.sync_queue.count()).toBe(0)
     expect((await d.conflicts.get('c1'))?.status).toBe('resolved')
   })
