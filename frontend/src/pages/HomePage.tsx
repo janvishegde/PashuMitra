@@ -1,8 +1,4 @@
-import { CoopPanel } from '../components/CoopPanel'
-import { HouseholdPanel } from '../components/HouseholdPanel'
-import { ConsentPanel } from '../components/ConsentPanel'
 import { NotificationCentre } from '../components/NotificationCentre'
-import { SettingsPanel } from '../components/SettingsPanel'
 import type { NavSection } from '../components/AppHeader'
 import { Icon } from '../components/Icon'
 import { StatusBadge } from '../components/StatusBadge'
@@ -117,10 +113,10 @@ export function HomePage({ onSelectSection }: HomePageProps) {
       </button>
 
       <NotificationCentre />
-      <SettingsPanel />
-      <HouseholdPanel />
-      <ConsentPanel />
-      <CoopPanel />
+      <button type="button" className="more-link" onClick={() => onSelectSection('more')}>
+        <Icon name="settings" size={20} /> {t('more.title')}
+        <Icon name="chevron" size={20} />
+      </button>
     </section>
   )
 }

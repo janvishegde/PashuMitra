@@ -5,7 +5,7 @@ import json
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -47,6 +47,9 @@ def _animal_snapshot(a: Animal) -> dict[str, Any]:
         "species": a.species,
         "name_or_label": a.name_or_label,
         "gov_tag_id": a.gov_tag_id,
+        "breed": a.breed,
+        "sex": a.sex,
+        "birth_date": a.birth_date.isoformat() if a.birth_date else None,
         "deleted_at": a.deleted_at.isoformat() if a.deleted_at else None,
         "version": a.version,
     }
@@ -173,6 +176,42 @@ def _parse_uuid(value: Any, field_name: str) -> UUID:
         ) from exc
 
 
+ANIMAL_SEXES = ("female", "male")
+
+
+def _animal_details(payload: dict[str, Any]) -> dict[str, Any]:
+    """The optional details that were sent. A field that is absent is left out, so a phone
+    with an older app cannot blank what another phone recorded."""
+    details: dict[str, Any] = {}
+    if "breed" in payload:
+        breed = payload["breed"]
+        if breed is not None and (not isinstance(breed, str) or len(breed.strip()) > 80):
+            raise ItemValidationError(
+                "VALIDATION_ERROR", "Field 'breed' must be text of at most 80 characters."
+            )
+        details["breed"] = (breed or "").strip() or None
+    if "sex" in payload:
+        sex = payload["sex"]
+        if sex is not None and sex not in ANIMAL_SEXES:
+            raise ItemValidationError("VALIDATION_ERROR", "Field 'sex' must be female or male.")
+        details["sex"] = sex
+    if "birth_date" in payload:
+        raw = payload["birth_date"]
+        born = None
+        if raw is not None:
+            try:
+                born = date.fromisoformat(raw)
+            except (TypeError, ValueError) as exc:
+                raise ItemValidationError(
+                    "VALIDATION_ERROR", "Field 'birth_date' must be YYYY-MM-DD."
+                ) from exc
+            # One day of slack: the phone's local date can be ahead of the server's.
+            if born > date.today() + timedelta(days=1) or born.year < 1970:
+                raise ItemValidationError("VALIDATION_ERROR", "Field 'birth_date' is not possible.")
+        details["birth_date"] = born
+    return details
+
+
 def _upsert_animal(session: Session, item: SyncBatchItemRequest) -> HandlerOutcome:
     payload = item.payload
     household_id = _parse_uuid(payload.get("household_id"), "household_id")
@@ -207,6 +246,7 @@ def _upsert_animal(session: Session, item: SyncBatchItemRequest) -> HandlerOutco
                 "DUPLICATE_TAG", "Another animal already uses this tag number."
             )
 
+    details = _animal_details(payload)
     existing = session.get(Animal, item.entity_id)
     if existing is not None and existing.deleted_at is not None:
         raise ItemValidationError("ANIMAL_DELETED", "This animal was deleted and cannot be edited.")
@@ -224,6 +264,7 @@ def _upsert_animal(session: Session, item: SyncBatchItemRequest) -> HandlerOutco
                 name_or_label=name_or_label,
                 gov_tag_id=gov_tag_id,
                 version=1,
+                **details,
             )
         )
         return HandlerOutcome(True, 1)
@@ -232,6 +273,8 @@ def _upsert_animal(session: Session, item: SyncBatchItemRequest) -> HandlerOutco
     existing.species = species.strip()
     existing.name_or_label = name_or_label
     existing.gov_tag_id = gov_tag_id
+    for field, value in details.items():
+        setattr(existing, field, value)
     return HandlerOutcome(True, existing.version)
 
 

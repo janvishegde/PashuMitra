@@ -1,7 +1,10 @@
 import { PhotoPanel } from '../components/PhotoPanel'
 import { AnimalProfilePanel } from '../components/AnimalProfilePanel'
 import { useRef, useState, type FormEvent } from 'react'
-import { SPECIES_OPTIONS, AnimalFormError, animalService } from '../animals/animalService'
+import {
+  SPECIES_OPTIONS, AnimalFormError, EMPTY_DETAILS, animalService, detailsInput,
+} from '../animals/animalService'
+import { AnimalDetailFields } from '../components/AnimalDetailFields'
 import { AnimalListItem } from '../components/AnimalListItem'
 import { VoiceInput } from '../components/VoiceInput'
 import { useI18n } from '../i18n/useI18n'
@@ -15,6 +18,7 @@ export function KnowPage() {
   const [species, setSpecies] = useState<string>(SPECIES_OPTIONS[0])
   const [name, setName] = useState('')
   const [tag, setTag] = useState('')
+  const [details, setDetails] = useState(EMPTY_DETAILS)
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
@@ -27,7 +31,10 @@ export function KnowPage() {
     setError(null)
     setSaved(false)
     try {
-      await animalService.registerAnimal({ species, name_or_label: name, gov_tag_id: tag })
+      await animalService.registerAnimal({
+        species, name_or_label: name, gov_tag_id: tag, ...detailsInput(details),
+      })
+      setDetails(EMPTY_DETAILS)
       setName('')
       setTag('')
       setSaved(true)
@@ -113,6 +120,7 @@ export function KnowPage() {
           {t('know.tag')}
           <input value={tag} onChange={(e) => setTag(e.target.value)} />
         </label>
+        <AnimalDetailFields species={species} value={details} onChange={setDetails} />
         <VoiceInput onTranscript={setName} />
         <button type="submit">{t('know.save')}</button>
         {error ? <p role="alert" className="form-error">{error}</p> : null}

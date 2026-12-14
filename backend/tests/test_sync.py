@@ -680,3 +680,41 @@ def test_record_validation(sync_env) -> None:
     for action, payload in cases:
         res = _post(client, [_record_item(action, str(uuid.uuid4()), payload)])[0]
         assert res["status"] == "permanent_error", (action, payload, res)
+
+
+def _save(client, animal_id: str, household_id: str, seen: int, **details) -> dict:
+    item = _animal_item(animal_id, household_id, details.pop("label", "A"), base_version=seen)
+    item["payload"].update(details)
+    return _post(client, [item])[0]
+
+
+def test_animal_details_are_stored_and_an_older_app_does_not_blank_them(sync_env) -> None:
+    client, factory = sync_env
+    aid, hid = str(uuid.uuid4()), str(uuid.uuid4())
+    details = {"breed": " Hallikar ", "sex": "female", "birth_date": "2022-03-01"}
+    assert _save(client, aid, hid, 0, **details)["status"] == "accepted"
+    # A phone that does not know these fields only renames the animal.
+    assert _save(client, aid, hid, 1, label="Ganga")["status"] == "accepted"
+    with factory() as db:
+        row = db.get(Animal, uuid.UUID(aid))
+        assert (row.breed, row.sex, str(row.birth_date)) == ("Hallikar", "female", "2022-03-01")
+    # Sending null clears a value on purpose.
+    assert _save(client, aid, hid, 2, breed=None)["status"] == "accepted"
+    with factory() as db:
+        assert db.get(Animal, uuid.UUID(aid)).breed is None
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"sex": "unknown"},
+        {"birth_date": "2999-01-01"},
+        {"birth_date": "last year"},
+        {"breed": "x" * 81},
+    ],
+)
+def test_impossible_animal_details_are_refused(sync_env, bad) -> None:
+    client, _ = sync_env
+    result = _save(client, str(uuid.uuid4()), str(uuid.uuid4()), 0, **bad)
+    assert result["status"] == "permanent_error"
+

@@ -6,12 +6,12 @@
 | Item | Status | Note |
 | :--- | :--- | :--- |
 | Language selection | COMPLETE | Header picker, en/kn/hi |
-| Splash, welcome, onboarding tutorial | MISSING | |
+| Splash, welcome, onboarding tutorial | PARTIAL | Three first-run screens (language, features, permissions); no splash screen of its own |
 | Login / OTP | MOCKED | Code shown on screen; sits on the ACT tab, not a start screen |
 | Registration | PARTIAL | First sign-in creates a user; no form |
 | Household setup | PARTIAL | Claim ownership, switch household, add members |
 | Location permission | PARTIAL | Asked on ACT with a consent note |
-| Mic/camera permission explanations | MISSING | Browser prompt only |
+| Mic/camera permission explanations | COMPLETE | Welcome and Help explain mic, camera, location, notifications |
 | Farmer and paravet roles | PARTIAL | Roles stored; no separate paravet experience |
 
 ## Farmer dashboard (§3B)
@@ -26,7 +26,7 @@
 | Item | Status | Note |
 | :--- | :--- | :--- |
 | Register, list, search, filter, edit, soft delete | COMPLETE | Name, species, tag |
-| Profile with history | PARTIAL | No breed, age/DOB, gender |
+| Profile with history | COMPLETE (fields) | Breed, sex and approximate age are optional; age is stored as a birth month |
 | Photo capture, consent, local storage, optional backup | PARTIAL | No gallery, quality check or delete button |
 | Muzzle identification | PARTIAL / NMV | Runs, but the model is not trained for muzzles; accuracy unknown |
 | Low-confidence confirmation, manual tag fallback | COMPLETE | Always asks for confirmation |
@@ -80,9 +80,9 @@
 | :--- | :--- | :--- |
 | Paravet dashboard, assigned households, field history | MISSING | |
 | Cooperative counts and outbreak cells | PARTIAL | Small panel; no coverage, trends or export |
-| Notifications, settings, household management | PARTIAL | Panels on Home |
+| Notifications, settings, household management | COMPLETE (mechanism) | Settings and help page behind the header gear; notifications stay on Home |
 | Sync status, conflict and dead-letter resolution | COMPLETE | Panels in header; conflict view shows raw data |
-| Profile, privacy settings, help, About | MISSING | Consent panel covers part of privacy |
+| Profile, privacy settings, help, About | PARTIAL | Sign-in name, consents, Help and About; no separate privacy policy |
 | SMS, WhatsApp, insurer, maps adapters | MISSING | |
 
 ## Platform (§4-6, §12, §18, §20)

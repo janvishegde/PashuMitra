@@ -179,3 +179,12 @@ Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: savin
 - Automatic reading after a slow reply may be blocked by iOS; the "Listen" button still works.
 - No spoken navigation commands. Suggested questions match the SAMPLE knowledge base only and must be redone when real sources replace it.
 - The safety note and "no verified source" reply now follow the question's language (my translations, unreviewed). Refusals and the unsafe-question guard are still English only, so a Kannada or Hindi dose question is **not** refused; it gets quotes from the sources, never a dose unless a source contains one.
+
+## Onboarding and profile, phase D (2026-12-14)
+- Run `alembic upgrade head` (migration 0021: optional `breed`, `sex`, `birth_date` on animals).
+- Age is entered as years and months and stored as a birth month, so it is approximate.
+- A sync that omits the new fields keeps the stored values, so an older app cannot blank them.
+- Claim documents do not include breed, sex or age yet (phase H).
+- The welcome screens show once per browser (`localStorage` key `pm.welcomed`), existing users included.
+- New Kannada and Hindi text is my draft, not reviewed by a native speaker.
+- Fixed while here: choosing the saved record in a sync conflict left the phone's own values on screen, and hovering a dark main button made its white text unreadable.

@@ -26,6 +26,7 @@ async function expectNoAxeViolations(page: Page) {
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
   expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([])
 }
+const openSettings = (page: Page) => page.getByRole('button', { name: 'Settings and help' }).first().click()
 const syncBadge = (page: Page) => page.getByRole('status', { name: /Sync status/ })
 
 test.beforeEach(async ({ request }) => {
@@ -53,16 +54,16 @@ test('registers an animal, signs in, becomes owner and sets consent', async ({ p
   await expect(page.getByText(/You are now the owner/)).toBeVisible()
   await expectNoAxeViolations(page) // signed-in ACT page
 
-  await nav(page, /home/i)
+  await openSettings(page)
   const location = page.getByLabel(/Share my location with a vet/)
   await expect(location).not.toBeChecked()
   await location.click() // controlled by the server answer, so it flips a moment later
   await expect(location).toBeChecked()
   await page.reload()
-  await nav(page, /home/i)
+  await openSettings(page)
   await expect(page.getByLabel(/Share my location with a vet/)).toBeChecked({ timeout: 10_000 })
   await expect(page.getByLabel(/Back up my animal photos/)).not.toBeChecked() // off by default
-  await expectNoAxeViolations(page) // signed-in HOME page with consent and cooperative panels
+  await expectNoAxeViolations(page) // signed-in settings page with consent and cooperative panels
 
   await nav(page, /know/i)
   await page.getByRole('button', { name: NAME, exact: true }).click()
@@ -136,7 +137,7 @@ test('owner adds a paravet by phone, sees the consent warning, then removes them
   await page.getByRole('button', { name: /Make me the owner/ }).click()
   await expect(page.getByText(/You are now the owner/)).toBeVisible()
 
-  await nav(page, /home/i)
+  await openSettings(page)
   await expect(page.getByRole('heading', { name: 'Households and helpers' })).toBeVisible()
   await page.getByLabel('Phone number of the person to add').fill('9876500000') // never signed in
   await page.getByRole('button', { name: 'Add person' }).click()

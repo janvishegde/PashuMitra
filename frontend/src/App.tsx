@@ -8,6 +8,9 @@ import { ActPage } from './pages/ActPage'
 import { WatchPage } from './pages/WatchPage'
 import { AskPage } from './pages/AskPage'
 import { KnowPage } from './pages/KnowPage'
+import { MorePage } from './pages/MorePage'
+import { WelcomePage } from './pages/WelcomePage'
+import { hasSeenWelcome, setWelcomeSeen } from './onboarding/welcomeSeen'
 import { useI18n } from './i18n/useI18n'
 import { useReminderNotifications } from './reminders/useReminderNotifications'
 
@@ -15,11 +18,24 @@ export function App() {
   const [activeSection, setActiveSection] = useState<NavSection>('home')
   useReminderNotifications()
   const { t } = useI18n()
+  const [welcomed, setWelcomed] = useState(hasSeenWelcome)
+
+  const showWelcome = (show: boolean) => {
+    setWelcomeSeen(!show)
+    setWelcomed(!show)
+    setActiveSection('home')
+  }
+
+  if (!welcomed) return <WelcomePage onDone={() => showWelcome(false)} />
 
   return (
     <div className="app-shell">
       <a className="skip-link" href="#main-content">{t('shell.skip')}</a>
-      <AppHeader onLogoClick={() => setActiveSection('home')} />
+      <AppHeader
+        onLogoClick={() => setActiveSection('home')}
+        onOpenMore={() => setActiveSection('more')}
+        moreActive={activeSection === 'more'}
+      />
 
       <main className="app-content" id="main-content">
         {activeSection === 'home' ? (
@@ -32,7 +48,9 @@ export function App() {
           <ActPage />
         ) : activeSection === 'ask' ? (
           <AskPage onFindVet={() => setActiveSection('act')} />
-        ) : null}
+        ) : (
+          <MorePage onShowWelcome={() => showWelcome(true)} />
+        )}
       </main>
 
       <BottomNav

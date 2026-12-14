@@ -1616,6 +1616,28 @@
             "title": "Animal Id",
             "type": "string"
           },
+          "birth_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Birth Date"
+          },
+          "breed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Breed"
+          },
           "created_at": {
             "anyOf": [
               {
@@ -1663,6 +1685,17 @@
               }
             ],
             "title": "Name Or Label"
+          },
+          "sex": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sex"
           },
           "species": {
             "title": "Species",

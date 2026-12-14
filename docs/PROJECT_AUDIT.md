@@ -45,7 +45,7 @@ The tracked-file secret scan found nothing. It is a pattern check, not a guarant
 - *(Fixed in phase C)* Answers and urgent alerts can be heard. Still unchecked on a real phone.
 - `VetMap` is a schematic drawing, not a street map.
 - No pagination on list endpoints.
-- The home page still carries settings, household, consent, cooperative and notification panels in one long column.
+- *(Fixed in phase D)* Settings, household, consent and cooperative panels moved to a Settings and help page.
 - Triage rules are duplicated in frontend JSON and backend (guarded by a parity test).
 - Server-provided text stays English in every language.
 - `alembic check` against the dev database reports PostGIS "tiger" extension tables as removals, so it cannot be used as a drift gate without a filter.

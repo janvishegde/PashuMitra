@@ -1,0 +1,50 @@
+import { ConsentPanel } from '../components/ConsentPanel'
+import { CoopPanel } from '../components/CoopPanel'
+import { HouseholdPanel } from '../components/HouseholdPanel'
+import { PermissionList } from '../components/PermissionList'
+import { SettingsPanel } from '../components/SettingsPanel'
+import { SignInPanel } from '../components/SignInPanel'
+import { useI18n } from '../i18n/useI18n'
+
+const HELP = [
+  ['help.q.add', 'help.a.add'],
+  ['help.q.offline', 'help.a.offline'],
+  ['help.q.sick', 'help.notVet'],
+  ['help.q.sent', 'help.a.sent'],
+] as const
+
+/** Profile, household, privacy, help and About: everything that is not daily work. */
+export function MorePage({ onShowWelcome }: { onShowWelcome: () => void }) {
+  const { t } = useI18n()
+  return (
+    <section className="more-page" aria-labelledby="more-heading">
+      <h1 id="more-heading">{t('more.title')}</h1>
+      <SignInPanel />
+      <HouseholdPanel />
+      <ConsentPanel />
+      <SettingsPanel />
+      <CoopPanel />
+
+      <section className="card" aria-labelledby="help-heading">
+        <h2 id="help-heading">{t('help.title')}</h2>
+        {HELP.map(([q, a]) => (
+          <details key={q}>
+            <summary>{t(q)}</summary>
+            <p>{t(a)}</p>
+          </details>
+        ))}
+        <details>
+          <summary>{t('welcome.perms')}</summary>
+          <PermissionList />
+        </details>
+        <button type="button" onClick={onShowWelcome}>{t('help.again')}</button>
+      </section>
+
+      <section className="card" aria-labelledby="about-heading">
+        <h2 id="about-heading">{t('about.title')}</h2>
+        <p>{t('about.who')}</p>
+        <p>{t('about.demo')}</p>
+      </section>
+    </section>
+  )
+}

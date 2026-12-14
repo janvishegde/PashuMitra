@@ -1,3 +1,4 @@
+import { ageOf, birthDateFromAge } from './age'
 import { db, ensureDbOpen, type PashuMitraDB } from '../offline/db'
 import { createOfflineQueueService } from '../offline/queue'
 import { createRepositories } from '../offline/repositories'
@@ -12,6 +13,7 @@ export type AnimalFormErrorCode =
   | 'TAG_TOO_LONG'
   | 'TAG_INVALID'
   | 'DUPLICATE_TAG'
+  | 'AGE_INVALID'
   | 'NOT_FOUND'
 
 export class AnimalFormError extends Error {
@@ -27,6 +29,57 @@ export interface AnimalFormInput {
   species: string
   name_or_label?: string
   gov_tag_id?: string
+  /** Left out means "do not change"; null clears it. */
+  breed?: string | null
+  sex?: 'female' | 'male' | null
+  birth_date?: string | null
+}
+
+/** The optional details as typed into a form. */
+export interface AnimalDetails {
+  breed: string
+  sex: '' | 'female' | 'male'
+  years: string
+  months: string
+}
+
+export const EMPTY_DETAILS: AnimalDetails = { breed: '', sex: '', years: '', months: '' }
+export const MAX_AGE_YEARS = 40
+
+export function detailsOf(animal: AnimalRecord, today = new Date()): AnimalDetails {
+  const age = ageOf(animal.birth_date, today)
+  return {
+    breed: animal.breed ?? '',
+    sex: animal.sex ?? '',
+    years: age ? String(age.years) : '',
+    months: age ? String(age.months) : '',
+  }
+}
+
+export function detailsInput(details: AnimalDetails, current?: AnimalRecord, today = new Date()) {
+  const base = { breed: details.breed.trim() || null, sex: details.sex || null }
+  // An untouched age keeps the stored date, so it does not drift each time the animal is edited.
+  const before = current ? detailsOf(current, today) : null
+  if (before && before.years === details.years && before.months === details.months) {
+    return { ...base, birth_date: current?.birth_date ?? null }
+  }
+  if (!details.years.trim() && !details.months.trim()) return { ...base, birth_date: null }
+  const years = Number(details.years || 0)
+  const months = Number(details.months || 0)
+  const total = years * 12 + months
+  const whole = [years, months].every((n) => Number.isInteger(n) && n >= 0)
+  if (!whole || total > MAX_AGE_YEARS * 12) {
+    throw new AnimalFormError('AGE_INVALID', 'Age must be whole numbers, up to 40 years.')
+  }
+  return { ...base, birth_date: birthDateFromAge(total, today) }
+}
+
+function optionalDetails(input: AnimalFormInput) {
+  const out: Pick<AnimalFormInput, 'breed' | 'sex' | 'birth_date'> = {}
+  if (input.breed !== undefined) out.breed = input.breed?.trim().slice(0, 80) || null
+  if (input.sex !== undefined) out.sex = input.sex
+  if (input.birth_date !== undefined) out.birth_date = input.birth_date
+  return out
 }
 
 /** Tags are compared without spaces/dashes and case. Empty means "no tag". */
@@ -39,6 +92,9 @@ export function validateAnimalInput(input: AnimalFormInput): {
   species: string
   name_or_label: string | null
   gov_tag_id: string | null
+  breed?: string | null
+  sex?: 'female' | 'male' | null
+  birth_date?: string | null
 } {
   const species = input.species.trim().toLowerCase()
   if (!species) throw new AnimalFormError('SPECIES_REQUIRED', 'Choose the animal type.')
@@ -56,7 +112,7 @@ export function validateAnimalInput(input: AnimalFormInput): {
       throw new AnimalFormError('TAG_INVALID', 'Tag number can only have letters and digits.')
     }
   }
-  return { species, name_or_label: name === '' ? null : name, gov_tag_id: tag }
+  return { species, name_or_label: name === '' ? null : name, gov_tag_id: tag, ...optionalDetails(input) }
 }
 
 export function createAnimalService(database: PashuMitraDB = db) {
@@ -101,6 +157,7 @@ export function createAnimalService(database: PashuMitraDB = db) {
           name_or_label: clean.name_or_label ?? undefined,
           gov_tag_id: clean.gov_tag_id,
           id_method: clean.gov_tag_id ? 'manual_tag' : 'new_enrolment',
+          ...optionalDetails(input),
         })
         await queue.enqueueAction({
           action_type: 'animal.upsert',
@@ -111,6 +168,9 @@ export function createAnimalService(database: PashuMitraDB = db) {
             species: animal.species,
             name_or_label: animal.name_or_label ?? null,
             gov_tag_id: animal.gov_tag_id ?? null,
+            breed: animal.breed ?? null,
+            sex: animal.sex ?? null,
+            birth_date: animal.birth_date ?? null,
           },
         })
         return animal
@@ -146,6 +206,7 @@ export function createAnimalService(database: PashuMitraDB = db) {
           species: clean.species,
           name_or_label: clean.name_or_label ?? undefined,
           gov_tag_id: clean.gov_tag_id,
+          ...optionalDetails(input),
           updated_at: nowIsoUtc(),
         }
         await opened.animals.put(updated)
@@ -158,6 +219,9 @@ export function createAnimalService(database: PashuMitraDB = db) {
             species: updated.species,
             name_or_label: updated.name_or_label ?? null,
             gov_tag_id: updated.gov_tag_id ?? null,
+            breed: updated.breed ?? null,
+            sex: updated.sex ?? null,
+            birth_date: updated.birth_date ?? null,
           },
         })
         return updated

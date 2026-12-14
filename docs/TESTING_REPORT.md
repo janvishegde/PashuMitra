@@ -41,3 +41,12 @@ Manual items are tracked in `MANUAL-VERIFICATION-REGISTER.md` and stay pending.
 | Migration 0020 on the development database | applied; 101 animals before and after |
 
 Read-aloud is tested with a fake speech engine only.
+
+## Phase D (2026-12-14)
+| Check | Result |
+| :--- | :--- |
+| Backend pytest | 285 passed, 19 skipped, 1 expected fail |
+| Live PostgreSQL | 19 passed |
+| Vitest | 303 passed |
+| Playwright with backend | 39 passed |
+| Migration 0021 on the development database | applied; 123 animals before and after |

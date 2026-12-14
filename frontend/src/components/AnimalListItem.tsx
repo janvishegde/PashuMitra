@@ -1,5 +1,8 @@
 import { useState, type FormEvent } from 'react'
-import { AnimalFormError, SPECIES_OPTIONS, animalService } from '../animals/animalService'
+import {
+  AnimalFormError, SPECIES_OPTIONS, animalService, detailsInput, detailsOf,
+} from '../animals/animalService'
+import { AnimalDetailFields } from './AnimalDetailFields'
 import { VoiceInput } from './VoiceInput'
 import { useI18n } from '../i18n/useI18n'
 import type { AnimalSummary } from '../animals/livestockSummary'
@@ -25,6 +28,7 @@ export function AnimalListItem({
   const [species, setSpecies] = useState(animal.species)
   const [name, setName] = useState(animal.name_or_label ?? '')
   const [tag, setTag] = useState(animal.gov_tag_id ?? '')
+  const [details, setDetails] = useState(() => detailsOf(animal))
   const [msg, setMsg] = useState<{ text: string; bad: boolean } | null>(null)
   const label = animal.name_or_label || t('know.unnamed')
   const speciesName = (s: string) => (s === 'buffalo' ? t('know.buffalo') : s === 'cattle' ? t('know.cow') : s)
@@ -33,6 +37,7 @@ export function AnimalListItem({
     setSpecies(animal.species)
     setName(animal.name_or_label ?? '')
     setTag(animal.gov_tag_id ?? '')
+    setDetails(detailsOf(animal))
     setMsg(null)
     setMode('edit')
   }
@@ -41,7 +46,9 @@ export function AnimalListItem({
     e.preventDefault()
     setMsg(null)
     try {
-      await animalService.updateAnimal(animal.animal_id, { species, name_or_label: name, gov_tag_id: tag })
+      await animalService.updateAnimal(animal.animal_id, {
+        species, name_or_label: name, gov_tag_id: tag, ...detailsInput(details, animal),
+      })
       setMode('view')
       setMsg({ text: t('know.updated'), bad: false })
     } catch (err) {
@@ -80,6 +87,7 @@ export function AnimalListItem({
             {t('know.tag')}
             <input value={tag} onChange={(e) => setTag(e.target.value)} />
           </label>
+          <AnimalDetailFields species={species} value={details} onChange={setDetails} />
           <div className="animal-actions">
             <button type="submit">{t('know.update')}</button>
             <button type="button" onClick={() => setMode('view')}>{t('know.cancel')}</button>
@@ -98,7 +106,7 @@ export function AnimalListItem({
           <strong>{label}</strong>
         </button>
         {summary ? <StatusBadge status={summary.status} /> : null}
-        <span>{speciesName(animal.species)}</span>
+        <span>{speciesName(animal.species)}{animal.breed ? ` · ${animal.breed}` : ''}</span>
         <span>{animal.gov_tag_id ? `${t('know.tagLabel')} ${animal.gov_tag_id}` : t('know.noTag')}</span>
         {summary && summary.status !== 'healthy' ? <span className="animal-note">{note(summary)}</span> : null}
       </div>

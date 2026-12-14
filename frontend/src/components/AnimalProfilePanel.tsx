@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { liveQuery } from 'dexie'
+import { ageOf } from '../animals/age'
 import { loadAnimalProfile, type AnimalProfile } from '../animals/animalProfile'
 import { authStore } from '../auth/authStore'
 import { createApiClient } from '../services/apiClient'
@@ -22,6 +23,12 @@ export function AnimalProfilePanel({ animalId, onClose }: { animalId: string; on
   const { t } = useI18n()
   const auth = useSyncExternalStore(authStore.subscribe, authStore.getState)
   const show = (v: unknown) => (v === null || v === undefined || v === '' ? t('prof.empty') : String(v))
+  const ageText = (born: string | null | undefined) => {
+    const age = ageOf(born)
+    if (!age) return t('prof.empty')
+    const key = age.years === 0 ? 'age.m' : age.months === 0 ? 'age.y' : 'age.ym'
+    return t(key, { y: age.years, m: age.months })
+  }
   const [history, setHistory] = useState<ServerChange[] | null>(null)
   useEffect(() => {
     if (!auth.token) return
@@ -44,6 +51,11 @@ export function AnimalProfilePanel({ animalId, onClose }: { animalId: string; on
         {p.animal.species} · {p.animal.gov_tag_id ? t('prof.tag', { tag: p.animal.gov_tag_id }) : t('prof.noTag')} ·{' '}
         {t('prof.photos', { n: p.photoCount })} · {p.animal.version ? t('prof.synced', { v: p.animal.version }) : t('prof.notSynced')}
       </p>
+      <dl className="detail-list">
+        <dt>{t('know.breed')}</dt><dd>{p.animal.breed || t('prof.empty')}</dd>
+        <dt>{t('know.sex')}</dt><dd>{p.animal.sex ? t(`know.${p.animal.sex}`) : t('prof.empty')}</dd>
+        <dt>{t('know.age')}</dt><dd>{ageText(p.animal.birth_date)}</dd>
+      </dl>
       <h3>{t('prof.cases', { n: p.cases.length })}</h3>
       <ul>{p.cases.map((c) => <li key={c.case_id}>{c.created_at.slice(0, 10)} · {c.farmer_observations}{c.triage_urgency ? ` · ${c.triage_urgency}` : ''}</li>)}</ul>
       <h3>{t('prof.vacc', { n: p.vaccinations.length })}</h3>

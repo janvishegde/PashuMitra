@@ -1,7 +1,7 @@
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Uuid
+from sqlalchemy import Date, DateTime, ForeignKey, Integer, String, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -34,6 +34,10 @@ class Animal(Base):
         nullable=True,
         index=True,
     )
+    breed: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    sex: Mapped[str | None] = mapped_column(String(10), nullable=True)  # female | male
+    # Usually worked out from the age a farmer gives, so treat it as approximate.
+    birth_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     # Soft delete: the row and its history stay; the animal disappears from lists everywhere.
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(

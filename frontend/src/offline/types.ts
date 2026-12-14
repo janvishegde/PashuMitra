@@ -12,6 +12,10 @@ export interface AnimalRecord {
   species: AnimalSpecies | string
   name_or_label?: string
   gov_tag_id?: string | null
+  breed?: string | null
+  sex?: 'female' | 'male' | null
+  /** YYYY-MM-DD, usually worked out from an age, so approximate. */
+  birth_date?: string | null
   // Optional Person B identification metadata (provisional)
   id_method?: AnimalIdMethod | string
   id_confidence?: number | null

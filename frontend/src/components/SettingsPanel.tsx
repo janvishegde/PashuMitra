@@ -4,7 +4,7 @@ import { createApiClient } from '../services/apiClient'
 import { authStore } from '../auth/authStore'
 import { useI18n } from '../i18n/useI18n'
 
-/** Language, sign-in state and the standing "drafts, not reviewed" disclosure. */
+/** Downloading saved records, and the standing "drafts, not reviewed" disclosure. */
 export function SettingsPanel() {
   const { t } = useI18n()
   const auth = useSyncExternalStore(authStore.subscribe, authStore.getState)
@@ -34,12 +34,6 @@ export function SettingsPanel() {
   return (
     <section aria-labelledby="settings-heading" className="settings-panel">
       <h2 id="settings-heading" className="section-heading">{t('set.title')}</h2>
-      <p>
-        {auth.user ? `${t('set.signedIn')}: ${auth.user.display_name ?? auth.user.phone}` : t('set.signedOut')}
-        {auth.user && (
-          <>{' '}<button type="button" onClick={() => authStore.signOut()}>{t('auth.signOut')}</button></>
-        )}
-      </p>
       {auth.user ? (
         <p>
           <button type="button" onClick={() => void download()}>{t('set.pull')}</button>{' '}
