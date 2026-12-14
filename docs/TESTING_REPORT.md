@@ -1,0 +1,30 @@
+# Testing Report (run 2026-12-14, macOS, local)
+
+| Check | Result |
+| :--- | :--- |
+| Backend ruff | pass |
+| Backend mypy | pass, 70 files |
+| Backend pytest | 256 passed, 16 skipped (live-Postgres), 1 expected failure |
+| Backend live PostgreSQL (`-m postgres`, test database) | 16 passed |
+| Alembic | single head `20261210_0019` |
+| Frontend oxlint | no errors |
+| Vitest | 287 passed (35 files) |
+| `tsc -b` + `vite build` | pass; precache 16 entries, 651 KiB; main JS 532 kB (156 kB gzip) |
+| Playwright, Chromium, with backend running | 32 passed (after fixing the two items in PROJECT_AUDIT.md) |
+| Secret scan (tracked files) | nothing found |
+
+Commands: `bash scripts/check.sh` for lint, types, tests and build; `cd frontend && ./node_modules/.bin/playwright test` with the backend on port 8000. Restart the backend before each full-stack run (sign-in code limit). The run writes `AUTO-*`/`E2E-*` rows to the development database; `scripts/clean_e2e_data.py` removes them.
+
+## Not measured or not done
+| Metric / check | Why |
+| :--- | :--- |
+| Animal ID top-1, false accept, false reject | no consented photos |
+| Speech word error rate | no recordings |
+| RAG citation accuracy, refusal rate on a real corpus | no reviewed corpus |
+| Triage urgent recall on real cases | rules unreviewed; only 25 hand-made fixtures (25/25, `EVALUATION-REPORT.md`, 2026-12-08) |
+| Real Android device, airplane mode, camera, microphone | needs hardware and a person |
+| Screen-reader and low-literacy usability | manual |
+| GitHub CI | nothing pushed |
+| Load and penetration testing | not done |
+
+Manual items are tracked in `MANUAL-VERIFICATION-REGISTER.md` and stay pending.

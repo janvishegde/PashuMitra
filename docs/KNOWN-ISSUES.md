@@ -162,3 +162,7 @@ Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: savin
 - Wired to real local data instead of the mock's fake text: Home metrics/"Today's attention"/livestock cards and Know status badges come from animals, open cases and recorded vaccinations (`animals/livestockSummary.ts`); Watch reminders come from the reminder engine; **Mark done** records the vaccine as given today (queued to sync), **Reschedule** edits the next-due date (queued as an update, version-checked); the Ask page's Emergency check is the real triage engine (save as case) and Voice & chat is the Ask feature; Act keeps consent-based nearby-vet search, shown as vet cards.
 - Differences from the mock: animal photos are species emoji (the mock used stock photos); no Add-animal "photo of animal" yet; "Identify" scrolls to the muzzle-photo section rather than showing a fake 94% match; "Save & request assistance" and the vet "Prepare case" button only set the To: line, they do not send anything (the agent/approval flow is under Act). Fonts are system fonts.
 - Not re-run: full-stack Playwright tests (database stopped) and real-phone checks. Vitest 287, non-full-stack Playwright 28 pass.
+
+## Audit 2026-12-14
+- Full findings in PROJECT_AUDIT.md and FEATURE_STATUS.md. Text-to-speech is built but not connected to any screen.
+- Full-stack Playwright tests were re-run after the redesign with the backend: 32 pass. This replaces the "not re-run" notes above.

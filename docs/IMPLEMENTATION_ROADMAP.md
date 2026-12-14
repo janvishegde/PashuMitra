@@ -1,0 +1,21 @@
+# Implementation Roadmap (from the 2026-12-14 audit)
+
+Complements `MASTER-PRODUCT-ROADMAP.md`. One phase at a time; report and wait for the owner's go-ahead. Sizes are rough (S under half a day, M about a day, L several days).
+
+| Phase | Work | Size | Needs from the owner |
+| :-- | :--- | :-: | :--- |
+| A. Audit | These documents | done | |
+| B. Safety and security | Auth on by default outside development; restrict maintenance and vet-response routes; `households` table with foreign keys; "who can approve" | M | Decision on who approves |
+| C. Voice (demo impact) | Speak answers and urgent alerts (connect existing TTS), listening state, suggested commands | S-M | A real Android phone to check Kannada |
+| D. Onboarding and profile | Welcome and language screen, permission explanations, breed/age/sex fields, Help/About, move settings off Home | M | |
+| E. WATCH depth | Health event log, case follow-up reminders, vaccination calendar | M | Vet-approved schedule |
+| F. ACT clarity | Plain-language case timeline with requested / approved / simulated / failed states; manual location; vet profile | M | |
+| G. Paravet and cooperative | Paravet view, coverage figures, authorised export | L | Role decision |
+| H. Insurance | Policy record, evidence upload | M | Real insurer requirements |
+| I. Release | App containers, hosting, HTTPS, backups, logging, first CI run | M-L | Hosting choice; approval to push |
+
+## Blocked on people or outside services (code cannot close these)
+Vet review of triage rules, sources and intervals; consented muzzle photos and thresholds; native-speaker review of Kannada and Hindi; SMS provider and budget; real vet directory with consent; insurer integration; real-phone and field testing.
+
+## Recommendation
+Do B then C. B removes the largest risks before anyone else uses a server; C is small and closes the most visible gap in a "voice-first" demo.

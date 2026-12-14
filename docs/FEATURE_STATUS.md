@@ -1,0 +1,99 @@
+# Feature Status (2026-12-14)
+
+**COMPLETE** = implemented and passing automated tests or observed running locally. It does **not** mean tried on a real phone or approved by a vet. Other words: **PARTIAL**, **MOCKED**, **MISSING**, **BROKEN**, **NEEDS_MANUAL_VERIFICATION** (NMV). Update this file whenever an item changes.
+
+## Screens: onboarding (§3A)
+| Item | Status | Note |
+| :--- | :--- | :--- |
+| Language selection | COMPLETE | Header picker, en/kn/hi |
+| Splash, welcome, onboarding tutorial | MISSING | |
+| Login / OTP | MOCKED | Code shown on screen; sits on the ACT tab, not a start screen |
+| Registration | PARTIAL | First sign-in creates a user; no form |
+| Household setup | PARTIAL | Claim ownership, switch household, add members |
+| Location permission | PARTIAL | Asked on ACT with a consent note |
+| Mic/camera permission explanations | MISSING | Browser prompt only |
+| Farmer and paravet roles | PARTIAL | Roles stored; no separate paravet experience |
+
+## Farmer dashboard (§3B)
+| Item | Status | Note |
+| :--- | :--- | :--- |
+| Greeting, online/sync status, counts, attention list, vaccinations, open cases | COMPLETE | From local data |
+| Household name and location | MISSING | |
+| Recent animal activity | MISSING | |
+| Quick actions | PARTIAL | Add, Ask, Emergency; others via tabs |
+
+## KNOW (§3C, §7)
+| Item | Status | Note |
+| :--- | :--- | :--- |
+| Register, list, search, filter, edit, soft delete | COMPLETE | Name, species, tag |
+| Profile with history | PARTIAL | No breed, age/DOB, gender |
+| Photo capture, consent, local storage, optional backup | PARTIAL | No gallery, quality check or delete button |
+| Muzzle identification | PARTIAL / NMV | Runs, but the model is not trained for muzzles; accuracy unknown |
+| Low-confidence confirmation, manual tag fallback | COMPLETE | Always asks for confirmation |
+| Accuracy metrics (top-1, FAR, FRR) | MISSING | Needs a consented dataset |
+
+## WATCH (§3D, §8, §14)
+| Item | Status | Note |
+| :--- | :--- | :--- |
+| Vaccination log, due/overdue, reschedule, mark done | COMPLETE | |
+| Vaccination calendar view | MISSING | List only |
+| Breeding records and reminders | PARTIAL / NMV | Intervals are placeholders |
+| Phone notifications | PARTIAL | Only while the app is open or backgrounded |
+| Symptom reporting, health events | PARTIAL | Checklist answers saved as a case; no free-form event log |
+| Emergency checklist and urgent alert | PARTIAL / NMV | Works; **rules not vet-reviewed**; the rule version is stored with each case |
+| Follow-up reminders for cases | MISSING | |
+
+## Voice and knowledge (§9, §10)
+| Item | Status | Note |
+| :--- | :--- | :--- |
+| Speech-to-text with text fallback | PARTIAL / NMV | Browser engine, usually needs internet |
+| Text-to-speech, spoken alerts | PARTIAL | Module tested, **not connected to any screen** |
+| Listening animation, suggested commands | MISSING | |
+| Voice commands | MISSING | Dictation only |
+| Questions queued offline | COMPLETE | |
+| Cited answers, refusal without evidence | COMPLETE (mechanism) | |
+| Knowledge content | MOCKED | SAMPLE text, not from a vet |
+| Embedding/vector search | MISSING | BM25 word matching |
+| Unsafe-question guard | PARTIAL | English only |
+| WER measurement | MISSING | Code exists; no recordings |
+
+## ACT and approvals (§3F, §3G, §11-13)
+| Item | Status | Note |
+| :--- | :--- | :--- |
+| Nearby vets/paravets with distance and contact | COMPLETE (mechanism), MOCKED data | Fictional providers, labelled SIMULATED |
+| Real map with pins, manual location, filters, vet profile | MISSING | Schematic drawing only |
+| Case creation and summary | COMPLETE | Summary text is English |
+| Agent state machine, retries, alternative vet | COMPLETE (mechanism) | |
+| Contacting a vet, appointment | MOCKED | Nothing is sent; appointments MISSING |
+| Family approval with audit history | COMPLETE | "Who counts as family" undecided |
+| Case timeline and closure in the UI | PARTIAL | Run viewer; no friendly timeline |
+
+## Insurance (§3H, §15)
+| Item | Status | Note |
+| :--- | :--- | :--- |
+| Draft, required fields, document ticks, export text | COMPLETE | |
+| Submission | MOCKED | Labelled SIMULATED |
+| Policy records, animal-policy link, evidence upload | MISSING | |
+
+## Paravet, cooperative, other screens (§3I-K, §16, §17)
+| Item | Status | Note |
+| :--- | :--- | :--- |
+| Paravet dashboard, assigned households, field history | MISSING | |
+| Cooperative counts and outbreak cells | PARTIAL | Small panel; no coverage, trends or export |
+| Notifications, settings, household management | PARTIAL | Panels on Home |
+| Sync status, conflict and dead-letter resolution | COMPLETE | Panels in header; conflict view shows raw data |
+| Profile, privacy settings, help, About | MISSING | Consent panel covers part of privacy |
+| SMS, WhatsApp, insurer, maps adapters | MISSING | |
+
+## Platform (§4-6, §12, §18, §20)
+| Item | Status | Note |
+| :--- | :--- | :--- |
+| Installable PWA, offline shell, local records, queue, idempotency, auto-sync, version conflicts | COMPLETE / NMV | Never tried in airplane mode on a phone |
+| Sync while app is closed | MISSING | |
+| Loading/empty/error states | PARTIAL | Not uniform |
+| URL routes, protected routes | MISSING | Section state only |
+| Migrations, indexes, validation | COMPLETE | See audit S7 on households |
+| Authorization and household isolation | PARTIAL | Enforced only with `REQUIRE_AUTH=true` for several route groups |
+| Authentication | MOCKED | |
+| Automated tests | COMPLETE | See TESTING_REPORT.md |
+| Deployment, backups, monitoring, HTTPS | MISSING | |

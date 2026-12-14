@@ -38,7 +38,7 @@ test('registers an animal, signs in, becomes owner and sets consent', async ({ p
   await page.getByRole('combobox').first().selectOption('en')
   await nav(page, /know/i)
   await page.getByLabel(/^name/i).fill(NAME)
-  await page.getByLabel(/tag/i).first().fill(TAG)
+  await page.getByLabel(/ear tag number/i).fill(TAG)
   await page.getByRole('button', { name: 'Save animal' }).click()
   await expect(syncBadge(page)).toContainText(/all saved/i, { timeout: 20_000 })
 
@@ -78,15 +78,14 @@ test('saves a case, drafts an insurance claim and submits it as SIMULATED', asyn
   const name2 = `${NAME}-b`
   await nav(page, /know/i)
   await page.getByLabel(/^name/i).fill(name2)
-  await page.getByLabel(/tag/i).first().fill(`${TAG}B`)
+  await page.getByLabel(/ear tag number/i).fill(`${TAG}B`)
   await page.getByRole('button', { name: 'Save animal' }).click()
   await expect(syncBadge(page)).toContainText(/all saved/i, { timeout: 20_000 })
 
-  await nav(page, /watch/i)
-  await page.locator('label.animal-form select').selectOption({ label: new RegExp(name2) as never }).catch(
-    async () => page.locator('label.animal-form select').selectOption({ index: 1 }),
-  )
-  for (const group of await page.getByRole('group').all()) {
+  await nav(page, /^ask/i)
+  await page.getByRole('button', { name: 'Emergency check', exact: true }).click()
+  await page.locator('label.animal-form select').selectOption({ index: 1 })
+  for (const group of await page.locator('.triage-answers').all()) {
     await group.getByRole('button', { name: 'No', exact: true }).click()
   }
   await page.getByRole('button', { name: 'Save as case' }).click()

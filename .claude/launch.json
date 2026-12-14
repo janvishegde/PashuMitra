@@ -4,8 +4,20 @@
     {
       "name": "frontend",
       "runtimeExecutable": "/bin/sh",
-      "runtimeArgs": ["-c", "cd frontend && ./node_modules/.bin/vite --port 5173"],
+      "runtimeArgs": [
+        "-c",
+        "cd frontend && ./node_modules/.bin/vite --port 5173"
+      ],
       "port": 5173
+    },
+    {
+      "name": "backend",
+      "runtimeExecutable": "/bin/sh",
+      "runtimeArgs": [
+        "-c",
+        "cd backend && ../pashumitra/bin/uvicorn app.main:app --port 8000"
+      ],
+      "port": 8000
     }
   ]
 }
