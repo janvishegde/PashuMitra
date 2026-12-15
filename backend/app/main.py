@@ -16,6 +16,7 @@ from app.api.knowledge import router as knowledge_router
 from app.api.photos import router as photos_router
 from app.api.roles import router as roles_router
 from app.api.sync import router as sync_router
+from app.api.transport import router as transport_router
 from app.api.vet import router as vet_router
 from app.api.vets import router as vets_router
 from app.core.config import get_settings
@@ -62,6 +63,7 @@ def create_app() -> FastAPI:
     application.include_router(roles_router)
     application.include_router(cooperatives_router)
     application.include_router(vet_router)
+    application.include_router(transport_router)
     return application
 
 

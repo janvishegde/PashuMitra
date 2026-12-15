@@ -57,6 +57,8 @@ class Settings(BaseSettings):
     # Sign-in codes one network address may ask for in ten minutes. Raise it for a shared
     # connection, such as a cooperative's Wi-Fi, or for automated browser tests.
     otp_requests_per_window: int = 5
+    # The furthest a driver may be from a pickup, in kilometres. Searches widen 5, 10, 20.
+    transport_max_radius_km: int = 20
     session_ttl_seconds: int = 60 * 60 * 24 * 14
 
     @property

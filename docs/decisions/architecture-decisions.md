@@ -202,3 +202,11 @@ These notes record what is built. **They do not approve anything:** the formal s
 - **Kept:** the three settings lists still work and write a row at sign-in. A suspension beats the list. With nobody holding a role the routes stay open in development and closed when sign-in is required.
 - **Phase 2 (2026-12-16):** a household owner chooses a cooperative (default none); staff are pinned to one cooperative when the operator approves. A vet is pinned to one directory entry on approval and can write notes only on cases sent to that entry; those notes are the only place a diagnosis or treatment is recorded. A person can never decide their own role request. Roles carry only the details in `role_forms.py`; no ID numbers or photos.
 - **Status:** Phase 1 of role-based access, started by the project owner on 2026-12-15 on the recommended defaults (formal sign-off of the matrix is MV-11.2); implemented and tested (SQLite and live PostGIS). Roles are not yet asked for or approved in the app (Phase 2).
+
+### ADR-023: Transport requests: owner approval, coarse drivers, first accept wins
+- **Decision:** A household asks for a vehicle; the owner approves sharing the pickup place and phone (ADR-019), recorded with a hash of exactly what is shared. Verified, available drivers within 5 km are offered, widening to 10 and 20 km on the owner's request. A driver sees a distance and an animal count until they accept; the one who accepts first (conditional update on the request version) gets the place and phone and the others are withdrawn. Driver bases are stored only with consent and rounded to about 1 km. A call list of drivers who chose to be listed is the fallback. No fares or payment.
+- **Why:** Drivers are strangers to the household. Sharing a farm's location or a driver's home must be a choice, narrowly scoped, and nothing may be paid or promised by the app.
+- **Not PostGIS:** a bounding box plus an exact distance on plain columns is enough at this size, runs in every test setup, and can move to a spatial index later.
+- **Never:** this does not touch urgent vet escalation, which is never delayed (ADR-016).
+- **Status:** Phase 3 of role-based access, started by the project owner on 2026-12-17; not reviewed by a person who runs real transport.
+

@@ -56,6 +56,10 @@ Every API route must be listed here; an unlisted route is refused and a test fai
 | `vet.inbox` | Platform role `vet` | See cases sent to you | `GET /api/v1/vet/inbox` |  |
 | `vet.notes.write` | Platform role `vet` | Record a diagnosis or treatment on your case | `POST /api/v1/cases/{case_id}/vet-notes` | The only place a diagnosis or treatment can appear. |
 | `vet.notes.read` | Any signed-in user | Read a case's vet notes | `GET /api/v1/cases/{case_id}/vet-notes` | Also the vet the case was sent to. |
+| `transport.request` | Any signed-in user | Ask for a vehicle; see and cancel requests | `GET /api/v1/households/{household_id}/transport-requests`<br>`GET /api/v1/transport-requests/{request_id}`<br>`GET /api/v1/transport-requests/{request_id}/call-list`<br>`POST /api/v1/households/{household_id}/transport-requests`<br>`POST /api/v1/transport-requests/{request_id}/cancel`<br>`POST /api/v1/transport-requests/{request_id}/widen` | Nothing goes to a driver until the owner approves. |
+| `transport.approve` | Any signed-in user | Approve or refuse sharing the pickup place | `POST /api/v1/transport-requests/{request_id}/decision` | ADR-019: only the household owner approves. |
+| `driver.profile` | Platform role `driver` | Set availability and a coarse home base | `GET /api/v1/driver/profile`<br>`PUT /api/v1/driver/profile` | A place is stored only with the driver's consent and is rounded. |
+| `driver.offers` | Platform role `driver` | See, accept or decline offers and update a trip | `GET /api/v1/driver/offers`<br>`POST /api/v1/driver/offers/{offer_id}/accept`<br>`POST /api/v1/driver/offers/{offer_id}/decline`<br>`POST /api/v1/driver/trips/{request_id}/status` | Before accepting, a driver sees only a distance and an animal count. |
 | `operator.maintenance` | Platform role `operator` | Record vet outcomes and run maintenance | `POST /api/v1/agent/maintenance/expire-vet-attempts`<br>`POST /api/v1/agent/runs/{run_id}/external-response`<br>`POST /api/v1/agent/runs/{run_id}/outcome` | What these routes record must not come from a household. |
 | `knowledge.manage` | Platform role `knowledge_admin` | Add, review and verify knowledge sources | `GET /api/v1/knowledge/sources`<br>`POST /api/v1/knowledge/sources`<br>`POST /api/v1/knowledge/sources/{source_id}/document`<br>`POST /api/v1/knowledge/sources/{source_id}/review` |  |
 | `coop.view` | Platform role `cooperative_staff` | See cooperative counts and the outbreak map | `GET /api/v1/coop/outbreak`<br>`GET /api/v1/coop/summary` | Counts only; groups under five are hidden. |
@@ -81,6 +85,8 @@ A paravet counts only while the owner has granted assisted entry.
 | `claims.approve` | yes | no | no |
 | `household.cooperative` | yes | no | no |
 | `vet.notes.read` | yes | yes | yes |
+| `transport.request` | yes | yes | yes |
+| `transport.approve` | yes | no | no |
 
 ## How platform roles are given
 

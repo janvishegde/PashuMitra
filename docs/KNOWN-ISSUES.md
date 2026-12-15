@@ -263,3 +263,15 @@ Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: savin
 - The cooperative a household chooses applies to all its animals and cases; there is no per-animal choice.
 - Demo data has no verified vet, cooperative staff or insurer yet (Phase 4).
 - The release's browser test for roles needs the server in development with no operator list, so it is skipped by the real-sign-in setups.
+
+## Role-based access, Phase 3: vehicle assignment (2026-12-17)
+- Offers are SIMULATED. Nobody is messaged: a request waits in the driver's own list, and a driver who does not open the app never sees it. There is no push, SMS or expiry of an unanswered offer.
+- Distance is a straight line from a base rounded to about 1 km, not road distance or travel time. A driver's base is where they live, not where they are now.
+- Nearby drivers are found with a bounding box and an exact distance check on plain latitude and longitude columns, not PostGIS. That is fine for thousands of drivers; many more would need a spatial index.
+- The app sets no fare and takes no payment. Price, loading and animal welfare in the vehicle are for the family and the driver; nothing checks the vehicle or its papers.
+- A driver who accepts and then does not come cannot be flagged yet. The family can cancel and ask again; there is no rating or complaint step.
+- The trip has no event history table, only its latest status and time.
+- Pickup place is typed or taken from the phone's location by the family. It is shared only with the driver who wins, and stays on the request afterwards.
+- A paravet in a household may ask for a vehicle and cancel it but only the owner can approve.
+- Transport is on the More page, not yet on Home or Act. Urgent vet escalation does not use it and is never delayed by it.
+- Kannada and Hindi wording for these screens is unreviewed (MV-10.3).

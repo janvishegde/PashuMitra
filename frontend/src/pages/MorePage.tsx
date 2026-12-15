@@ -1,12 +1,14 @@
 import { ConsentPanel } from '../components/ConsentPanel'
 import { CoopPanel } from '../components/CoopPanel'
 import { CooperativeLinkPanel } from '../components/CooperativeLinkPanel'
+import { DriverPanel } from '../components/DriverPanel'
 import { HouseholdPanel } from '../components/HouseholdPanel'
 import { OperatorPanel } from '../components/OperatorPanel'
 import { PermissionList } from '../components/PermissionList'
 import { RolesPanel } from '../components/RolesPanel'
 import { SettingsPanel } from '../components/SettingsPanel'
 import { SignInPanel } from '../components/SignInPanel'
+import { TransportPanel } from '../components/TransportPanel'
 import { VetInboxPanel } from '../components/VetInboxPanel'
 import { useI18n } from '../i18n/useI18n'
 
@@ -27,7 +29,9 @@ export function MorePage({ onShowWelcome }: { onShowWelcome: () => void }) {
       <RolesPanel />
       <VetInboxPanel />
       <OperatorPanel />
+      <DriverPanel />
       <HouseholdPanel />
+      <TransportPanel />
       <CooperativeLinkPanel />
       <ConsentPanel />
       <SettingsPanel />

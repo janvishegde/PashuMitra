@@ -145,3 +145,18 @@ Not run on a real phone.
 | Cooperative totals limited to the staff member's cooperative | pass |
 | Release rebuilt on a fresh database, 44 browser tests (two-person driver request and approval) | pass |
 | Screens at phone size with a screen reader, Kannada and Hindi read by a native speaker | NOT DONE (MV-10.3, MV-11.2) |
+
+## Role-based access, Phase 3: vehicle assignment (2026-12-17)
+| Check | Result |
+| :--- | :--- |
+| `scripts/check.sh` (ruff, mypy, 346 backend tests, 316 Vitest, build) | pass |
+| Live PostGIS, 368 backend tests including migration 0025 | pass |
+| Nothing reaches a driver before the owner approves; refusal tells nobody; only the owner approves | pass |
+| Radius steps 5, 10, 20 km; unverified, unavailable and too-far drivers never asked | pass |
+| Driver sees only distance and count before accepting; pickup and phone only for the winner | pass |
+| First accept wins; stale version cannot win; others withdrawn | pass |
+| Trip steps in order, only for the winner; cancel withdraws and hides the pickup | pass |
+| Call list: only drivers who chose it, only after approval | pass |
+| Driver place needs consent, is rounded and can be removed; driver routes closed to others | pass |
+| Release rebuilt on a fresh database, 45 browser tests (driver, operator and family in three browsers) | pass |
+| Real drivers, real phones, a real road, a screen reader, Kannada and Hindi review | NOT DONE (MV-11.2, MV-10.3) |

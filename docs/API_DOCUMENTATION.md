@@ -117,6 +117,20 @@ Every route is listed with its permission in [`ROLES-AND-PERMISSIONS.md`](./ROLE
 | GET | `/api/v1/vet/inbox` | verified vet | Cases sent to this vet; no location |
 | POST, GET | `/api/v1/cases/{id}/vet-notes` | verified vet (write) / case roles and that vet (read) | Diagnosis, treatment, follow-up notes written by the vet |
 
+## transport
+| Method | Path | Access | Purpose |
+| :-- | :-- | :-- | :-- |
+| POST, GET | `/api/v1/households/{id}/transport-requests` | household roles | Ask for a vehicle (the owner may approve in the same step); list |
+| GET | `/api/v1/transport-requests/{id}` | household roles | Status, radius, driver once one accepted |
+| POST | `/api/v1/transport-requests/{id}/decision` | household owner | Approve or refuse sharing; only a yes starts the search |
+| POST | `/api/v1/transport-requests/{id}/widen` | household roles | Ask drivers one step further (5, 10, 20 km) |
+| GET | `/api/v1/transport-requests/{id}/call-list` | household roles | Drivers who chose to be listed, after approval |
+| POST | `/api/v1/transport-requests/{id}/cancel` | household roles | Cancel; offers are withdrawn |
+| GET, PUT | `/api/v1/driver/profile` | verified driver | Availability, call-list choice, base place (needs consent) |
+| GET | `/api/v1/driver/offers` | verified driver | Offers; pickup and phone only on the accepted one |
+| POST | `/api/v1/driver/offers/{id}/accept`, `/decline` | verified driver | First accept wins; later ones get 409 |
+| POST | `/api/v1/driver/trips/{request_id}/status` | the winning driver | on_the_way, picked_up, delivered, in that order |
+
 ## Errors
 Errors return `{"error": {"code", "message", "details"}, "detail"}`.
 

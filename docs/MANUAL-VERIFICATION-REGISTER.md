@@ -467,3 +467,5 @@ Demo data added 2026-12-15 (MV-12.2): rehearse the six stories in `DEMO-DATA-AND
 Roles added 2026-12-15 (MV-11.2): the owner reviews `ROLES-AND-PERMISSIONS.md`. Before real vets, drivers or suppliers are admitted, an operator must have a way to check their real identity and licences (not built).
 
 Roles Phase 2 added 2026-12-16 (MV-11.2, MV-10.3): the owner reads the role forms and the draft privacy notice (`NOTICE_VERSION draft-1`) and approves or changes them; a native speaker reviews the new Kannada and Hindi role and vet-inbox wording; someone tries the role screens on a phone with a screen reader. Still PENDING: nothing here was tested with real vets, cooperative staff or drivers.
+
+Transport added 2026-12-17 (MV-11.2, MV-10.3): the owner decides how drivers are really verified (vehicle, licence, local knowledge) before any real driver is admitted, whether a call list should ever show a phone, and how a no-show is handled. A native speaker reviews the Kannada and Hindi wording. Nothing here was tested with real drivers, a real vehicle or a real animal. Still PENDING.
