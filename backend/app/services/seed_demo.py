@@ -275,6 +275,9 @@ def seed_demo(session: Session) -> int:
     now = datetime.now(UTC)
     added = _seed_people(session) + _seed_records(session, now, now.astimezone().date())
     session.commit()
+    from app.services.seed_demo_roles import seed_demo_roles
+
+    added += seed_demo_roles(session)
     return added + _seed_workflows(session)
 
 

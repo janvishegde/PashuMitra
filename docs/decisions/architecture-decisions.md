@@ -210,3 +210,9 @@ These notes record what is built. **They do not approve anything:** the formal s
 - **Never:** this does not touch urgent vet escalation, which is never delayed (ADR-016).
 - **Status:** Phase 3 of role-based access, started by the project owner on 2026-12-17; not reviewed by a person who runs real transport.
 
+### ADR-024: Supplier offers panel: district only, approval first, owner decides sharing
+- **Decision:** Feed suppliers and medicine shops are shown in a closable panel labelled Advertisement. What is shown depends on the district alone: the list route takes no animal, case or household. Offers appear only after an operator approves them. A medicine shop is a name and place, never a product, price or claim. Closing the panel hides it for 7 days. It never appears with an open health case, while the microphone listens, or for anyone not in a household. Asking a shop to get in touch needs the owner's approval, recorded like other approvals; the shop learns a name and phone only then.
+- **Why:** The family's health and herd are private and an ad must never look like advice or compete with an urgent task. Medicine advice must come from a vet.
+- **Not decided:** payment or placement rules; how shops are checked against a licence register.
+- **Status:** Phase 4 of role-based access, started by the project owner on 2026-12-18.
+

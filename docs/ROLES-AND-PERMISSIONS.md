@@ -60,6 +60,11 @@ Every API route must be listed here; an unlisted route is refused and a test fai
 | `transport.approve` | Any signed-in user | Approve or refuse sharing the pickup place | `POST /api/v1/transport-requests/{request_id}/decision` | ADR-019: only the household owner approves. |
 | `driver.profile` | Platform role `driver` | Set availability and a coarse home base | `GET /api/v1/driver/profile`<br>`PUT /api/v1/driver/profile` | A place is stored only with the driver's consent and is rounded. |
 | `driver.offers` | Platform role `driver` | See, accept or decline offers and update a trip | `GET /api/v1/driver/offers`<br>`POST /api/v1/driver/offers/{offer_id}/accept`<br>`POST /api/v1/driver/offers/{offer_id}/decline`<br>`POST /api/v1/driver/trips/{request_id}/status` | Before accepting, a driver sees only a distance and an animal count. |
+| `offers.list` | Anyone | See approved supplier offers in one district | `GET /api/v1/offers`<br>`GET /api/v1/offers/districts` | Takes a district only: no animal, case or household can change what is shown. |
+| `offers.contact` | Any signed-in user | Ask a supplier to get in touch; see the household's asks | `GET /api/v1/households/{household_id}/supplier-contacts`<br>`POST /api/v1/offers/{offer_id}/contact-requests` | The supplier learns a name and phone only after the owner approves. |
+| `offers.contact.approve` | Any signed-in user | Approve sharing a name and phone with a supplier | `POST /api/v1/supplier-contacts/{contact_id}/decision` | ADR-019: only the household owner approves. |
+| `supplier.offers` | Platform role `supplier` | Propose and withdraw offers; see approved contacts | `GET /api/v1/supplier/contacts`<br>`GET /api/v1/supplier/offers`<br>`POST /api/v1/supplier/offers`<br>`POST /api/v1/supplier/offers/{offer_id}/withdraw` |  |
+| `offers.review` | Platform role `operator` | Approve or reject proposed supplier offers | `GET /api/v1/offers/review`<br>`POST /api/v1/offers/{offer_id}/decision` |  |
 | `operator.maintenance` | Platform role `operator` | Record vet outcomes and run maintenance | `POST /api/v1/agent/maintenance/expire-vet-attempts`<br>`POST /api/v1/agent/runs/{run_id}/external-response`<br>`POST /api/v1/agent/runs/{run_id}/outcome` | What these routes record must not come from a household. |
 | `knowledge.manage` | Platform role `knowledge_admin` | Add, review and verify knowledge sources | `GET /api/v1/knowledge/sources`<br>`POST /api/v1/knowledge/sources`<br>`POST /api/v1/knowledge/sources/{source_id}/document`<br>`POST /api/v1/knowledge/sources/{source_id}/review` |  |
 | `coop.view` | Platform role `cooperative_staff` | See cooperative counts and the outbreak map | `GET /api/v1/coop/outbreak`<br>`GET /api/v1/coop/summary` | Counts only; groups under five are hidden. |
@@ -87,6 +92,8 @@ A paravet counts only while the owner has granted assisted entry.
 | `vet.notes.read` | yes | yes | yes |
 | `transport.request` | yes | yes | yes |
 | `transport.approve` | yes | no | no |
+| `offers.contact` | yes | yes | yes |
+| `offers.contact.approve` | yes | no | no |
 
 ## How platform roles are given
 

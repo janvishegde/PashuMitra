@@ -13,6 +13,7 @@ from app.api.cooperatives import router as cooperatives_router
 from app.api.health import router as health_router
 from app.api.history import router as history_router
 from app.api.knowledge import router as knowledge_router
+from app.api.offers import router as offers_router
 from app.api.photos import router as photos_router
 from app.api.roles import router as roles_router
 from app.api.sync import router as sync_router
@@ -64,6 +65,7 @@ def create_app() -> FastAPI:
     application.include_router(cooperatives_router)
     application.include_router(vet_router)
     application.include_router(transport_router)
+    application.include_router(offers_router)
     return application
 
 

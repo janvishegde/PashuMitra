@@ -275,3 +275,14 @@ Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: savin
 - A paravet in a household may ask for a vehicle and cancel it but only the owner can approve.
 - Transport is on the More page, not yet on Home or Act. Urgent vet escalation does not use it and is never delayed by it.
 - Kannada and Hindi wording for these screens is unreviewed (MV-10.3).
+
+## Role-based access, Phase 4: supplier offers and demo data (2026-12-18)
+- No video has been recorded. `docs/DEMO-STORIES-ROLES.md` holds the storyboards only.
+- Offers are listed by an operator's approval alone. There is no billing, no ad auction and no click count, so nothing here shows a supplier is paying or that the panel earns anything.
+- The panel hides when any animal has an open health case, with no finer test of urgency. It is also hidden from anyone not in a household (including a family who has not signed in).
+- The district is chosen by the family and remembered on the phone only. Districts are matched as typed (ignoring capitals), so "Hassan" and "Hasan" are different.
+- A supplier's phone is shown for calling. Calling opens the phone's dialler and is not tracked.
+- The demo has no operator, no insurer screen and no paravet batch view; the insurer and paravet views are still not built.
+- The medicine-shop licence number is typed text and is not checked against any register (MV-11.2).
+- Kannada and Hindi wording for the panel, supplier and contact screens is unreviewed (MV-10.3).
+- A supplier who is later suspended keeps their approved offers visible until an operator withdraws them.

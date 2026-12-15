@@ -160,3 +160,15 @@ Not run on a real phone.
 | Driver place needs consent, is rounded and can be removed; driver routes closed to others | pass |
 | Release rebuilt on a fresh database, 45 browser tests (driver, operator and family in three browsers) | pass |
 | Real drivers, real phones, a real road, a screen reader, Kannada and Hindi review | NOT DONE (MV-11.2, MV-10.3) |
+
+## Role-based access, Phase 4: supplier offers, demo data (2026-12-18)
+| Check | Result |
+| :--- | :--- |
+| `scripts/check.sh` | see log.txt for the final run |
+| Offers list takes a district and a kind only; unapproved, rejected, withdrawn offers hidden | pass |
+| Medicine offers carry no headline; only a verified supplier proposes; operator approves | pass |
+| Supplier learns a family only after the owner approves; member cannot approve; outsider refused | pass |
+| Panel rules (household only, no open case, no voice, 7-day dismissal) | pass (Vitest) |
+| Demo seed: a person for every role, no operator, offers and drivers present, idempotent | pass |
+| Release on a fresh database with demo data, 46 browser tests including the panel with an axe check | pass |
+| A person recording a demo video, Kannada and Hindi review, a screen reader on the panel | NOT DONE |

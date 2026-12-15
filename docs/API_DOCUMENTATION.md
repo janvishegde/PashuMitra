@@ -131,6 +131,19 @@ Every route is listed with its permission in [`ROLES-AND-PERMISSIONS.md`](./ROLE
 | POST | `/api/v1/driver/offers/{id}/accept`, `/decline` | verified driver | First accept wins; later ones get 409 |
 | POST | `/api/v1/driver/trips/{request_id}/status` | the winning driver | on_the_way, picked_up, delivered, in that order |
 
+## offers
+| Method | Path | Access | Purpose |
+| :-- | :-- | :-- | :-- |
+| GET | `/api/v1/offers?kind=&district=` | public | Approved offers in one district; no animal or household input |
+| GET | `/api/v1/offers/districts` | public | Districts that have an approved offer |
+| POST, GET | `/api/v1/supplier/offers` | verified supplier | Propose an offer (pending until approved); list mine |
+| POST | `/api/v1/supplier/offers/{id}/withdraw` | verified supplier | Withdraw |
+| GET | `/api/v1/supplier/contacts` | verified supplier | Families whose owner approved sharing |
+| GET, POST | `/api/v1/offers/review`, `/api/v1/offers/{id}/decision` | operator | Approve or reject proposed offers |
+| POST | `/api/v1/offers/{id}/contact-requests` | household roles | Ask a shop to contact the household (owner may approve in the same step) |
+| GET | `/api/v1/households/{id}/supplier-contacts` | household roles | The household's asks |
+| POST | `/api/v1/supplier-contacts/{id}/decision` | household owner | Approve or refuse sharing a name and phone |
+
 ## Errors
 Errors return `{"error": {"code", "message", "details"}, "detail"}`.
 

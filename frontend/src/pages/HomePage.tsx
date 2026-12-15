@@ -1,3 +1,4 @@
+import { OffersPanel } from '../components/OffersPanel'
 import { NotificationCentre } from '../components/NotificationCentre'
 import type { NavSection } from '../components/AppHeader'
 import type { KnowTarget } from './KnowPage'
@@ -66,6 +67,8 @@ export function HomePage({ onSelectSection, onOpenKnow, onCheckSigns }: HomePage
         <h1 id="home-heading">{t('home.hero')}</h1>
         <p className="page-sub">{t('home.heroSub')}</p>
       </header>
+
+      <OffersPanel openCase={summary.activeCases > 0} />
 
       <div className="voice-banner">
         <div>

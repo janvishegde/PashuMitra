@@ -1,3 +1,4 @@
+import { OffersPanel } from '../components/OffersPanel'
 import { PhotoPanel } from '../components/PhotoPanel'
 import { AnimalProfilePanel } from '../components/AnimalProfilePanel'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
@@ -80,6 +81,8 @@ export function KnowPage({ target }: { target?: KnowTarget }) {
           </button>
         </div>
       </div>
+
+      <OffersPanel openCase={summary.activeCases > 0} />
 
       <div className="filters">
         <div className="search-box">

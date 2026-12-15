@@ -12,6 +12,7 @@ interface Pending {
   display_name: string | null
   details: Record<string, string> | null
 }
+interface PendingOffer { offer_id: string; kind: string; business_name: string; district: string; headline: string | null }
 interface Coop { cooperative_id: string; name: string }
 interface DirectoryVet { vet_id: string; name: string }
 
@@ -25,6 +26,7 @@ export function OperatorPanel() {
   const [allowed, setAllowed] = useState(false)
   const [pending, setPending] = useState<Pending[]>([])
   const [coops, setCoops] = useState<Coop[]>([])
+  const [offers, setOffers] = useState<PendingOffer[]>([])
   const [vets, setVets] = useState<DirectoryVet[]>([])
   const [pick, setPick] = useState<Record<string, string>>({})
   const [notes, setNotes] = useState<Record<string, string>>({})
@@ -41,12 +43,14 @@ export function OperatorPanel() {
       api.getJson<Pending[]>('/api/v1/roles/requests'),
       api.getJson<Coop[]>('/api/v1/cooperatives'),
       api.getJson<{ vets: DirectoryVet[] }>('/api/v1/sync/vets'),
+      api.getJson<PendingOffer[]>('/api/v1/offers/review'),
     ])
-      .then(([requests, cooperatives, directory]) => {
+      .then(([requests, cooperatives, directory, pendingOffers]) => {
         if (!alive) return
         setPending(requests)
         setCoops(cooperatives)
         setVets(directory.vets)
+        setOffers(pendingOffers)
         setAllowed(true)
       })
       .catch(() => alive && setAllowed(false))
@@ -66,6 +70,16 @@ export function OperatorPanel() {
         cooperative_id: p.role === 'cooperative_staff' ? pick[p.role_id] || null : null,
         vet_id: p.role === 'vet' ? pick[p.role_id] || null : null,
       })
+      setMsg('op.done')
+      load()
+    } catch {
+      setMsg('op.err')
+    }
+  }
+  async function decideOffer(id: string, approve: boolean) {
+    setMsg(null)
+    try {
+      await createApiClient({ token: auth.token }).postJson(`/api/v1/offers/${id}/decision`, { approve })
       setMsg('op.done')
       load()
     } catch {
@@ -121,6 +135,18 @@ export function OperatorPanel() {
             </label>
             <button type="button" onClick={() => void decide(p, true)}>{t('op.approve')}</button>
             <button type="button" onClick={() => void decide(p, false)}>{t('op.reject')}</button>
+          </li>
+        ))}
+      </ul>
+      <h3>{t('op.offers')}</h3>
+      {offers.length === 0 ? <p>{t('op.noOffers')}</p> : null}
+      <ul className="role-list">
+        {offers.map((o) => (
+          <li key={o.offer_id} data-testid="offer-request">
+            <strong>{o.business_name}</strong> · {t(`offers.tab.${o.kind}` as StringKey)} · {o.district}
+            {o.headline ? <p>{o.headline}</p> : null}
+            <button type="button" onClick={() => void decideOffer(o.offer_id, true)}>{t('op.approve')}</button>
+            <button type="button" onClick={() => void decideOffer(o.offer_id, false)}>{t('op.reject')}</button>
           </li>
         ))}
       </ul>

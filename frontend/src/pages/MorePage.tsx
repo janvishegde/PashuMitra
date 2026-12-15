@@ -8,6 +8,8 @@ import { PermissionList } from '../components/PermissionList'
 import { RolesPanel } from '../components/RolesPanel'
 import { SettingsPanel } from '../components/SettingsPanel'
 import { SignInPanel } from '../components/SignInPanel'
+import { SupplierContactsPanel } from '../components/SupplierContactsPanel'
+import { SupplierPanel } from '../components/SupplierPanel'
 import { TransportPanel } from '../components/TransportPanel'
 import { VetInboxPanel } from '../components/VetInboxPanel'
 import { useI18n } from '../i18n/useI18n'
@@ -30,8 +32,10 @@ export function MorePage({ onShowWelcome }: { onShowWelcome: () => void }) {
       <VetInboxPanel />
       <OperatorPanel />
       <DriverPanel />
+      <SupplierPanel />
       <HouseholdPanel />
       <TransportPanel />
+      <SupplierContactsPanel />
       <CooperativeLinkPanel />
       <ConsentPanel />
       <SettingsPanel />

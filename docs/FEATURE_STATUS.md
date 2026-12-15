@@ -15,6 +15,7 @@
 | Farmer and paravet roles | PARTIAL | Roles stored; no separate paravet experience |
 | Role-based access foundation: permission table for every route, platform roles in the database with history | COMPLETE / NMV | ROLES-AND-PERMISSIONS.md; Phase 2 added role choice, operator review, vet inbox and notes, cooperative link; paravet batch and insurer views not built |
 | Vehicle assignment: drivers, transport requests, nearby offers, first accept wins | COMPLETE / NMV | ADR-023; offers are simulated, no push, no payment; More page only |
+| Supplier offers panel, supplier screen, demo people for every role | COMPLETE / NMV | ADR-024; no payment, no click tracking; stories written, no video |
 
 ## Farmer dashboard (§3B)
 | Item | Status | Note |

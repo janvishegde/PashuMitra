@@ -22,7 +22,7 @@ import pytest
 from alembic.config import Config
 from alembic.script import ScriptDirectory
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, create_engine, inspect, text
+from sqlalchemy import Engine, create_engine, inspect, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -762,6 +762,8 @@ def test_vet_inbox_and_notes_follow_the_case_on_postgres(pg_engine: Engine) -> N
 
     with factory() as db:
         demo.reset_demo(db)
+        db.execute(update(Vet).values(user_id=None))  # the demo vet is linked too; start clean
+        db.commit()
         from app.models.agent_run import AgentRun
 
         attempt = db.scalars(

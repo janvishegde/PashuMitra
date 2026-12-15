@@ -1,3 +1,4 @@
+import { voiceActivity } from '../voice/voiceActivity'
 import { useMemo, useRef, useState } from 'react'
 import { useI18n } from '../i18n/useI18n'
 import { VoiceError } from '../voice/errors'
@@ -28,6 +29,7 @@ export function VoiceInput({ onTranscript, onListening }: VoiceInputProps) {
     setMessage(null)
     setState('listening')
     onListening?.(true)
+    voiceActivity.set(true)
     try {
       const result = await stt.listen(bcp47)
       onTranscript(result.transcript)
@@ -48,6 +50,7 @@ export function VoiceInput({ onTranscript, onListening }: VoiceInputProps) {
       busy.current = false
       setState('idle')
       onListening?.(false)
+      voiceActivity.set(false)
     }
   }
 

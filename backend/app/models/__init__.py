@@ -11,6 +11,7 @@ from app.models.household import Household
 from app.models.knowledge import KnowledgeChunk, KnowledgeSource
 from app.models.record_change import RecordChange
 from app.models.role import Cooperative, RoleAudit, UserRole
+from app.models.supplier import SupplierContact, SupplierOffer
 from app.models.sync_conflict import SyncConflict
 from app.models.sync_idempotency import SyncIdempotencyRecord
 from app.models.transport import DriverProfile, TransportOffer, TransportRequest
@@ -18,6 +19,8 @@ from app.models.vet import Vet
 from app.models.vet_contact import VetContactAttempt
 
 __all__ = [
+    "SupplierContact",
+    "SupplierOffer",
     "DriverProfile",
     "TransportOffer",
     "TransportRequest",

@@ -18,13 +18,15 @@ from app.models.claim import Claim
 from app.models.consent import Consent
 from app.models.household import Household
 from app.models.record_change import RecordChange
-from app.models.role import RoleAudit, UserRole
+from app.models.role import Cooperative, RoleAudit, UserRole
+from app.models.supplier import SupplierOffer
+from app.models.transport import DriverProfile
 from app.models.vet_contact import VetContactAttempt
 from app.services import seed_demo as demo
 from app.services.seed_vets import SIMULATED_VET_SEEDS
 
 TABLES = (
-    UserRole, RoleAudit,
+    Cooperative, DriverProfile, SupplierOffer, UserRole, RoleAudit,
     Household, User, HouseholdMember, Animal, Case, AgentRun, VetContactAttempt, Approval, Claim,
     Consent, VaccinationRecord, BreedingRecord, HealthEvent, AnimalPhoto, RecordChange,
 )
@@ -51,7 +53,7 @@ def _count(db: Session, model: type) -> int:
 def test_the_dataset_has_the_planned_size_and_is_labelled(db: Session) -> None:
     demo.seed_demo(db)
     assert (_count(db, Household), _count(db, User), _count(db, Animal), _count(db, Case)) == (
-        12, 18, 23, 8,
+        12, 26, 23, 8,  # 18 family members and 8 made-up people holding other roles
     )
     assert (_count(db, VaccinationRecord), _count(db, Claim)) == (12, 2)
     states = Counter(db.scalars(select(AgentRun.current_state)))
@@ -86,11 +88,24 @@ def test_seeding_again_adds_nothing(db: Session) -> None:
     assert demo.seed_demo(db) == 0
 
 
+def test_every_role_has_a_made_up_person_and_nobody_is_operator(db: Session) -> None:
+    demo.seed_demo(db)
+    held = {(r.role, r.status) for r in db.scalars(select(UserRole))}
+    assert {("cooperative_staff", "active"), ("insurer", "active"), ("vet", "active"),
+            ("driver", "active"), ("supplier", "active")} <= held
+    assert not {r for r, _ in held} & {"operator", "knowledge_admin"}
+    offers = list(db.scalars(select(SupplierOffer)))
+    assert {o.kind for o in offers} == {"feed", "medicine"} and all(o.is_demo for o in offers)
+    assert all(o.headline is None for o in offers if o.kind == "medicine")
+    assert all("fictional" in o.business_name for o in offers)
+    assert _count(db, DriverProfile) == 3
+
+
 def test_an_account_made_before_seeding_is_reused(db: Session) -> None:
     db.add(User(user_id=uuid.uuid4(), phone=demo.PRESENTER_PHONE))
     db.commit()
     demo.seed_demo(db)
-    assert _count(db, User) == 18
+    assert _count(db, User) == 26
 
 
 def test_reset_restores_the_demo_and_leaves_real_rows(db: Session) -> None:
