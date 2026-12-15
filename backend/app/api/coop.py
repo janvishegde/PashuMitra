@@ -12,6 +12,7 @@ from app.db.session import get_db
 from app.models.animal import Animal
 from app.models.auth import User
 from app.models.case import Case
+from app.services import roles as roles_service
 
 
 class CoopSummaryOut(BaseModel):
@@ -43,20 +44,16 @@ OUTBREAK_MIN_CASES = 3  # map cells with fewer cases are hidden
 
 
 def coop_viewer(
-    user: User | None = Depends(optional_user), settings: Settings = Depends(get_settings)
+    user: User | None = Depends(optional_user),
+    settings: Settings = Depends(get_settings),
+    db: Session = Depends(get_db),
 ) -> User | None:
-    """Cooperative staff, by phone allow-list (COOP_ADMIN_PHONES). Open only in development
-    with REQUIRE_AUTH off; roles are undecided (MV-11.2)."""
-    allowed = {p.strip() for p in settings.coop_admin_phones.split(",") if p.strip()}
-    if not allowed:
-        if settings.require_auth:
-            raise HTTPException(403, "No cooperative viewers are configured.")
-        return user
-    if user is None:
-        raise HTTPException(401, "Please sign in.")
-    if user.phone not in allowed:
-        raise HTTPException(403, "Cooperative access only.")
-    return user
+    """Cooperative staff. Roles come from the database (and, for now, COOP_ADMIN_PHONES);
+    cooperative-by-cooperative scoping arrives with the cooperative views (Phase 2)."""
+    try:
+        return roles_service.authorize_platform_role(db, user, settings, "cooperative_staff")
+    except roles_service.AccessDenied as denied:
+        raise HTTPException(denied.status_code, denied.message) from denied
 
 
 @router.get("/summary", response_model=CoopSummaryOut)

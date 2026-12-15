@@ -1,0 +1,157 @@
+"""Who may do what: the one table behind role-based access (Phase 1).
+
+Every API route must be listed in ``ROUTE_PERMISSIONS``. A route that is missing is refused
+(see ``app.api.access``), and a test fails, so a new route can never ship without someone
+deciding who may call it. ``docs/ROLES-AND-PERMISSIONS.md`` is generated from this file.
+
+Two layers decide access:
+
+* Platform level (this file, enforced centrally): public, signed in, or a platform role such
+  as operator. Platform roles live in ``user_roles``.
+* Household level (enforced in the route, using ``household_members``): owner, member, or a
+  paravet the owner has granted. ``Permission.household_roles`` records who passes, so the
+  table is complete and a test checks it against the real behaviour.
+"""
+
+from dataclasses import dataclass, field
+
+PUBLIC = "public"
+SIGNED_IN = "signed_in"
+SIGNED_IN_IF_CONFIGURED = "signed_in_if_configured"
+PLATFORM_ROLE = "platform_role"
+
+# Household roles: who someone is inside one household (household_members).
+HOUSEHOLD_ROLES = ("owner", "member", "paravet")
+# Platform roles: who someone is across the platform (user_roles).
+PLATFORM_ROLES = (
+    "operator",
+    "knowledge_admin",
+    "cooperative_staff",
+    "vet",
+    "insurer",
+    "supplier",
+    "driver",
+    "janai_helper",
+)
+ALL_ROLES = HOUSEHOLD_ROLES + PLATFORM_ROLES
+
+# Roles nobody can ask for themselves: only an existing operator or the legacy allow-list
+# (OPERATOR_PHONES, KNOWLEDGE_ADMIN_PHONES, COOP_ADMIN_PHONES) can give them.
+GRANTED_ONLY_ROLES = ("operator", "knowledge_admin")
+
+
+@dataclass(frozen=True)
+class Permission:
+    key: str
+    kind: str
+    summary: str
+    platform_role: str | None = None
+    # For household-level checks done in the route: which household roles pass.
+    household_roles: tuple[str, ...] = field(default_factory=tuple)
+    # Plain-language note shown in the generated document.
+    note: str = ""
+
+
+def _p(key: str, kind: str, summary: str, **kw: object) -> tuple[str, Permission]:
+    return key, Permission(key=key, kind=kind, summary=summary, **kw)  # type: ignore[arg-type]
+
+
+PERMISSIONS: dict[str, Permission] = dict(
+    [
+        _p("health.read", PUBLIC, "See that the service is up"),
+        _p("directory.read", PUBLIC, "Search the vet and paravet directory",
+           note="Directory entries only; no household data."),
+        _p("auth.sign_in", PUBLIC, "Ask for a sign-in code and sign in",
+           note="Codes are limited per address."),
+        _p("account.manage", SIGNED_IN, "See and change your own profile and households"),
+        _p("household.read", SIGNED_IN, "Download a household's records",
+           household_roles=("owner", "member", "paravet"),
+           note="A paravet only while the owner's assisted-entry consent is on."),
+        _p("household.consents.read", SIGNED_IN, "See a household's consents",
+           household_roles=("owner", "member", "paravet")),
+        _p("household.consents.change", SIGNED_IN, "Change a household's consents",
+           household_roles=("owner",), note="ADR-019: the owner decides."),
+        _p("household.members", SIGNED_IN, "See, add and remove household members",
+           household_roles=("owner",)),
+        _p("animal.history", SIGNED_IN, "See an animal's change history",
+           household_roles=("owner", "member", "paravet")),
+        _p("photos.manage", SIGNED_IN, "Upload, list, view and delete animal photos",
+           household_roles=("owner", "member", "paravet")),
+        _p("records.sync", SIGNED_IN_IF_CONFIGURED, "Send saved changes from the phone",
+           note="Without sign-in only in development; the household is checked per record."),
+        _p("cases.read", SIGNED_IN_IF_CONFIGURED, "See a case timeline and summary",
+           household_roles=("owner", "member", "paravet")),
+        _p("agent.run", SIGNED_IN_IF_CONFIGURED, "Ask for help on a case and follow it",
+           household_roles=("owner", "member", "paravet")),
+        _p("agent.approve", SIGNED_IN_IF_CONFIGURED, "Approve or refuse a help request",
+           household_roles=("owner",), note="ADR-019: only the household owner approves."),
+        _p("approvals.read", SIGNED_IN_IF_CONFIGURED, "See what is waiting for approval",
+           household_roles=("owner", "member", "paravet")),
+        _p("claims.manage", SIGNED_IN_IF_CONFIGURED, "Start, edit and export a claim draft",
+           household_roles=("owner", "member", "paravet")),
+        _p("claims.approve", SIGNED_IN_IF_CONFIGURED, "Approve or refuse a claim draft",
+           household_roles=("owner",)),
+        _p("knowledge.ask", SIGNED_IN_IF_CONFIGURED, "Ask the guideline assistant a question"),
+        _p("operator.maintenance", PLATFORM_ROLE, "Record vet outcomes and run maintenance",
+           platform_role="operator",
+           note="What these routes record must not come from a household."),
+        _p("knowledge.manage", PLATFORM_ROLE, "Add, review and verify knowledge sources",
+           platform_role="knowledge_admin"),
+        _p("coop.view", PLATFORM_ROLE, "See cooperative counts and the outbreak map",
+           platform_role="cooperative_staff",
+           note="Counts only; groups under five are hidden."),
+    ]
+)
+
+ROUTE_PERMISSIONS: dict[tuple[str, str], str] = {
+    ("GET", "/health"): "health.read",
+    ("GET", "/health/db"): "health.read",
+    ("GET", "/api/v1/vets/nearby"): "directory.read",
+    ("GET", "/api/v1/sync/vets"): "directory.read",
+    ("POST", "/api/v1/auth/otp/request"): "auth.sign_in",
+    ("POST", "/api/v1/auth/otp/verify"): "auth.sign_in",
+    ("GET", "/api/v1/auth/me"): "account.manage",
+    ("POST", "/api/v1/auth/profile"): "account.manage",
+    ("POST", "/api/v1/auth/households"): "account.manage",
+    ("GET", "/api/v1/auth/households"): "account.manage",
+    ("GET", "/api/v1/sync/households/{household_id}/records"): "household.read",
+    ("POST", "/api/v1/sync/batch"): "records.sync",
+    ("GET", "/api/v1/households/{household_id}/consents"): "household.consents.read",
+    ("PUT", "/api/v1/households/{household_id}/consents/{purpose}"): "household.consents.change",
+    ("GET", "/api/v1/households/{household_id}/members"): "household.members",
+    ("POST", "/api/v1/households/{household_id}/members"): "household.members",
+    ("DELETE", "/api/v1/households/{household_id}/members/{member_user_id}"): "household.members",
+    ("GET", "/api/v1/animals/{animal_id}/history"): "animal.history",
+    ("PUT", "/api/v1/photos/{photo_id}"): "photos.manage",
+    ("GET", "/api/v1/photos"): "photos.manage",
+    ("GET", "/api/v1/photos/{photo_id}"): "photos.manage",
+    ("DELETE", "/api/v1/photos/{photo_id}"): "photos.manage",
+    ("GET", "/api/v1/cases/{case_id}/timeline"): "cases.read",
+    ("GET", "/api/v1/cases/{case_id}/summary"): "cases.read",
+    ("POST", "/api/v1/agent/runs"): "agent.run",
+    ("GET", "/api/v1/agent/runs/{run_id}"): "agent.run",
+    ("GET", "/api/v1/agent/runs/{run_id}/contact-attempts"): "agent.run",
+    ("POST", "/api/v1/agent/runs/{run_id}/execute"): "agent.run",
+    ("POST", "/api/v1/agent/runs/{run_id}/approval"): "agent.approve",
+    ("POST", "/api/v1/agent/runs/{run_id}/outcome"): "operator.maintenance",
+    ("POST", "/api/v1/agent/runs/{run_id}/external-response"): "operator.maintenance",
+    ("POST", "/api/v1/agent/maintenance/expire-vet-attempts"): "operator.maintenance",
+    ("GET", "/api/v1/agent/approvals/pending"): "approvals.read",
+    ("GET", "/api/v1/agent/runs/{run_id}/approvals"): "approvals.read",
+    ("GET", "/api/v1/claims/{claim_id}/approvals"): "approvals.read",
+    ("POST", "/api/v1/claims"): "claims.manage",
+    ("GET", "/api/v1/claims/{claim_id}"): "claims.manage",
+    ("PATCH", "/api/v1/claims/{claim_id}"): "claims.manage",
+    ("POST", "/api/v1/claims/{claim_id}/submit-simulated"): "claims.manage",
+    ("GET", "/api/v1/claims/{claim_id}/documents"): "claims.manage",
+    ("PUT", "/api/v1/claims/{claim_id}/documents/{key}"): "claims.manage",
+    ("GET", "/api/v1/claims/{claim_id}/export"): "claims.manage",
+    ("POST", "/api/v1/claims/{claim_id}/approval"): "claims.approve",
+    ("POST", "/api/v1/rag/answer"): "knowledge.ask",
+    ("POST", "/api/v1/knowledge/sources"): "knowledge.manage",
+    ("GET", "/api/v1/knowledge/sources"): "knowledge.manage",
+    ("POST", "/api/v1/knowledge/sources/{source_id}/document"): "knowledge.manage",
+    ("POST", "/api/v1/knowledge/sources/{source_id}/review"): "knowledge.manage",
+    ("GET", "/api/v1/coop/summary"): "coop.view",
+    ("GET", "/api/v1/coop/outbreak"): "coop.view",
+}

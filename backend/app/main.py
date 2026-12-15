@@ -1,6 +1,7 @@
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.access import enforce_declared_permission
 from app.api.agent import router as agent_router
 from app.api.approvals import router as approvals_router
 from app.api.auth import router as auth_router
@@ -29,6 +30,7 @@ def create_app() -> FastAPI:
         version="0.1.0",
         description="PashuMitra backend API and PostGIS/Agent foundation.",
         lifespan=lifespan,
+        dependencies=[Depends(enforce_declared_permission)],
     )
     register_error_handlers(application)
     application.add_middleware(SecurityHeadersMiddleware)

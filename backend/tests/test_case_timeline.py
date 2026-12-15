@@ -18,11 +18,13 @@ from app.models.case import Case
 from app.models.consent import Consent
 from app.models.household import Household
 from app.models.record_change import RecordChange
+from app.models.role import RoleAudit, UserRole
 from app.models.sync_conflict import SyncConflict
 from app.models.sync_idempotency import SyncIdempotencyRecord
 from app.models.vet_contact import VetContactAttempt
 
 TABLES = (
+    UserRole, RoleAudit,
     Household, Animal, Case, AgentRun, VetContactAttempt, Approval, User, HouseholdMember,
     OtpChallenge, AuthSession, Consent, SyncIdempotencyRecord, SyncConflict, RecordChange,
     VaccinationRecord, BreedingRecord, HealthEvent,

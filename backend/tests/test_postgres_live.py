@@ -670,3 +670,66 @@ def test_demo_data_seeds_resets_and_moves_past_a_silent_vet_on_postgres(pg_engin
         demo.reset_demo(db)
         demo.reset_demo(db)
         assert demo.seed_demo(db) == 0
+
+
+def test_roles_tables_unique_scope_and_platform_check_on_postgres(pg_engine: Engine) -> None:
+    from sqlalchemy import select
+
+    from app.core.config import Settings
+    from app.models.auth import User
+    from app.models.role import Cooperative, RoleAudit, UserRole
+    from app.services import roles as roles_service
+
+    assert {"user_roles", "role_audit", "cooperatives"} <= set(inspect(pg_engine).get_table_names())
+    factory = sessionmaker(bind=pg_engine, autoflush=False, expire_on_commit=False)
+    tag = uuid.uuid4().hex[:8]
+    with factory() as db:
+        person = User(phone=f"+9100{tag}")
+        operator = User(phone=f"+9101{tag}")
+        coop = Cooperative(name=f"DEMO Coop {tag}", district="Demo")
+        db.add_all([person, operator, coop])
+        db.commit()
+        settings = Settings(app_env="test", require_auth=True)
+
+        # nobody holds the role yet and sign-in is required: closed
+        with pytest.raises(roles_service.AccessDenied) as closed:
+            roles_service.authorize_platform_role(db, person, settings, "operator")
+        assert closed.value.status_code == 403
+
+        roles_service.grant_role(db, operator, "operator", actor=None, source="test")
+        assert roles_service.authorize_platform_role(db, operator, settings, "operator") is operator
+        with pytest.raises(roles_service.AccessDenied):
+            roles_service.authorize_platform_role(db, person, settings, "operator")
+
+        # a role asked for is pending, then active once decided; the scope is kept apart
+        scoped = roles_service.request_role(
+            db, person, "cooperative_staff", scope_id=coop.cooperative_id, scope_type="cooperative"
+        )
+        assert scoped.status == "pending"
+        roles_service.decide_role(db, scoped.role_id, approve=True, actor=operator)
+        assert roles_service.active_roles(db, person.user_id) == {"cooperative_staff"}
+
+        # the database refuses the same role in the same scope twice
+        db.add(UserRole(user_id=person.user_id, role="cooperative_staff", status="active",
+                        scope_id=coop.cooperative_id, scope_key=str(coop.cooperative_id),
+                        source="test"))
+        with pytest.raises(IntegrityError):
+            db.commit()
+        db.rollback()
+
+        history = db.scalars(
+            select(RoleAudit.action).where(RoleAudit.target_user_id == person.user_id)
+            .order_by(RoleAudit.at)
+        ).all()
+        assert list(history) == ["requested", "approved"]
+
+        # deleting the user removes their roles but keeps the audit history
+        db.delete(person)
+        db.commit()
+        assert db.scalars(select(UserRole).where(UserRole.user_id == person.user_id)).all() == []
+        assert db.scalars(
+            select(RoleAudit).where(RoleAudit.target_user_id == person.user_id)
+        ).all()
+        db.delete(operator)
+        db.delete(coop)
+        db.commit()

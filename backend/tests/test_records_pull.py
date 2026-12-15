@@ -15,8 +15,11 @@ from app.models.animal_records import BreedingRecord, HealthEvent, VaccinationRe
 from app.models.auth import AuthSession, HouseholdMember, OtpChallenge, User
 from app.models.case import Case
 from app.models.household import Household
+from app.models.role import RoleAudit, UserRole
 
-TABLES = (Animal, Case, VaccinationRecord, BreedingRecord, HealthEvent, User, HouseholdMember,
+TABLES = (UserRole,
+    RoleAudit,
+    Animal, Case, VaccinationRecord, BreedingRecord, HealthEvent, User, HouseholdMember,
           OtpChallenge, AuthSession)
 
 

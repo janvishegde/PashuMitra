@@ -195,3 +195,10 @@ These notes record what is built. **They do not approve anything:** the formal s
 | ADR-011 Deterministic Python state machine | Approved provisionally 2026-12-08 | Partly (`backend/app/agents/`; terminal `ESCALATED` conflicts with vet retry, see BL-6.3) |
 | ADR-012 Shared schema freeze | Pending | No (`docs/06` is still a draft) |
 | ADR-013 Testing strategy | Approved provisionally 2026-12-08 | Partly (unit tests, CI workflow written, live-Postgres suite written but not yet run) |
+
+### ADR-022: Platform Roles in the Database and One Permission Table
+- **Decision:** Household roles (owner, member, paravet) stay in `household_members`. Everything else (operator, knowledge admin, cooperative staff, vet, insurer, supplier, driver, JanAI Cafe helper) is a **platform role** in `user_roles` with a status (pending, active, rejected, suspended), an optional scope and a source. Every change is written to `role_audit`. Every API route must be listed in `ROUTE_PERMISSIONS` with a permission; one check runs before every route and refuses an unlisted route. Roles are asked for, never self-granted: only an operator approves, and `operator` and `knowledge_admin` cannot be requested.
+- **Why:** roles were phone numbers in settings, with no history, no approval step and three separate checks. A new route could ship with no access rule.
+- **Kept:** the three settings lists still work and write a row at sign-in. A suspension beats the list. With nobody holding a role the routes stay open in development and closed when sign-in is required.
+- **Not decided:** how a cooperative's staff are tied to its member households (Phase 2).
+- **Status:** Phase 1 of role-based access, started by the project owner on 2026-12-15 on the recommended defaults (formal sign-off of the matrix is MV-11.2); implemented and tested (SQLite and live PostGIS). Roles are not yet asked for or approved in the app (Phase 2).

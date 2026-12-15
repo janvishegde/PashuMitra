@@ -9,15 +9,14 @@ from app.core.security import limit_otp_requests
 from app.db.session import get_db
 from app.models.auth import User
 from app.services import auth as auth_service
+from app.services import roles as auth_roles
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 
 
-def optional_user(
-    authorization: str | None = Header(default=None), db: Session = Depends(get_db)
-) -> User | None:
-    """The signed-in user, or None. A token that is present but invalid is an error, so a
-    broken sign-in is never silently treated as 'not signed in'."""
+def resolve_user(authorization: str | None, db: Session) -> User | None:
+    """The signed-in user for an Authorization header, or None. A token that is present but
+    invalid is an error, so a broken sign-in is never silently treated as 'not signed in'."""
     if not authorization:
         return None
     scheme, _, token = authorization.partition(" ")
@@ -27,6 +26,12 @@ def optional_user(
     if user is None:
         raise HTTPException(401, "Session expired. Please sign in again.")
     return user
+
+
+def optional_user(
+    authorization: str | None = Header(default=None), db: Session = Depends(get_db)
+) -> User | None:
+    return resolve_user(authorization, db)
 
 
 def require_user_if_configured(
@@ -39,39 +44,31 @@ def require_user_if_configured(
     return user
 
 
+def _platform_role(
+    role: str, user: User | None, settings: Settings, db: Session
+) -> User | None:
+    try:
+        return auth_roles.authorize_platform_role(db, user, settings, role)
+    except auth_roles.AccessDenied as denied:
+        raise HTTPException(denied.status_code, denied.message) from denied
+
+
 def knowledge_admin(
     user: User | None = Depends(optional_user),
     settings: Settings = Depends(get_settings),
+    db: Session = Depends(get_db),
 ) -> User | None:
     """Who may manage and verify knowledge sources (ADR-018, MV-5.7)."""
-    admins = {p.strip() for p in settings.knowledge_admin_phones.split(",") if p.strip()}
-    if not admins:
-        if settings.require_auth:
-            raise HTTPException(403, "No knowledge administrators are configured.")
-        return user  # development: open
-    if user is None:
-        raise HTTPException(401, "Please sign in.")
-    if user.phone not in admins:
-        raise HTTPException(403, "Only a knowledge administrator can do this.")
-    return user
+    return _platform_role("knowledge_admin", user, settings, db)
 
 
 def operator(
     user: User | None = Depends(optional_user),
     settings: Settings = Depends(get_settings),
+    db: Session = Depends(get_db),
 ) -> User | None:
-    """Maintenance and vet-response routes: what they record must not come from a household.
-    Phone allow-list (OPERATOR_PHONES); open only in development with REQUIRE_AUTH off."""
-    allowed = {p.strip() for p in settings.operator_phones.split(",") if p.strip()}
-    if not allowed:
-        if settings.require_auth:
-            raise HTTPException(403, "No operators are configured.")
-        return user
-    if user is None:
-        raise HTTPException(401, "Please sign in.")
-    if user.phone not in allowed:
-        raise HTTPException(403, "Only an operator can do this.")
-    return user
+    """Maintenance and vet-response routes: what they record must not come from a household."""
+    return _platform_role("operator", user, settings, db)
 
 
 def require_user(user: User | None = Depends(optional_user)) -> User:

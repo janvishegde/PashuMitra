@@ -16,8 +16,11 @@ from app.models.auth import AuthSession, HouseholdMember, OtpChallenge, User
 from app.models.case import Case
 from app.models.consent import Consent
 from app.models.household import Household
+from app.models.role import RoleAudit, UserRole
 
-TABLES = (Animal, Case, User, HouseholdMember, OtpChallenge, AuthSession, Consent, AnimalPhoto)
+TABLES = (UserRole,
+    RoleAudit,
+    Animal, Case, User, HouseholdMember, OtpChallenge, AuthSession, Consent, AnimalPhoto)
 JPEG = b"\xff\xd8\xff\xe0" + b"0" * 64
 PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 64
 

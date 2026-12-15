@@ -1,7 +1,16 @@
+import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
+from app.core.permissions import ROUTE_PERMISSIONS
 from app.main import create_app
+
+
+@pytest.fixture(autouse=True)
+def _declare_test_routes(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Every route must declare who may call it; these throwaway ones are open.
+    for path in ("/_test/conflict", "/_test/boom"):
+        monkeypatch.setitem(ROUTE_PERMISSIONS, ("GET", path), "health.read")
 
 
 def _client() -> TestClient:

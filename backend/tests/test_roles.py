@@ -16,10 +16,12 @@ from app.models.case import Case
 from app.models.consent import Consent
 from app.models.household import Household
 from app.models.record_change import RecordChange
+from app.models.role import RoleAudit, UserRole
 from app.models.sync_conflict import SyncConflict
 from app.models.sync_idempotency import SyncIdempotencyRecord
 
 TABLES = (
+    UserRole, RoleAudit,
     Animal,
     Case,
     User,

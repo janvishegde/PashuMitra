@@ -39,10 +39,31 @@ def test_mock_sign_in_never_runs_on_a_shared_server(env: str) -> None:
         f"/api/v1/agent/runs/{uuid.uuid4()}/external-response",
     ],
 )
-def test_operator_routes_are_closed_when_sign_in_is_on(path: str) -> None:
+def test_operator_routes_are_closed_when_sign_in_is_on(path: str, tmp_path) -> None:
     from fastapi.testclient import TestClient
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+
+    from app.db.session import get_db
+    from app.models.auth import User
+    from app.models.role import RoleAudit, UserRole
+
+    engine = create_engine(
+        f"sqlite:///{tmp_path / 's.db'}", connect_args={"check_same_thread": False}
+    )
+    for model in (User, UserRole, RoleAudit):
+        model.__table__.create(bind=engine)
+    factory = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+
+    def override():
+        db = factory()
+        try:
+            yield db
+        finally:
+            db.close()
 
     app = create_app()
     app.dependency_overrides[get_settings] = lambda: Settings(require_auth=True)
+    app.dependency_overrides[get_db] = override
     body = {"action_id": "a", "outcome": "success", "response": "vet_accepted"}
     assert TestClient(app).post(path, json=body).status_code in (401, 403)

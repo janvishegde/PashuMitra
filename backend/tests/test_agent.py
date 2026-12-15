@@ -19,6 +19,7 @@ from app.models.animal import Animal
 from app.models.approval import Approval
 from app.models.case import Case
 from app.models.household import Household
+from app.models.role import RoleAudit, UserRole
 from app.models.vet_contact import VetContactAttempt
 
 
@@ -31,7 +32,7 @@ def agent_env(tmp_path: Path):
     )
     Household.__table__.create(bind=engine)
     for tbl in (Animal.__table__, Case.__table__, AgentRun.__table__, Approval.__table__,
-                VetContactAttempt.__table__):
+                VetContactAttempt.__table__, UserRole.__table__, RoleAudit.__table__):
         tbl.create(bind=engine)
 
     TestingSessionLocal = sessionmaker(

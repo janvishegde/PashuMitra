@@ -242,3 +242,12 @@ Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: savin
 - Claim panel always uses the newest case and shows no list of earlier drafts.
 - Vaccination dates, breeds and case descriptions are invented; nothing here is veterinary guidance.
 - "Vet does not answer" is a command, not a button in the app (the release also does it by itself after 30 minutes).
+
+## Role-based access, Phase 1 (2026-12-15)
+- Nothing in the app asks for or approves a role yet; the service and tables are ready (Phase 2).
+- Staff roles are not tied to one cooperative; the cooperative dashboard still shows every household's counts to any cooperative viewer.
+- Vets, insurers, suppliers, drivers and JanAI Cafe helpers exist as role names only.
+- Denied calls are written to the server log, not to the database.
+- `household.consents.read` is open to every household role, including a granted paravet. Whether a paravet should see consent state is a policy question (MV-11.2).
+- The GitHub release job failed once on the earlier commit (browser tests). It passes here on a fresh start with GitHub's settings, and the cause is not found. The workflow now reports failed tests and keeps the failure files.
+- The sign-in code limit (5 per address per 10 minutes) is shared by everyone behind one address, such as a cooperative's Wi-Fi.

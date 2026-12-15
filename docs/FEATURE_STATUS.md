@@ -13,6 +13,7 @@
 | Location permission | PARTIAL | Asked on ACT with a consent note |
 | Mic/camera permission explanations | COMPLETE | Welcome and Help explain mic, camera, location, notifications |
 | Farmer and paravet roles | PARTIAL | Roles stored; no separate paravet experience |
+| Role-based access foundation: permission table for every route, platform roles in the database with history | COMPLETE / NMV | ROLES-AND-PERMISSIONS.md; screens to ask for and approve roles are Phase 2 |
 
 ## Farmer dashboard (§3B)
 | Item | Status | Note |

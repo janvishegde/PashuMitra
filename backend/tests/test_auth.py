@@ -19,11 +19,13 @@ from app.models.claim import Claim
 from app.models.household import Household
 from app.models.knowledge import KnowledgeChunk, KnowledgeSource
 from app.models.record_change import RecordChange
+from app.models.role import RoleAudit, UserRole
 from app.models.sync_conflict import SyncConflict
 from app.models.sync_idempotency import SyncIdempotencyRecord
 from app.models.vet_contact import VetContactAttempt
 
 TABLES = (
+    UserRole, RoleAudit,
     Animal, Case, AgentRun, Approval, Claim, User, HouseholdMember, OtpChallenge, AuthSession,
     VetContactAttempt, SyncIdempotencyRecord, SyncConflict, RecordChange, KnowledgeSource,
     KnowledgeChunk,

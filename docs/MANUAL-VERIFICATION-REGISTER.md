@@ -344,7 +344,7 @@
 - **Objective:** Approve what each role (household member, paravet, vet, cooperative, insurer) may see and do.
 - **Why human:** Policy and privacy decision.
 - **Prerequisites:** MV-8.1.
-- **Steps:** Draft matrix, review, approve.
+- **Steps:** Draft matrix, review, approve. A draft matrix is now in `ROLES-AND-PERMISSIONS.md` (2026-12-15) for the owner to review.
 - **Expected:** Signed-off matrix for BL-11.3.
 - **Actual result:** _not yet verified_ · **Status:** ⬜
 
@@ -463,3 +463,5 @@ New look added 2026-12-14 (MV-8.3): the usability and accessibility review must 
 Release added 2026-12-15 (MV-1.3, 2.2, 12.6): on a real Android phone run `scripts/release.sh phone`, install the certificate, open and install the app, sign in and claim the household, then try airplane mode, reconnect, microphone, camera and location. Remove the certificate afterwards. Approve a push so the GitHub checks can run for the first time. Choose a host before any public use.
 
 Demo data added 2026-12-15 (MV-12.2): rehearse the six stories in `DEMO-DATA-AND-SCENARIOS.md` on the demo device, and review the recorded video before it is shared (no claim of real vet contact, insurer acceptance, verified schedules or photo identification).
+
+Roles added 2026-12-15 (MV-11.2): the owner reviews `ROLES-AND-PERMISSIONS.md`. Before real vets, drivers or suppliers are admitted, an operator must have a way to check their real identity and licences (not built).

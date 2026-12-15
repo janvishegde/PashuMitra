@@ -15,6 +15,7 @@ from app.models.approval import Approval
 from app.models.case import Case
 from app.models.claim import Claim
 from app.models.household import Household
+from app.models.role import RoleAudit, UserRole
 from app.models.vet_contact import VetContactAttempt
 
 
@@ -26,7 +27,7 @@ def env(tmp_path: Path):
     Household.__table__.create(bind=engine)
     for tbl in (
         Animal.__table__, Case.__table__, AgentRun.__table__, Approval.__table__, Claim.__table__,
-        VetContactAttempt.__table__
+        VetContactAttempt.__table__, UserRole.__table__, RoleAudit.__table__
     ):
         tbl.create(bind=engine)
     factory = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)

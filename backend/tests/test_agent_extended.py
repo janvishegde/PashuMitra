@@ -20,9 +20,11 @@ from app.models.case import Case
 from app.models.claim import Claim
 from app.models.consent import Consent
 from app.models.household import Household
+from app.models.role import RoleAudit, UserRole
 from app.models.vet_contact import VetContactAttempt
 
 TABLES = (
+    UserRole, RoleAudit,
     Animal,
     Case,
     AgentRun,

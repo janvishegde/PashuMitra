@@ -122,3 +122,14 @@ Run on the owner's Mac (Docker Desktop).
 | Reset with `APP_ENV=production` | refused |
 
 Not run on a real phone.
+
+## Role-based access, Phase 1 (2026-12-15)
+| Check | Result |
+| :--- | :--- |
+| `scripts/check.sh` | see log.txt for the final run |
+| Every route has a declared permission and none is stale; unlisted route refused | pass |
+| Permission document matches the code | pass |
+| Platform roles: open in development, closed when required, suspension beats the settings list, request and approve, no self-granted administrator, revoke keeps history | pass |
+| Household matrix (owner, member, paravet with and without grant, outsider) | pass |
+| Live PostGIS: migration 0023, unique role per scope, user deletion keeps audit | pass (21 live tests) |
+| Release rebuilt on a fresh database, 43 browser tests | pass |

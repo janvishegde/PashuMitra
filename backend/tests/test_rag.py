@@ -13,6 +13,7 @@ from app.api.knowledge import get_llm_provider
 from app.db.session import get_db
 from app.main import create_app
 from app.models.knowledge import KnowledgeChunk, KnowledgeSource
+from app.models.role import RoleAudit, UserRole
 from app.services.rag.answer import answer_question
 from app.services.rag.ingest import SourceMeta, chunk_text, create_source, ingest_document
 from app.services.rag.llm import (
@@ -41,6 +42,8 @@ def factory(tmp_path: Path) -> Generator[sessionmaker[Session], None, None]:
     )
     KnowledgeSource.__table__.create(bind=engine)
     KnowledgeChunk.__table__.create(bind=engine)
+    UserRole.__table__.create(bind=engine)
+    RoleAudit.__table__.create(bind=engine)
     yield sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
     engine.dispose()
 

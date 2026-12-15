@@ -10,6 +10,7 @@ from app.models.consent import Consent
 from app.models.household import Household
 from app.models.knowledge import KnowledgeChunk, KnowledgeSource
 from app.models.record_change import RecordChange
+from app.models.role import Cooperative, RoleAudit, UserRole
 from app.models.sync_conflict import SyncConflict
 from app.models.sync_idempotency import SyncIdempotencyRecord
 from app.models.vet import Vet
@@ -31,6 +32,9 @@ __all__ = [
     "Consent",
     "Household",
     "RecordChange",
+    "Cooperative",
+    "RoleAudit",
+    "UserRole",
     "KnowledgeChunk",
     "KnowledgeSource",
     "SyncConflict",

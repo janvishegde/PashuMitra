@@ -18,11 +18,13 @@ from app.models.claim import Claim
 from app.models.consent import Consent
 from app.models.household import Household
 from app.models.record_change import RecordChange
+from app.models.role import RoleAudit, UserRole
 from app.models.vet_contact import VetContactAttempt
 from app.services import seed_demo as demo
 from app.services.seed_vets import SIMULATED_VET_SEEDS
 
 TABLES = (
+    UserRole, RoleAudit,
     Household, User, HouseholdMember, Animal, Case, AgentRun, VetContactAttempt, Approval, Claim,
     Consent, VaccinationRecord, BreedingRecord, HealthEvent, AnimalPhoto, RecordChange,
 )

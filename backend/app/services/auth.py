@@ -137,6 +137,9 @@ def verify_otp(db: Session, phone_raw: str, code: str, settings: Settings) -> Si
         )
     )
     db.commit()
+    from app.services.roles import ensure_allowlist_roles
+
+    ensure_allowlist_roles(db, user, settings)
     return SignedIn(token, user, challenge.provider)
 
 

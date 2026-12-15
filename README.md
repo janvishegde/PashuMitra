@@ -49,6 +49,10 @@ scripts/release.sh down
 
 Settings, sign-in limits, phone certificate, backup and restore: [`docs/DEPLOYMENT.md`](./docs/DEPLOYMENT.md). API reference: [`docs/API_DOCUMENTATION.md`](./docs/API_DOCUMENTATION.md). Design: [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md). Known limits: [`docs/KNOWN-ISSUES.md`](./docs/KNOWN-ISSUES.md).
 
+## Roles and access
+
+Who may do what, for every route: [`docs/ROLES-AND-PERMISSIONS.md`](./docs/ROLES-AND-PERMISSIONS.md) (generated from `backend/app/core/permissions.py`; rewrite it with `pashumitra/bin/python scripts/export_permissions.py`).
+
 ## Demo data
 
 A fictional village with 12 households and 23 animals. Sign in as `+910000010001` (test code shown on screen).
