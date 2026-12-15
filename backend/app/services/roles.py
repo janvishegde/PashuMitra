@@ -8,6 +8,7 @@ be suspended to withdraw a listed phone's access without editing settings.
 """
 
 import uuid
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -105,9 +106,12 @@ def request_role(
     scope_id: uuid.UUID | None = None,
     scope_type: str | None = None,
     note: str | None = None,
+    details: dict[str, str] | None = None,
+    notice_version: str | None = None,
 ) -> UserRole:
     """Someone asks for a role. It stays pending, with no access, until an operator decides.
-    Asking again is harmless; asking again after a rejection reopens the request."""
+    Asking again is harmless; asking again after a rejection reopens the request. The
+    details are what the person told us and the notice they accepted when they did."""
     _check_role(role)
     if role in GRANTED_ONLY_ROLES:
         raise RoleError("NOT_REQUESTABLE", "This role is given by an administrator only.")
@@ -116,6 +120,9 @@ def request_role(
         if row.status == REJECTED:
             row.status = PENDING
             row.note = note
+            row.details = details
+            row.notice_version = notice_version
+            row.consented_at = datetime.now(UTC) if notice_version else None
             _audit(db, action="requested", role=role, target=user.user_id,
                    actor=user.user_id, source="self-service", detail="asked again")
             db.commit()
@@ -123,6 +130,8 @@ def request_role(
     row = UserRole(
         user_id=user.user_id, role=role, status=PENDING, scope_id=scope_id,
         scope_type=scope_type, scope_key=_scope_key(scope_id), source="self-service", note=note,
+        details=details, notice_version=notice_version,
+        consented_at=datetime.now(UTC) if notice_version else None,
     )
     db.add(row)
     _audit(db, action="requested", role=role, target=user.user_id,
@@ -166,14 +175,26 @@ def grant_role(
 
 
 def decide_role(
-    db: Session, role_id: uuid.UUID, *, approve: bool, actor: User, note: str | None = None
+    db: Session,
+    role_id: uuid.UUID,
+    *,
+    approve: bool,
+    actor: User,
+    note: str | None = None,
+    scope_id: uuid.UUID | None = None,
+    scope_type: str | None = None,
 ) -> UserRole:
-    """An operator approves or rejects a pending request."""
+    """An operator approves or rejects a pending request. On approval the operator may pin
+    the role to a scope (for example the cooperative a staff member belongs to)."""
     row = db.get(UserRole, role_id)
     if row is None:
         raise RoleError("NOT_FOUND", "No such role request.")
     if row.status != PENDING:
         raise RoleError("NOT_PENDING", "This request has already been decided.")
+    if approve and scope_id is not None:
+        row.scope_id = scope_id
+        row.scope_type = scope_type
+        row.scope_key = _scope_key(scope_id)
     row.status = ACTIVE if approve else REJECTED
     row.decided_by = actor.user_id
     row.note = note or row.note
@@ -248,18 +269,19 @@ def holds_role(db: Session, user: User, settings: Settings, role: str) -> bool:
 
 
 def authorize_platform_role(
-    db: Session, user: User | None, settings: Settings, role: str
+    db: Session, user: User | None, settings: Settings, role: str, *, strict: bool = False
 ) -> User | None:
     """The single rule for platform-role routes.
 
     * Nobody holds the role yet: open in development, refused once sign-in is required.
+    * ``strict`` roles (clinical ones, such as vet) are never open: the caller must hold them.
     * Otherwise the caller must be signed in and hold the role (an active row, or a phone in
       the legacy list); a suspended row refuses even a listed phone.
     """
     not_configured, not_allowed = ROLE_LABELS.get(
         role, (f"No one holds the {role} role yet.", f"Only the {role} role can do this.")
     )
-    if not role_is_configured(db, settings, role):
+    if not strict and not role_is_configured(db, settings, role):
         if settings.require_auth:
             raise AccessDenied(403, not_configured)
         return user
@@ -268,3 +290,23 @@ def authorize_platform_role(
     if not holds_role(db, user, settings, role):
         raise AccessDenied(403, not_allowed)
     return user
+
+
+def cooperative_scope(db: Session, user: User | None, settings: Settings) -> set[uuid.UUID] | None:
+    """Which cooperatives a cooperative viewer may see: None means all (a person listed in
+    settings, an unscoped role, or development with nobody configured); otherwise exactly the
+    cooperatives their active staff roles are pinned to."""
+    if user is None or user.phone in _legacy_phones(settings, "cooperative_staff"):
+        return None
+    rows = db.scalars(
+        select(UserRole).where(
+            UserRole.user_id == user.user_id,
+            UserRole.role == "cooperative_staff",
+            UserRole.status == ACTIVE,
+        )
+    ).all()
+    if not rows:
+        return None  # open mode: nobody is configured, so nothing to narrow to
+    if any(r.scope_id is None for r in rows):
+        return None
+    return {r.scope_id for r in rows if r.scope_id is not None}

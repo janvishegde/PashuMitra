@@ -1,9 +1,13 @@
 import { ConsentPanel } from '../components/ConsentPanel'
 import { CoopPanel } from '../components/CoopPanel'
+import { CooperativeLinkPanel } from '../components/CooperativeLinkPanel'
 import { HouseholdPanel } from '../components/HouseholdPanel'
+import { OperatorPanel } from '../components/OperatorPanel'
 import { PermissionList } from '../components/PermissionList'
+import { RolesPanel } from '../components/RolesPanel'
 import { SettingsPanel } from '../components/SettingsPanel'
 import { SignInPanel } from '../components/SignInPanel'
+import { VetInboxPanel } from '../components/VetInboxPanel'
 import { useI18n } from '../i18n/useI18n'
 
 const HELP = [
@@ -20,7 +24,11 @@ export function MorePage({ onShowWelcome }: { onShowWelcome: () => void }) {
     <section className="more-page" aria-labelledby="more-heading">
       <h1 id="more-heading">{t('more.title')}</h1>
       <SignInPanel />
+      <RolesPanel />
+      <VetInboxPanel />
+      <OperatorPanel />
       <HouseholdPanel />
+      <CooperativeLinkPanel />
       <ConsentPanel />
       <SettingsPanel />
       <CoopPanel />

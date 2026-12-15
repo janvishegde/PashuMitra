@@ -99,7 +99,8 @@ jobs:
           sed -e "s/^POSTGRES_PASSWORD=$/POSTGRES_PASSWORD=ci_only_password/" \
               -e 's/^APP_ENV=production$/APP_ENV=development/' \
               -e 's/^REQUIRE_AUTH=true$/REQUIRE_AUTH=false/' \
-              -e 's/^SEED_DEMO=false$/SEED_DEMO=true/' deploy/.env.example > deploy/.env
+              -e 's/^SEED_DEMO=false$/SEED_DEMO=true/' \
+              -e 's/^OTP_REQUESTS_PER_WINDOW=5$/OTP_REQUESTS_PER_WINDOW=100/' deploy/.env.example > deploy/.env
       - run: bash scripts/release.sh up
       - run: bash scripts/smoke_release.sh
       - name: Backup and restore

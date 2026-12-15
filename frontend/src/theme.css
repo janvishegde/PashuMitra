@@ -442,3 +442,14 @@ main .welcome-languages button[aria-pressed='true'] { background: var(--primary)
 /* One approval per card: what is asked, why, then the two choices. */
 .approvals-panel .animal-list { grid-template-columns: 1fr; }
 .approvals-panel li { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; padding: 0.9rem; border: 1px solid var(--line); border-radius: var(--radius-card); }
+
+/* Role choice (who are you?) and the role lists. */
+.role-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.75rem; }
+.role-list > li { padding: 0.75rem; border: 1px solid var(--line); border-radius: var(--radius-card); }
+.role-list dl { margin: 0.5rem 0; display: grid; gap: 0.25rem; }
+.role-list dt { font-weight: 700; }
+.role-list dd { margin: 0; }
+.role-cards { display: grid; gap: 0.6rem; }
+.role-card { display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; text-align: left; padding: 0.9rem; min-height: 3.5rem; }
+.role-card span { font-weight: 400; }
+.check-row { display: flex; gap: 0.6rem; align-items: flex-start; }

@@ -65,7 +65,9 @@ def enforce_declared_permission(
         return
     if permission.kind == PLATFORM_ROLE and permission.platform_role:
         try:
-            roles_service.authorize_platform_role(db, user, settings, permission.platform_role)
+            roles_service.authorize_platform_role(
+                db, user, settings, permission.platform_role, strict=permission.strict
+            )
         except roles_service.AccessDenied as denied:
             log.warning("denied %s %s (%s): %s", request.method, path, key, denied.message)
             raise HTTPException(denied.status_code, denied.message) from denied

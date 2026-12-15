@@ -10,13 +10,13 @@ Do not edit by hand: a test fails if this file differs from the code.
 | Visitor (not signed in) | none | Existing | Uses the app on their own phone; can read the vet directory. | Anything stored on the server for a household. | Built |
 | owner | Household | Book: primary user | Everything for their own household; the only one who approves. | Other households. | Built |
 | member | Household | Book: woman caring for animals daily, family | Records, logs and cases for the household. | Approvals and member changes. | Built |
-| paravet | Household | Book: assisted user and sync bridge | The households that granted assisted entry. | Any household without the grant; the grant can be withdrawn at any time. | Built (batch view: Phase 2) |
+| paravet | Household | Book: assisted user and sync bridge | The households that granted assisted entry. | Any household without the grant; the grant can be withdrawn at any time. | Built (the paravet batch view is not) |
 | janai_helper | Platform | Book: JanAI Cafe, assisted path | Document and onboarding help for an owner, by grant. | Anything without a grant. | Reserved |
-| vet | Platform | Book: receives escalations, keeps diagnosis and treatment | Cases sent to them; the only role that records diagnosis and treatment. | Cases not sent to them. | Role exists; screens in Phase 2 |
-| cooperative_staff | Platform, scoped to a cooperative | Book: dashboard user | Counts and the outbreak map. | Individual households. | Built (global); scoped to a cooperative in Phase 2 |
-| insurer | Platform | Book: possible paying customer | Claims a family chose to share. | Anything not shared. | Role exists; views in Phase 2 |
-| supplier | Platform | Book: feed and medicine suppliers, later phase | Their own offers and view counts. | Any household or animal data. | Role exists; offers in Phase 4 |
-| driver | Platform | Added by the project team | Transport offers nearby and their own trips. | Household details until a trip is accepted. | Role exists; transport in Phase 3 |
+| vet | Platform | Book: receives escalations, keeps diagnosis and treatment | Cases sent to them; the only role that records diagnosis and treatment. | Cases not sent to them. | Built: request, verification, inbox, notes |
+| cooperative_staff | Platform, scoped to a cooperative | Book: dashboard user | Counts and the outbreak map. | Individual households. | Built: scoped to households that chose the cooperative |
+| insurer | Platform | Book: possible paying customer | Claims a family chose to share. | Anything not shared. | Can request a role; no insurer views yet |
+| supplier | Platform | Book: feed and medicine suppliers, later phase | Their own offers and view counts. | Any household or animal data. | Can request a role; offers in Phase 4 |
+| driver | Platform | Added by the project team | Transport offers nearby and their own trips. | Household details until a trip is accepted. | Can request a role; transport in Phase 3 |
 | operator | Platform | Existing | Verifies roles, records vet outcomes, runs maintenance. | Nothing is hidden by design, so every change is logged. | Built |
 | knowledge_admin | Platform | Existing | Adds and reviews knowledge sources. | Household data. | Built |
 
@@ -46,6 +46,16 @@ Every API route must be listed here; an unlisted route is refused and a test fai
 | `claims.manage` | Any signed-in user (open without sign-in only in development) | Start, edit and export a claim draft | `GET /api/v1/claims/{claim_id}`<br>`GET /api/v1/claims/{claim_id}/documents`<br>`GET /api/v1/claims/{claim_id}/export`<br>`PATCH /api/v1/claims/{claim_id}`<br>`POST /api/v1/claims`<br>`POST /api/v1/claims/{claim_id}/submit-simulated`<br>`PUT /api/v1/claims/{claim_id}/documents/{key}` |  |
 | `claims.approve` | Any signed-in user (open without sign-in only in development) | Approve or refuse a claim draft | `POST /api/v1/claims/{claim_id}/approval` |  |
 | `knowledge.ask` | Any signed-in user (open without sign-in only in development) | Ask the guideline assistant a question | `POST /api/v1/rag/answer` |  |
+| `roles.forms` | Any signed-in user | See what each role asks for when requested | `GET /api/v1/roles/forms` |  |
+| `roles.mine` | Any signed-in user | See your own roles and requests | `GET /api/v1/roles/mine` |  |
+| `roles.request` | Any signed-in user | Ask for a role (it gives no access until verified) | `POST /api/v1/roles/requests` |  |
+| `roles.review` | Platform role `operator` | See role requests, decide them, read the history | `GET /api/v1/roles/audit`<br>`GET /api/v1/roles/requests`<br>`POST /api/v1/roles/{role_id}/decision` |  |
+| `cooperatives.list` | Any signed-in user | See cooperative names | `GET /api/v1/cooperatives` |  |
+| `cooperatives.manage` | Platform role `operator` | Create a cooperative | `POST /api/v1/cooperatives` |  |
+| `household.cooperative` | Any signed-in user | Choose the cooperative a household shares with | `PUT /api/v1/households/{household_id}/cooperative` |  |
+| `vet.inbox` | Platform role `vet` | See cases sent to you | `GET /api/v1/vet/inbox` |  |
+| `vet.notes.write` | Platform role `vet` | Record a diagnosis or treatment on your case | `POST /api/v1/cases/{case_id}/vet-notes` | The only place a diagnosis or treatment can appear. |
+| `vet.notes.read` | Any signed-in user | Read a case's vet notes | `GET /api/v1/cases/{case_id}/vet-notes` | Also the vet the case was sent to. |
 | `operator.maintenance` | Platform role `operator` | Record vet outcomes and run maintenance | `POST /api/v1/agent/maintenance/expire-vet-attempts`<br>`POST /api/v1/agent/runs/{run_id}/external-response`<br>`POST /api/v1/agent/runs/{run_id}/outcome` | What these routes record must not come from a household. |
 | `knowledge.manage` | Platform role `knowledge_admin` | Add, review and verify knowledge sources | `GET /api/v1/knowledge/sources`<br>`POST /api/v1/knowledge/sources`<br>`POST /api/v1/knowledge/sources/{source_id}/document`<br>`POST /api/v1/knowledge/sources/{source_id}/review` |  |
 | `coop.view` | Platform role `cooperative_staff` | See cooperative counts and the outbreak map | `GET /api/v1/coop/outbreak`<br>`GET /api/v1/coop/summary` | Counts only; groups under five are hidden. |
@@ -69,6 +79,8 @@ A paravet counts only while the owner has granted assisted entry.
 | `approvals.read` | yes | yes | yes |
 | `claims.manage` | yes | yes | yes |
 | `claims.approve` | yes | no | no |
+| `household.cooperative` | yes | no | no |
+| `vet.notes.read` | yes | yes | yes |
 
 ## How platform roles are given
 
@@ -80,6 +92,6 @@ A paravet counts only while the owner has granted assisted entry.
 
 ## Not built yet
 
-- Screens to request and approve roles (Phase 2). Until then the service and the database are ready but nothing in the app asks.
-- Scoping staff roles to one cooperative, and linking households to a cooperative (Phase 2).
+- Insurer views, and the paravet batch view across households.
+- A way for an operator to check a real vet, driver or shop licence; today the operator decides from what the person typed.
 - Transport (Phase 3) and supplier offers (Phase 4).

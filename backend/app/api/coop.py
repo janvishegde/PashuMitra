@@ -12,6 +12,7 @@ from app.db.session import get_db
 from app.models.animal import Animal
 from app.models.auth import User
 from app.models.case import Case
+from app.models.household import Household
 from app.services import roles as roles_service
 
 
@@ -57,13 +58,22 @@ def coop_viewer(
 
 
 @router.get("/summary", response_model=CoopSummaryOut)
-def summary(_: User | None = Depends(coop_viewer), db: Session = Depends(get_db)) -> dict:
+def summary(
+    user: User | None = Depends(coop_viewer),
+    settings: Settings = Depends(get_settings),
+    db: Session = Depends(get_db),
+) -> dict:
     """Aggregate counts only: no household ids, names, tags or locations. Small groups are
     reported as suppressed."""
-    animal_rows = db.execute(select(Animal.species, func.count())
-        .where(Animal.deleted_at.is_(None))
-        .group_by(Animal.species)).all()
-    case_rows = db.execute(select(Case.status, func.count()).group_by(Case.status)).all()
+    scope = roles_service.cooperative_scope(db, user, settings)
+    animals = select(Animal.species, func.count()).where(Animal.deleted_at.is_(None))
+    cases = select(Case.status, func.count()).join(Animal, Animal.animal_id == Case.animal_id)
+    if scope is not None:  # a cooperative's staff see only households that chose it
+        member = select(Household.household_id).where(Household.cooperative_id.in_(scope))
+        animals = animals.where(Animal.household_id.in_(member))
+        cases = cases.where(Animal.household_id.in_(member))
+    animal_rows = db.execute(animals.group_by(Animal.species)).all()
+    case_rows = db.execute(cases.group_by(Case.status)).all()
 
     def shown(rows: Sequence[Any]) -> dict[str, int | None]:
         return {k: (n if n >= MIN_GROUP_SIZE else None) for k, n in rows}
@@ -78,7 +88,10 @@ def summary(_: User | None = Depends(coop_viewer), db: Session = Depends(get_db)
 
 @router.get("/outbreak", response_model=OutbreakOut)
 def outbreak(
-    days: int = 30, _: User | None = Depends(coop_viewer), db: Session = Depends(get_db)
+    days: int = 30,
+    user: User | None = Depends(coop_viewer),
+    settings: Settings = Depends(get_settings),
+    db: Session = Depends(get_db),
 ) -> dict:
     """Case counts per coarse area cell (about 11 km) for the last N days. Only cases whose
     household consented to location sharing have an area. Cells under the minimum are hidden.
@@ -88,11 +101,16 @@ def outbreak(
     if not 1 <= days <= 365:
         raise HTTPException(422, "days must be between 1 and 365.")
     since = datetime.now(UTC) - timedelta(days=days)
-    rows = db.execute(
-        select(Case.area_lat, Case.area_lon, Case.triage_metadata).where(
-            Case.area_lat.is_not(None), Case.area_lon.is_not(None), Case.created_at >= since
+    query = select(Case.area_lat, Case.area_lon, Case.triage_metadata).where(
+        Case.area_lat.is_not(None), Case.area_lon.is_not(None), Case.created_at >= since
+    )
+    scope = roles_service.cooperative_scope(db, user, settings)
+    if scope is not None:
+        member = select(Household.household_id).where(Household.cooperative_id.in_(scope))
+        query = query.join(Animal, Animal.animal_id == Case.animal_id).where(
+            Animal.household_id.in_(member)
         )
-    ).all()
+    rows = db.execute(query).all()
     cells: dict[tuple[float, float], dict[str, int]] = {}
     for lat, lon, meta in rows:
         cell = cells.setdefault((lat, lon), {"cases": 0, "urgent": 0})

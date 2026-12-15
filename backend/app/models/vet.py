@@ -1,7 +1,7 @@
 import uuid
 
 from geoalchemy2 import Geography
-from sqlalchemy import Boolean, String, Uuid
+from sqlalchemy import Boolean, ForeignKey, String, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -23,6 +23,13 @@ class Vet(Base):
     location: Mapped[object] = mapped_column(
         Geography(geometry_type="POINT", srid=4326),
         nullable=False,
+    )
+    # The signed-in vet this directory entry belongs to, set by an operator on approval.
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.user_id", ondelete="SET NULL"),
+        nullable=True,
+        unique=True,
     )
     is_available: Mapped[bool] = mapped_column(
         Boolean,

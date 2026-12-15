@@ -251,3 +251,15 @@ Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: savin
 - `household.consents.read` is open to every household role, including a granted paravet. Whether a paravet should see consent state is a policy question (MV-11.2).
 - The GitHub release job failed once on the earlier commit (browser tests). It passes here on a fresh start with GitHub's settings, and the cause is not found. The workflow now reports failed tests and keeps the failure files.
 - The sign-in code limit (5 per address per 10 minutes) is shared by everyone behind one address, such as a cooperative's Wi-Fi.
+
+## Role-based access, Phase 2 (2026-12-16)
+- Paravet batch view and insurer shared-claims view are not built. A verified insurer or paravet gets the role but no extra screen yet.
+- The role forms and the privacy notice (`draft-1`) are drafts. Kannada and Hindi wording is unreviewed (MV-10.3). A lawyer or the owner must approve the notice before real people use it (MV-11.2).
+- Nobody checks a vet's council number, a shop licence or a driver's papers by machine. The operator reads what was typed and decides; the real check is a human process that is not set up (MV-11.2).
+- The operator list is one shared list, with no second operator who must agree. The only guard is that nobody can approve their own request.
+- A rejected person may ask again; there is no limit on how often.
+- With nobody holding the operator role (development), any signed-in person sees the verification screen. In production the server refuses them.
+- A vet who is linked to a directory entry sees only cases sent to that entry. Cases sent before the link was made are visible too.
+- The cooperative a household chooses applies to all its animals and cases; there is no per-animal choice.
+- Demo data has no verified vet, cooperative staff or insurer yet (Phase 4).
+- The release's browser test for roles needs the server in development with no operator list, so it is skipped by the real-sign-in setups.

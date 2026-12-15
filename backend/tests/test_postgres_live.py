@@ -733,3 +733,84 @@ def test_roles_tables_unique_scope_and_platform_check_on_postgres(pg_engine: Eng
         db.delete(operator)
         db.delete(coop)
         db.commit()
+
+
+def test_vet_inbox_and_notes_follow_the_case_on_postgres(pg_engine: Engine) -> None:
+    """A vet the urgent demo case was sent to sees it and can record a note; another vet
+    cannot; the family can read the note. Real foreign keys and the real vets table."""
+    from sqlalchemy import select
+
+    from app.core.config import Settings, get_settings
+    from app.models.vet import Vet
+    from app.models.vet_contact import VetContactAttempt
+    from app.services import seed_demo as demo
+
+    app, client, factory = _pg_client(pg_engine)
+    digits = str(uuid.uuid4().int)[:8]  # phone numbers are digits only
+    operator_phone = f"+9102{digits}"
+    app.dependency_overrides[get_settings] = lambda: Settings(
+        app_env="test", operator_phones=operator_phone
+    )
+
+    def sign_in(phone: str) -> dict[str, str]:
+        from app.core.security import otp_request_limiter
+
+        otp_request_limiter.reset()  # this test signs in more than the per-address limit
+        code = client.post("/api/v1/auth/otp/request", json={"phone": phone}).json()["mock_code"]
+        tok = client.post("/api/v1/auth/otp/verify", json={"phone": phone, "code": code}).json()
+        return {"Authorization": f"Bearer {tok['token']}"}
+
+    with factory() as db:
+        demo.reset_demo(db)
+        from app.models.agent_run import AgentRun
+
+        attempt = db.scalars(
+            select(VetContactAttempt)
+            .join(AgentRun, AgentRun.run_id == VetContactAttempt.run_id)
+            .where(AgentRun.case_id.in_(demo.DEMO_CASE_IDS), VetContactAttempt.vet_id.is_not(None))
+            .order_by(VetContactAttempt.started_at)
+        ).first()
+        assert attempt is not None and attempt.vet_id is not None
+        other_vet = db.scalars(select(Vet.vet_id).where(Vet.vet_id != attempt.vet_id)).first()
+        case_id = db.get(AgentRun, attempt.run_id).case_id
+        vet_id = attempt.vet_id
+
+    admin = sign_in(operator_phone)
+    details = {"council_reg_no": "DEMO-1", "clinic_name": "DEMO Clinic", "clinic_place": "Demo"}
+
+    def make_vet(phone: str, directory_id) -> dict[str, str]:
+        headers = sign_in(phone)
+        role = client.post("/api/v1/roles/requests", headers=headers, json={
+            "role": "vet", "details": details, "accepted_notice": True}).json()
+        res = client.post(f"/api/v1/roles/{role['role_id']}/decision", headers=admin,
+                          json={"approve": True, "vet_id": str(directory_id)})
+        assert res.status_code == 200, res.text
+        return headers
+
+    tag = digits
+    asked = make_vet(f"+9103{tag}", vet_id)
+    not_asked = make_vet(f"+9104{tag}", other_vet)
+    inbox = client.get("/api/v1/vet/inbox", headers=asked).json()
+    assert any(i["case_id"] == str(case_id) and i["simulated"] for i in inbox)
+    assert all(i["summary"]["location"] is None for i in inbox)
+    assert client.get("/api/v1/vet/inbox", headers=not_asked).json() == []
+
+    note = {"kind": "treatment", "text": "DEMO: fictional note recorded by a fictional vet."}
+    url = f"/api/v1/cases/{case_id}/vet-notes"
+    assert client.post(url, headers=not_asked, json=note).status_code == 403
+    written = client.post(url, headers=asked, json=note)
+    assert written.status_code == 201 and written.json()["recorded_by"].startswith("Recorded by")
+    family = sign_in(demo.PRESENTER_PHONE)
+    seen = client.get(url, headers=family).json()
+    assert [n["text"] for n in seen] == [note["text"]]
+    assert client.get(url, headers=sign_in(f"+9105{tag}")).status_code == 403
+
+    # the directory entry cannot be linked to a second person
+    extra = sign_in(f"+9106{tag}")
+    again = client.post("/api/v1/roles/requests", headers=extra, json={
+        "role": "vet", "details": details, "accepted_notice": True}).json()
+    res = client.post(f"/api/v1/roles/{again['role_id']}/decision", headers=admin,
+                      json={"approve": True, "vet_id": str(vet_id)})
+    assert res.status_code == 400
+    with factory() as db:
+        demo.reset_demo(db)

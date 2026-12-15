@@ -9,11 +9,14 @@ from app.api.cases import router as cases_router
 from app.api.consents import members_router
 from app.api.consents import router as consents_router
 from app.api.coop import router as coop_router
+from app.api.cooperatives import router as cooperatives_router
 from app.api.health import router as health_router
 from app.api.history import router as history_router
 from app.api.knowledge import router as knowledge_router
 from app.api.photos import router as photos_router
+from app.api.roles import router as roles_router
 from app.api.sync import router as sync_router
+from app.api.vet import router as vet_router
 from app.api.vets import router as vets_router
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
@@ -56,6 +59,9 @@ def create_app() -> FastAPI:
     application.include_router(coop_router)
     application.include_router(photos_router)
     application.include_router(history_router)
+    application.include_router(roles_router)
+    application.include_router(cooperatives_router)
+    application.include_router(vet_router)
     return application
 
 

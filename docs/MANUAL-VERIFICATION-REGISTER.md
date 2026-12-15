@@ -465,3 +465,5 @@ Release added 2026-12-15 (MV-1.3, 2.2, 12.6): on a real Android phone run `scrip
 Demo data added 2026-12-15 (MV-12.2): rehearse the six stories in `DEMO-DATA-AND-SCENARIOS.md` on the demo device, and review the recorded video before it is shared (no claim of real vet contact, insurer acceptance, verified schedules or photo identification).
 
 Roles added 2026-12-15 (MV-11.2): the owner reviews `ROLES-AND-PERMISSIONS.md`. Before real vets, drivers or suppliers are admitted, an operator must have a way to check their real identity and licences (not built).
+
+Roles Phase 2 added 2026-12-16 (MV-11.2, MV-10.3): the owner reads the role forms and the draft privacy notice (`NOTICE_VERSION draft-1`) and approves or changes them; a native speaker reviews the new Kannada and Hindi role and vet-inbox wording; someone tries the role screens on a phone with a screen reader. Still PENDING: nothing here was tested with real vets, cooperative staff or drivers.

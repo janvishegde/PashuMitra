@@ -103,6 +103,20 @@ Every route is listed with its permission in [`ROLES-AND-PERMISSIONS.md`](./ROLE
 | GET | `/api/v1/coop/summary` | admin list | Aggregate counts only: no household ids, names, tags or locations. Small groups are |
 | GET | `/api/v1/coop/outbreak` | admin list | Case counts per coarse area cell (about 11 km) for the last N days. Only cases whose |
 
+## roles, cooperatives, vet
+| Method | Path | Access | Purpose |
+| :-- | :-- | :-- | :-- |
+| GET | `/api/v1/roles/forms` | signed in | The fields each role asks for, the notice version and the roles kept for later |
+| GET | `/api/v1/roles/mine` | signed in | The caller's roles and their status |
+| POST | `/api/v1/roles/requests` | signed in | Ask for a role; needs `accepted_notice`; unknown keys refused |
+| GET | `/api/v1/roles/requests` | operator | Pending requests with phone, name and details |
+| POST | `/api/v1/roles/{id}/decision` | operator | Approve or reject; cooperative staff need `cooperative_id`, vets need `vet_id`; own request refused (403) |
+| GET | `/api/v1/roles/audit` | operator | History of role changes |
+| GET, POST | `/api/v1/cooperatives` | signed in / operator | List, create |
+| PUT | `/api/v1/households/{id}/cooperative` | household owner | Choose or clear the cooperative that counts this household |
+| GET | `/api/v1/vet/inbox` | verified vet | Cases sent to this vet; no location |
+| POST, GET | `/api/v1/cases/{id}/vet-notes` | verified vet (write) / case roles and that vet (read) | Diagnosis, treatment, follow-up notes written by the vet |
+
 ## Errors
 Errors return `{"error": {"code", "message", "details"}, "detail"}`.
 

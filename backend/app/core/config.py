@@ -54,6 +54,9 @@ class Settings(BaseSettings):
     otp_provider: str = "mock"
     otp_ttl_seconds: int = 300
     otp_max_attempts: int = 5
+    # Sign-in codes one network address may ask for in ten minutes. Raise it for a shared
+    # connection, such as a cooperative's Wi-Fi, or for automated browser tests.
+    otp_requests_per_window: int = 5
     session_ttl_seconds: int = 60 * 60 * 24 * 14
 
     @property

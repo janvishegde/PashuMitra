@@ -8,9 +8,11 @@ gateway or Redis) for a real deployment.
 import time
 from collections import defaultdict, deque
 
-from fastapi import HTTPException, Request
+from fastapi import Depends, HTTPException, Request
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.responses import Response
+
+from app.core.config import Settings, get_settings
 
 SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
@@ -54,7 +56,8 @@ class RateLimiter:
 otp_request_limiter = RateLimiter(limit=5, window=600)
 
 
-def limit_otp_requests(request: Request) -> None:
+def limit_otp_requests(request: Request, settings: Settings = Depends(get_settings)) -> None:
     client = request.client.host if request.client else "unknown"
+    otp_request_limiter.limit = max(1, settings.otp_requests_per_window)
     if not otp_request_limiter.check(client):
         raise HTTPException(429, "Too many code requests. Please wait a few minutes.")

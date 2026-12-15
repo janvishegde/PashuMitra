@@ -50,6 +50,8 @@ class Permission:
     household_roles: tuple[str, ...] = field(default_factory=tuple)
     # Plain-language note shown in the generated document.
     note: str = ""
+    # Clinical roles are never open, even in development: the caller must hold the role.
+    strict: bool = False
 
 
 def _p(key: str, kind: str, summary: str, **kw: object) -> tuple[str, Permission]:
@@ -92,6 +94,22 @@ PERMISSIONS: dict[str, Permission] = dict(
         _p("claims.approve", SIGNED_IN_IF_CONFIGURED, "Approve or refuse a claim draft",
            household_roles=("owner",)),
         _p("knowledge.ask", SIGNED_IN_IF_CONFIGURED, "Ask the guideline assistant a question"),
+        _p("roles.forms", SIGNED_IN, "See what each role asks for when requested"),
+        _p("roles.mine", SIGNED_IN, "See your own roles and requests"),
+        _p("roles.request", SIGNED_IN, "Ask for a role (it gives no access until verified)"),
+        _p("roles.review", PLATFORM_ROLE, "See role requests, decide them, read the history",
+           platform_role="operator"),
+        _p("cooperatives.list", SIGNED_IN, "See cooperative names"),
+        _p("cooperatives.manage", PLATFORM_ROLE, "Create a cooperative", platform_role="operator"),
+        _p("household.cooperative", SIGNED_IN, "Choose the cooperative a household shares with",
+           household_roles=("owner",)),
+        _p("vet.inbox", PLATFORM_ROLE, "See cases sent to you", platform_role="vet", strict=True),
+        _p("vet.notes.write", PLATFORM_ROLE, "Record a diagnosis or treatment on your case",
+           platform_role="vet", strict=True,
+           note="The only place a diagnosis or treatment can appear."),
+        _p("vet.notes.read", SIGNED_IN, "Read a case's vet notes",
+           household_roles=("owner", "member", "paravet"),
+           note="Also the vet the case was sent to."),
         _p("operator.maintenance", PLATFORM_ROLE, "Record vet outcomes and run maintenance",
            platform_role="operator",
            note="What these routes record must not come from a household."),
@@ -112,6 +130,18 @@ ROUTE_PERMISSIONS: dict[tuple[str, str], str] = {
     ("POST", "/api/v1/auth/otp/verify"): "auth.sign_in",
     ("GET", "/api/v1/auth/me"): "account.manage",
     ("POST", "/api/v1/auth/profile"): "account.manage",
+    ("GET", "/api/v1/roles/forms"): "roles.forms",
+    ("GET", "/api/v1/roles/mine"): "roles.mine",
+    ("POST", "/api/v1/roles/requests"): "roles.request",
+    ("GET", "/api/v1/roles/requests"): "roles.review",
+    ("POST", "/api/v1/roles/{role_id}/decision"): "roles.review",
+    ("GET", "/api/v1/roles/audit"): "roles.review",
+    ("GET", "/api/v1/cooperatives"): "cooperatives.list",
+    ("POST", "/api/v1/cooperatives"): "cooperatives.manage",
+    ("PUT", "/api/v1/households/{household_id}/cooperative"): "household.cooperative",
+    ("GET", "/api/v1/vet/inbox"): "vet.inbox",
+    ("POST", "/api/v1/cases/{case_id}/vet-notes"): "vet.notes.write",
+    ("GET", "/api/v1/cases/{case_id}/vet-notes"): "vet.notes.read",
     ("POST", "/api/v1/auth/households"): "account.manage",
     ("GET", "/api/v1/auth/households"): "account.manage",
     ("GET", "/api/v1/sync/households/{household_id}/records"): "household.read",

@@ -133,3 +133,15 @@ Not run on a real phone.
 | Household matrix (owner, member, paravet with and without grant, outsider) | pass |
 | Live PostGIS: migration 0023, unique role per scope, user deletion keeps audit | pass (21 live tests) |
 | Release rebuilt on a fresh database, 43 browser tests | pass |
+
+## Role-based access, Phase 2 (2026-12-16)
+| Check | Result |
+| :--- | :--- |
+| `scripts/check.sh` (ruff, mypy, 334 backend tests, 316 Vitest, build) | pass |
+| Live PostGIS, 356 backend tests including the vet inbox | pass |
+| Role requests: unknown keys and ID numbers refused, medicine shop needs licence, notice must be accepted | pass |
+| Operator decision: scope pinned, audit kept, nobody approves their own request | pass |
+| Vet routes closed to everyone but a verified vet the case was sent to; household roles may read notes | pass |
+| Cooperative totals limited to the staff member's cooperative | pass |
+| Release rebuilt on a fresh database, 44 browser tests (two-person driver request and approval) | pass |
+| Screens at phone size with a screen reader, Kannada and Hindi read by a native speaker | NOT DONE (MV-10.3, MV-11.2) |
