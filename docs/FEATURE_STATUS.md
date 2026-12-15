@@ -100,5 +100,6 @@
 | Authorization and household isolation | COMPLETE (mechanism) | Forced on outside development; first-come household claim remains |
 | Authentication | MOCKED | |
 | Automated tests | COMPLETE | See TESTING_REPORT.md |
+| Demo data: 12 fictional households, repeatable seed and reset, scenarios | COMPLETE / NMV | DEMO-DATA-AND-SCENARIOS.md |
 | Containers, HTTPS, logging, health checks, backup and restore | COMPLETE / NMV | One computer and its local network; no phone tried (DEPLOYMENT.md) |
 | Public hosting, real certificate, SMS sign-in, alerting, scheduled off-site backup | MISSING | Needs a host and providers |

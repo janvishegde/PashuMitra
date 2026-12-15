@@ -4,6 +4,8 @@
 #   scripts/release.sh phone   also reachable from phones on the same network, over HTTPS
 #   scripts/release.sh down    stop (the database is kept)
 #   scripts/release.sh logs    follow the logs
+#   scripts/release.sh demo-reset      put the made-up data back as new
+#   scripts/release.sh vet-no-answer   SIMULATED: the asked vet does not reply
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -15,7 +17,8 @@ ensure_env() {
   umask 077
   sed -e "s/^POSTGRES_PASSWORD=$/POSTGRES_PASSWORD=$(openssl rand -hex 24)/" \
       -e 's/^APP_ENV=production$/APP_ENV=development/' \
-      -e 's/^SEED_DEMO=false$/SEED_DEMO=true/' deploy/.env.example > "$ENV_FILE"
+      -e 's/^SEED_DEMO=false$/SEED_DEMO=true/' \
+      -e 's/^COOP_ADMIN_PHONES=$/COOP_ADMIN_PHONES=+910000010001/' deploy/.env.example > "$ENV_FILE"
   echo "Wrote $ENV_FILE for a private demo: test sign-in and made-up data."
 }
 
@@ -50,7 +53,9 @@ Remove the certificate from the phone when you have finished testing.
 MSG
     warn_test_sign_in
     ;;
+  demo-reset) ensure_env; compose exec -T api python -m app.services.seed_demo --reset ;;
+  vet-no-answer) ensure_env; compose exec -T api python -m app.services.seed_demo --no-response ;;
   down) ensure_env; compose down ;;
   logs) ensure_env; compose logs -f --tail=100 ;;
-  *) sed -n '2,6p' "$0"; exit 1 ;;
+  *) sed -n '2,8p' "$0"; exit 1 ;;
 esac

@@ -95,6 +95,11 @@ def test_draft_is_built_from_case_and_animal_and_labelled(env) -> None:
     assert set(claim["missing_fields"]) == set(FAMILY)
 
 
+def test_asking_twice_opens_the_same_draft(env) -> None:
+    client, _, case_id = env
+    assert _draft(client, case_id)["claim_id"] == _draft(client, case_id)["claim_id"]
+
+
 def test_draft_for_missing_case_is_404(env) -> None:
     client, _, _ = env
     assert client.post("/api/v1/claims", json={"case_id": str(uuid.uuid4())}).status_code == 404

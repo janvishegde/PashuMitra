@@ -110,3 +110,15 @@ Run on the owner's Mac (Docker Desktop).
 **Found and fixed:** `httpx` was listed only as a developer tool, so a clean install of the server crashed on start.
 
 **Not done:** no real phone, and GitHub Actions has not run.
+
+## Demo data (2026-12-15)
+| Check | Result |
+| :--- | :--- |
+| `scripts/check.sh` | pass: 308 backend (20 skipped, 1 xfailed), 312 frontend, build |
+| Live PostGIS tests (includes seed, reset twice, vet no-answer) | 20 passed |
+| Playwright on the dev server | 43 passed |
+| Release walk-through at phone size: sign-in download, approve, reject, claim draft, urgent case, silent vet, offline add + reload + reconnect, cooperative view | pass |
+| Second demo account | own 2 animals and 1 approval; first family's records refused (403) |
+| Reset with `APP_ENV=production` | refused |
+
+Not run on a real phone.

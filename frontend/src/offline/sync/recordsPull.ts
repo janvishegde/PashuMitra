@@ -144,7 +144,7 @@ export async function pullHouseholdRecords(
           next_due_on: (v.next_due_on as string | null) ?? null,
           notes: (v.notes as string | null) ?? null,
           version: Number(v.version),
-          created_at: ex?.created_at ?? now,
+          created_at: ex?.created_at ?? String(v.created_at ?? now),
         }), Number(v.version))
       }
       for (const e of body.health_events ?? []) {
@@ -159,7 +159,7 @@ export async function pullHouseholdRecords(
           follow_up_on: (e.follow_up_on as string | null) ?? null,
           follow_up_done_on: (e.follow_up_done_on as string | null) ?? null,
           version: Number(e.version),
-          created_at: ex?.created_at ?? now,
+          created_at: ex?.created_at ?? String(e.created_at ?? now),
         }), Number(e.version))
       }
       for (const b of body.breedings) {
@@ -171,7 +171,7 @@ export async function pullHouseholdRecords(
           event_on: String(b.event_on),
           notes: (b.notes as string | null) ?? null,
           version: Number(b.version),
-          created_at: ex?.created_at ?? now,
+          created_at: ex?.created_at ?? String(b.created_at ?? now),
         }), Number(b.version))
       }
       // Advance only when nothing was held back; otherwise refetch those rows next time.

@@ -1,5 +1,8 @@
 # Demo Script (what works today)
 
+> Demo accounts, seeded data, reset commands and step-by-step stories are now in
+> [`DEMO-DATA-AND-SCENARIOS.md`](./DEMO-DATA-AND-SCENARIOS.md).
+
 Everything shown is a demo with fictional data. Say so out loud. Start: `scripts/setup.sh`, start PostGIS (`docker compose up -d` in `backend/`), `alembic upgrade head`, `python -m app.services.seed_vets`, `python -m app.services.seed_demo`, then backend (`uvicorn app.main:app`) and `npm run dev` in `frontend/`.
 Reset between runs: `python -m app.services.seed_demo --reset` (removes only DEMO rows) and clear site data in the browser.
 

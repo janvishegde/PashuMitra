@@ -649,3 +649,24 @@ def test_households_migration_keeps_existing_rows(pg_engine: Engine) -> None:
     alembic("upgrade", "head")
     with Session(pg_engine) as db:
         assert db.get(Household, household_id) is not None
+
+
+def test_demo_data_seeds_resets_and_moves_past_a_silent_vet_on_postgres(pg_engine: Engine) -> None:
+    """The whole demo against real foreign keys, PostGIS vet search and the one-run index."""
+    from sqlalchemy import select
+
+    from app.models.agent_run import AgentRun
+    from app.services import seed_demo as demo
+
+    with sessionmaker(bind=pg_engine, expire_on_commit=False)() as db:
+        demo.reset_demo(db)  # also the first seed
+        assert demo.seed_demo(db) == 0
+        assert demo.vet_does_not_answer(db) == 1
+        run = db.scalar(select(AgentRun).where(AgentRun.case_id.in_(demo.DEMO_CASE_IDS),
+                                               AgentRun.retry_count == 1))
+        assert run is not None
+        tried = [v["vet_id"] for v in run.context["vet_candidates"]["vets"]]
+        assert len(set(tried)) == len(tried) and len(tried) > 1
+        demo.reset_demo(db)
+        demo.reset_demo(db)
+        assert demo.seed_demo(db) == 0

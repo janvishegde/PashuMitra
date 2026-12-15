@@ -438,3 +438,7 @@ main .welcome-languages button[aria-pressed='true'] { background: var(--primary)
 /* The welcome screens have no menu, so they take the whole width. */
 .app-content.welcome { grid-area: 1 / 1 / -1 / -1; max-width: 34rem; margin: 0 auto; padding-bottom: 2rem; }
 .coming-soon-pill { display: inline-block; padding: 0.2rem 0.7rem; border-radius: 999px; background: var(--amber-soft); color: var(--amber-text); font-weight: 700; }
+
+/* One approval per card: what is asked, why, then the two choices. */
+.approvals-panel .animal-list { grid-template-columns: 1fr; }
+.approvals-panel li { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; padding: 0.9rem; border: 1px solid var(--line); border-radius: var(--radius-card); }

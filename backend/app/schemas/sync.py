@@ -104,6 +104,7 @@ class PulledVaccination(BaseModel):
     next_due_on: str | None
     notes: str | None
     version: int
+    created_at: str | None = None
 
 
 class PulledBreeding(BaseModel):
@@ -113,6 +114,7 @@ class PulledBreeding(BaseModel):
     event_on: str | None
     notes: str | None
     version: int
+    created_at: str | None = None
 
 
 class PulledHealthEvent(BaseModel):
@@ -125,6 +127,7 @@ class PulledHealthEvent(BaseModel):
     follow_up_on: str | None
     follow_up_done_on: str | None
     version: int
+    created_at: str | None = None
 
 
 class HouseholdRecordsResponse(BaseModel):

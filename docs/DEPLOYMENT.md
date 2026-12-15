@@ -31,7 +31,8 @@ random database password, test sign-in, made-up data. Read "Sign-in" below.
 scripts/release.sh down
 ```
 
-The database is kept. `docker volume rm pashumitra-release_pgdata` erases it.
+The database is kept. `docker volume rm pashumitra-release_pgdata` erases it. Demo accounts,
+reset and scenarios: `DEMO-DATA-AND-SCENARIOS.md`.
 
 ## Open it on a phone
 ```bash

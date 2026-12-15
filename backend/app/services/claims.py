@@ -7,6 +7,7 @@ holds only what PashuMitra actually knows plus a few free-text fields the family
 import uuid
 from typing import Any
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.animal import Animal
@@ -76,6 +77,21 @@ def create_draft(session: Session, case_id: uuid.UUID) -> Claim:
     animal = session.get(Animal, case.animal_id)
     if animal is None:
         raise ClaimError("ANIMAL_NOT_FOUND", "Animal for this case was not found.")
+    # One draft per case: asking again opens the same one instead of piling up copies.
+    existing = session.scalar(
+        select(Claim).where(Claim.case_id == case_id, Claim.status == "draft")
+        .order_by(Claim.created_at.desc()).limit(1)
+    )
+    if existing is not None:
+        # Keep what the family filled in, but take the latest animal and case details
+        # (an ear tag may have been added since). Any change needs a fresh approval.
+        fresh = build_payload(case, animal)
+        payload = {**existing.payload, "animal": fresh["animal"], "case": fresh["case"]}
+        if payload != existing.payload:
+            existing.payload = payload
+            session.commit()
+            session.refresh(existing)
+        return existing
     claim = Claim(
         claim_id=uuid.uuid4(),
         case_id=case.case_id,

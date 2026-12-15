@@ -126,6 +126,7 @@ def pull_household_records(
                 "record_id": str(v.record_id), "animal_id": str(v.animal_id),
                 "vaccine_name": v.vaccine_name, "given_on": iso(v.given_on),
                 "next_due_on": iso(v.next_due_on), "notes": v.notes, "version": v.version,
+                "created_at": iso(v.created_at),
             }
             for v in vaccs
         ],
@@ -133,7 +134,7 @@ def pull_household_records(
             {
                 "record_id": str(b.record_id), "animal_id": str(b.animal_id),
                 "event_type": b.event_type, "event_on": iso(b.event_on), "notes": b.notes,
-                "version": b.version,
+                "version": b.version, "created_at": iso(b.created_at),
             }
             for b in breeds
         ],
@@ -144,6 +145,7 @@ def pull_household_records(
                 "observed_on": iso(e.observed_on), "notes": e.notes,
                 "follow_up_on": iso(e.follow_up_on),
                 "follow_up_done_on": iso(e.follow_up_done_on), "version": e.version,
+                "created_at": iso(e.created_at),
             }
             for e in events
         ],

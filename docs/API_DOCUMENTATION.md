@@ -2,7 +2,7 @@
 
 Base path `/api/v1`. Request and response schemas: `contracts/openapi.json` (regenerate with `scripts/export_contracts.py`), or `http://localhost:8000/docs` on a running server. This table was generated from the route definitions.
 
-Every response carries an `X-Request-ID` header that matches the server log line.
+Every response carries an `X-Request-ID` header that matches the server log line. Downloaded vaccination, breeding and health records include `created_at`. `POST /api/v1/claims` returns the case's existing draft if it has one, with the latest animal and case details.
 
 **Access:** `signed in` = always needs a session token (`Authorization: Bearer`). `if REQUIRE_AUTH` = open when `REQUIRE_AUTH=false` (development default). `admin list` = phone allow-list, open while `REQUIRE_AUTH=false`. `public` = no check. `operator` = a phone in `OPERATOR_PHONES`; open only while `REQUIRE_AUTH=false` and the list is empty. `REQUIRE_AUTH` is forced on unless `APP_ENV` is `development` or `test`.
 

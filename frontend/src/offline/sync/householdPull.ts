@@ -1,3 +1,4 @@
+import { adoptHousehold } from '../../animals/activeHousehold'
 import { authStore } from '../../auth/authStore'
 import { RECORDS_PULL_MIN_GAP_MS } from '../../config'
 import { createApiClient } from '../../services/apiClient'
@@ -10,7 +11,8 @@ import { pullHouseholdRecords, type RecordsPullResult } from './recordsPull'
  */
 export interface HouseholdPullDeps {
   getToken?: () => string | null
-  listHouseholds?: (token: string) => Promise<Array<{ household_id: string }>>
+  listHouseholds?: (token: string) => Promise<Array<{ household_id: string; role?: string }>>
+  adopt?: (households: Array<{ household_id: string; role?: string }>) => Promise<void>
   pull?: (householdId: string) => Promise<RecordsPullResult>
   now?: () => number
   minGapMs?: number
@@ -35,8 +37,9 @@ export async function pullMyHouseholds(
     const households = await (
       deps.listHouseholds ??
       ((t: string) =>
-        createApiClient({ token: t }).getJson<Array<{ household_id: string }>>('/api/v1/auth/households'))
+        createApiClient({ token: t }).getJson<Array<{ household_id: string; role?: string }>>('/api/v1/auth/households'))
     )(token)
+    await (deps.adopt ?? adoptHousehold)(households)
     const pull = deps.pull ?? ((id: string) => pullHouseholdRecords(id))
     let applied = 0
     let failed = 0

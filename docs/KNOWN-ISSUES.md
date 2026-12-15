@@ -232,4 +232,13 @@ Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: savin
 - Backups are manual, unencrypted and on the same computer. Restoring stops the app for a short while.
 - The database image is built for Intel and runs under emulation on Apple Silicon.
 - Image versions follow their tags (not pinned by digest); Python packages have version ranges, not a lock file.
-- The GitHub checks, including the new release job, have never run: that needs a push.
+- The GitHub checks, including the release job, passed on their first run (2026-12-15, `pavam`).
+
+## Demo data (2026-12-15)
+- Before this, seeded animals never appeared in the app: no account belonged to their household.
+- A device that already saved its own animals keeps showing those after sign-in; clear site data before a demo.
+- After `--reset`, a device with the old data does not pick up the new records until its site data is cleared.
+- The seed commands rely on `APP_ENV` to tell a demo database from a real one.
+- Claim panel always uses the newest case and shows no list of earlier drafts.
+- Vaccination dates, breeds and case descriptions are invented; nothing here is veterinary guidance.
+- "Vet does not answer" is a command, not a button in the app (the release also does it by itself after 30 minutes).

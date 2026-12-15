@@ -1806,6 +1806,17 @@
             "title": "Animal Id",
             "type": "string"
           },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
           "event_on": {
             "anyOf": [
               {
@@ -1944,6 +1955,17 @@
             ],
             "title": "Case Id"
           },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
           "event_type": {
             "title": "Event Type",
             "type": "string"
@@ -2020,6 +2042,17 @@
           "animal_id": {
             "title": "Animal Id",
             "type": "string"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
           },
           "given_on": {
             "anyOf": [

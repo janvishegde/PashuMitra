@@ -49,6 +49,16 @@ scripts/release.sh down
 
 Settings, sign-in limits, phone certificate, backup and restore: [`docs/DEPLOYMENT.md`](./docs/DEPLOYMENT.md). API reference: [`docs/API_DOCUMENTATION.md`](./docs/API_DOCUMENTATION.md). Design: [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md). Known limits: [`docs/KNOWN-ISSUES.md`](./docs/KNOWN-ISSUES.md).
 
+## Demo data
+
+A fictional village with 12 households and 23 animals. Sign in as `+910000010001` (test code shown on screen).
+
+```bash
+scripts/release.sh demo-reset
+```
+
+Accounts, scenarios and the development-setup commands: [`docs/DEMO-DATA-AND-SCENARIOS.md`](./docs/DEMO-DATA-AND-SCENARIOS.md).
+
 ## Frontend PWA Shell
 
 The frontend PWA lives in `frontend/` (React + Vite + TypeScript + `vite-plugin-pwa`).

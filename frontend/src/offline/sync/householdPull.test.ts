@@ -13,7 +13,7 @@ describe('pullMyHouseholds', () => {
   it('pulls each household and totals what changed', async () => {
     const pull = vi.fn(async (id: string) => ok(id === 'a' ? 2 : 3))
     const r = await pullMyHouseholds({
-      getToken: () => 't', listHouseholds: async () => [{ household_id: 'a' }, { household_id: 'b' }], pull,
+      getToken: () => 't', listHouseholds: async () => [{ household_id: 'a' }, { household_id: 'b' }], pull, adopt: async () => {},
     })
     expect(r).toEqual({ ran: true, applied: 5, failed: 0 })
     expect(pull).toHaveBeenCalledTimes(2)
@@ -21,7 +21,7 @@ describe('pullMyHouseholds', () => {
   it('counts failures and keeps going', async () => {
     const pull = vi.fn(async (id: string) => (id === 'a' ? { outcome: 'failed' as const, applied: 0, skippedUnsent: 0 } : ok(1)))
     const r = await pullMyHouseholds({
-      getToken: () => 't', listHouseholds: async () => [{ household_id: 'a' }, { household_id: 'b' }], pull,
+      getToken: () => 't', listHouseholds: async () => [{ household_id: 'a' }, { household_id: 'b' }], pull, adopt: async () => {},
     })
     expect(r).toEqual({ ran: true, applied: 1, failed: 1 })
   })
@@ -31,7 +31,7 @@ describe('pullMyHouseholds', () => {
   })
   it('is throttled between runs', async () => {
     let clock = 1_000_000
-    const deps = { getToken: () => 't', listHouseholds: async () => [], now: () => clock, minGapMs: 60_000 }
+    const deps = { getToken: () => 't', listHouseholds: async () => [], adopt: async () => {}, now: () => clock, minGapMs: 60_000 }
     expect((await pullMyHouseholds(deps)).ran).toBe(true)
     clock += 30_000
     expect((await pullMyHouseholds(deps)).ran).toBe(false)

@@ -1,9 +1,10 @@
 import { liveQuery } from 'dexie'
+import { authStore } from '../../auth/authStore'
 import { db } from '../db'
 import { getQueueCounts, purgeCompleted } from '../queue'
 import { createSyncCoordinator } from './syncCoordinator'
 import { runSync } from './syncService'
-import { pullMyHouseholds } from './householdPull'
+import { pullMyHouseholds, resetHouseholdPullThrottle } from './householdPull'
 import { pullVets } from './vetPull'
 
 const COMPLETED_RETENTION_MS = 7 * 24 * 60 * 60_000
@@ -45,7 +46,18 @@ export const defaultSyncCoordinator = createSyncCoordinator({
       if (document.visibilityState === 'visible' && navigator.onLine) onOnline()
     }
     document.addEventListener('visibilitychange', onVisible)
+    // Signing in: send what is waiting and fetch the household's records straight away.
+    let token = authStore.getToken()
+    const stopAuth = authStore.subscribe(() => {
+      const next = authStore.getToken()
+      if (next && next !== token) {
+        resetHouseholdPullThrottle()
+        onOnline()
+      }
+      token = next
+    })
     return () => {
+      stopAuth()
       document.removeEventListener('visibilitychange', onVisible)
       window.removeEventListener('online', onOnline)
       window.removeEventListener('offline', onOffline)
