@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test'
 // Proves: an animal saved offline is sent automatically when the connection returns,
 // with no tap on "send now", and really exists on the server afterwards.
 test('saves offline, then syncs by itself when back online', async ({ page, context, request }) => {
-  const health = await request.get('http://localhost:8000/health').catch(() => null)
+  const health = await request.get('/health').catch(() => null)
   test.skip(!health || !health.ok(), 'backend is not running on :8000')
 
   await page.goto('/')

@@ -30,3 +30,7 @@ htmlcov/
 /models/
 frontend/public/models/
 !backend/app/models/
+
+# Database backups hold personal data; the local certificate is per machine.
+backups/
+*.crt

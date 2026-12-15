@@ -20,6 +20,12 @@ test('turning on notifications announces an overdue reminder once', async ({ pag
       }
     }
     ;(window as unknown as { Notification: unknown }).Notification = FakeNotification
+    // An installed app (the release build) shows them through its service worker instead.
+    if ('ServiceWorkerRegistration' in window) {
+      ServiceWorkerRegistration.prototype.showNotification = async (title, options) => {
+        calls.push({ title, body: options?.body ?? '' })
+      }
+    }
   })
   await page.goto('/')
   await page.getByRole('combobox').first().selectOption('en')

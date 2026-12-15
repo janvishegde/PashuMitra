@@ -87,3 +87,26 @@ No database migration. Two new browser tests run the request, approval, simulate
 Backend unchanged, so its tests were not run again. Screens were looked at in headless Chromium at 390 and 1440 px in English and Kannada. Browser tests were updated for the new menu names.
 
 Fonts added the same day: 308 Vitest and 43 Playwright pass again. The built app was installed in headless Chromium, the network cut and the page reloaded: all three fonts loaded and no request went to another site.
+
+## Release (2026-12-15)
+Run on the owner's Mac (Docker Desktop).
+
+| Check | Result |
+| :--- | :--- |
+| Release containers build and start on an empty database (22 migrations) | pass, after declaring `httpx` |
+| `scripts/smoke_release.sh` | pass |
+| Playwright against the release over HTTPS | 43 passed (includes the in-browser model under the content policy) |
+| Playwright against the dev server | 43 passed |
+| Offline reload of the release | pass, no policy or page errors |
+| Backup, damage, restore | counts and schema equal, damage gone; damaged file refused |
+| Phone mode from this Mac by its network address | certificate download and HTTPS pass; database and API ports closed |
+| `REQUIRE_AUTH=true` | protected routes 401; sign in, claim, sync 200 |
+| `APP_ENV=production` | test code refused (503) |
+| Faked `X-Forwarded-For` | does not dodge the sign-in limit |
+| CI backend job copied into a clean Linux container | ruff, mypy pass; 300 passed, 19 skipped, 1 xfailed |
+| CI frontend job copied into a clean Linux container | lint pass; 308 passed; build pass |
+| Live PostGIS tests from a clean Linux container | 19 passed |
+
+**Found and fixed:** `httpx` was listed only as a developer tool, so a clean install of the server crashed on start.
+
+**Not done:** no real phone, and GitHub Actions has not run.

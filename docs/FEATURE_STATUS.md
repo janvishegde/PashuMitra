@@ -19,8 +19,8 @@
 | :--- | :--- | :--- |
 | Greeting, online/sync status, counts, attention list, vaccinations, open cases | COMPLETE | From local data |
 | Household name and location | MISSING | |
-| Recent animal activity | MISSING | |
-| Quick actions | PARTIAL | Add, Ask, Emergency; others via tabs |
+| Recent animal activity | COMPLETE | Home, from local data |
+| Quick actions | COMPLETE | On Home |
 
 ## KNOW (§3C, §7)
 | Item | Status | Note |
@@ -100,4 +100,5 @@
 | Authorization and household isolation | COMPLETE (mechanism) | Forced on outside development; first-come household claim remains |
 | Authentication | MOCKED | |
 | Automated tests | COMPLETE | See TESTING_REPORT.md |
-| Deployment, backups, monitoring, HTTPS | MISSING | |
+| Containers, HTTPS, logging, health checks, backup and restore | COMPLETE / NMV | One computer and its local network; no phone tried (DEPLOYMENT.md) |
+| Public hosting, real certificate, SMS sign-in, alerting, scheduled off-site backup | MISSING | Needs a host and providers |

@@ -32,5 +32,8 @@ PostgreSQL + PostGIS
 | Schema | `backend/app/models`, `backend/app/db/migrations` |
 | Shared contracts and fixtures | `contracts/`, `shared/` |
 
+## Release
+Caddy (HTTPS, static app, proxy) in front of one API process and PostGIS, in Docker (`deploy/`). See `DEPLOYMENT.md`.
+
 ## Not present
-URL routing, service-worker background sync, object storage, vector database, message queue, app containers, hosted environment.
+URL routing, service-worker background sync, object storage, vector database, message queue, hosted environment.

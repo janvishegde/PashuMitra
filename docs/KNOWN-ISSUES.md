@@ -221,3 +221,15 @@ Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: savin
 - Menu names changed from Home, KNOW, WATCH, ACT, Ask to Home, Animals, Health, Assistant, Find a vet. "Know · Watch · Act" is under the logo on wide screens.
 - The Home photo strip and Animals grid have not been tried with a large herd.
 - New Kannada and Hindi text is my draft, not reviewed. Not tried on a real phone.
+
+## Release, phase I (2026-12-15)
+- Nothing is hosted. The release runs on one computer for phones on the same network. The certificate is self-made and must be installed on each phone; no phone has tried it yet.
+- A real (production) setup lets nobody sign in: there is no SMS provider. The demo setting lets anyone who can reach the app sign in as any number.
+- With sign-in required, records stay on the phone until the user signs in and claims the household in Settings. Until then the header keeps saying "Sign in to send", even after signing in. This needs clearer wording or an automatic step.
+- The sign-in limit (5 codes per 10 minutes) is per network address. Docker on a Mac may show every phone as the same address, so they would share it (not tried with two phones). The count is lost on restart.
+- One API process only (limit counter and expiry worker live in memory).
+- No alerting or error collection; logs are read by hand.
+- Backups are manual, unencrypted and on the same computer. Restoring stops the app for a short while.
+- The database image is built for Intel and runs under emulation on Apple Silicon.
+- Image versions follow their tags (not pinned by digest); Python packages have version ranges, not a lock file.
+- The GitHub checks, including the new release job, have never run: that needs a push.

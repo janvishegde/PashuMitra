@@ -1,0 +1,52 @@
+{
+	admin off
+	# Phones connecting by IP address send no server name; this picks the certificate for them.
+	default_sni {$SITE_HOST:localhost}
+	auto_https disable_redirects
+	skip_install_trust
+}
+
+# Plain HTTP offers only the local certificate (it is public) and sends everything else to HTTPS.
+http:// {
+	handle /pashumitra-ca.crt {
+		root * /data/caddy/pki/authorities/local
+		rewrite * /root.crt
+		header Content-Type application/x-x509-ca-cert
+		file_server
+	}
+	handle {
+		redir https://{host}:{$PUBLIC_HTTPS_PORT:8443}{uri} 307
+	}
+}
+
+{$SITE_ADDRESSES:https://localhost} {
+	# Certificates from this server's own authority: fine on a private network, not for the public.
+	tls internal
+	encode zstd gzip
+
+	@api path /api/* /health /health/*
+	handle @api {
+		request_body {
+			max_size 5MB
+		}
+		reverse_proxy api:8000
+	}
+
+	handle {
+		root * /srv
+		header {
+			Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+			X-Content-Type-Options nosniff
+			Referrer-Policy no-referrer
+			Permissions-Policy "camera=(self), microphone=(self), geolocation=(self)"
+			-Server
+		}
+		@hashed path /assets/*
+		header @hashed Cache-Control "public, max-age=31536000, immutable"
+		# The page and service worker must be checked each time, or phones keep an old version.
+		@fresh not path /assets/*
+		header @fresh Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}

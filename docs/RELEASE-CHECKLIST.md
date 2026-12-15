@@ -16,5 +16,8 @@
 - [ ] Team formally approved the architecture decisions (MV-1.2)
 
 ## Deployment
-- [ ] `docs/DEPLOYMENT.md` settings applied (HTTPS, `REQUIRE_AUTH=true`, CORS, admins)
+- [ ] `docs/DEPLOYMENT.md` settings applied (HTTPS, `REQUIRE_AUTH=true`, admins, real sign-in)
+- [ ] `scripts/smoke_release.sh` passes on the running release
+- [ ] A backup was taken and a restore tried
+- [ ] Opened and installed on a real phone
 - [ ] `docs/KNOWN-ISSUES.md` reviewed and shared with pilot users

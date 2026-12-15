@@ -12,10 +12,10 @@ Complements `MASTER-PRODUCT-ROADMAP.md`. One phase at a time; report and wait fo
 | F. ACT clarity | Request to a chosen vet (SIMULATED), plain-language case timeline, case closing, district picker, vet profile | done | |
 | G. Paravet and cooperative | Paravet view, coverage figures, authorised export | L | Role decision |
 | H. Insurance | Policy record, evidence upload | M | Real insurer requirements |
-| I. Release | App containers, hosting, HTTPS, backups, logging, first CI run | M-L | Hosting choice; approval to push |
+| I. Release | Done for one computer and its network: containers, HTTPS, logging, backup and restore. Open: first CI run on GitHub, public hosting | part done | Approval to push; a host if it should be public |
 
 ## Blocked on people or outside services (code cannot close these)
 Vet review of triage rules, sources and intervals; consented muzzle photos and thresholds; native-speaker review of Kannada and Hindi; SMS provider and budget; real vet directory with consent; insurer integration; real-phone and field testing.
 
 ## Recommendation
-B to F are done. G (paravet and cooperative) is next and needs a role decision.
+B to F are done, and I except the first GitHub run and public hosting. G (paravet and cooperative) needs a role decision.

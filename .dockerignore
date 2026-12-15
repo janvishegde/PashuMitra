@@ -1,0 +1,18 @@
+# The release images are built from the repository root. Keep secrets and local output out.
+.git
+.claude
+pashumitra
+models
+docs
+backups
+**/.env
+**/.env.*
+**/node_modules
+**/dist
+**/test-results
+**/__pycache__
+**/*.pyc
+**/*.egg-info
+**/.pytest_cache
+**/.ruff_cache
+**/.mypy_cache

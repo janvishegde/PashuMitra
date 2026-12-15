@@ -459,3 +459,5 @@ Health log and calendar added 2026-12-14: a vet should check the list of sightin
 ACT request and timeline added 2026-12-14 (MV-8.3): check with a family that "what would be shared", "who receives it" and each timeline line are understood, that nobody believes help is coming from a simulated step, and have native speakers check the Kannada and Hindi wording. Confirm the district positions.
 
 New look added 2026-12-14 (MV-8.3): the usability and accessibility review must be done on the new screens and menu names, outdoors on a low-cost phone, with native speakers checking the new Kannada and Hindi words.
+
+Release added 2026-12-15 (MV-1.3, 2.2, 12.6): on a real Android phone run `scripts/release.sh phone`, install the certificate, open and install the app, sign in and claim the household, then try airplane mode, reconnect, microphone, camera and location. Remove the certificate afterwards. Approve a push so the GitHub checks can run for the first time. Choose a host before any public use.

@@ -16,6 +16,7 @@ from app.api.sync import router as sync_router
 from app.api.vets import router as vets_router
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
+from app.core.request_log import install_request_log
 from app.core.security import SecurityHeadersMiddleware
 from app.core.worker import lifespan
 
@@ -39,6 +40,7 @@ def create_app() -> FastAPI:
             allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
             allow_headers=["Authorization", "Content-Type"],
         )
+    install_request_log(application, settings.log_level)
     application.include_router(health_router)
     application.include_router(sync_router)
     application.include_router(agent_router)

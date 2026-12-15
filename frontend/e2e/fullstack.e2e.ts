@@ -30,7 +30,7 @@ const openSettings = (page: Page) => page.getByRole('button', { name: 'Settings 
 const syncBadge = (page: Page) => page.getByRole('status', { name: /Sync status/ })
 
 test.beforeEach(async ({ request }) => {
-  const health = await request.get('http://localhost:8000/health').catch(() => null)
+  const health = await request.get('/health').catch(() => null)
   test.skip(!health || !health.ok(), 'backend is not running on :8000')
 })
 

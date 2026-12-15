@@ -37,7 +37,17 @@ scripts/setup.sh   # installs backend (./pashumitra venv) and frontend dependenc
 scripts/check.sh   # ruff, mypy, pytest, alembic head check, frontend lint/tests/build
 ```
 
-CI (`.github/workflows/ci.yml`) runs the same checks plus the live-PostGIS suite. API conventions: [`docs/15-api-conventions.md`](./docs/15-api-conventions.md).
+CI (`.github/workflows/ci.yml`) runs the same checks plus the live-PostGIS suite and a release job (builds the containers, backup and restore, browser tests over HTTPS). It has not run on GitHub yet. API conventions: [`docs/15-api-conventions.md`](./docs/15-api-conventions.md).
+
+## Release (containers with HTTPS)
+
+```bash
+scripts/release.sh up       # https://localhost:8443, this computer only
+scripts/release.sh phone    # also phones on the same network
+scripts/release.sh down
+```
+
+Settings, sign-in limits, phone certificate, backup and restore: [`docs/DEPLOYMENT.md`](./docs/DEPLOYMENT.md). API reference: [`docs/API_DOCUMENTATION.md`](./docs/API_DOCUMENTATION.md). Design: [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md). Known limits: [`docs/KNOWN-ISSUES.md`](./docs/KNOWN-ISSUES.md).
 
 ## Frontend PWA Shell
 
