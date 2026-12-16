@@ -115,6 +115,7 @@ Every route is listed with its permission in [`ROLES-AND-PERMISSIONS.md`](./ROLE
 | GET, POST | `/api/v1/cooperatives` | signed in / operator | List, create |
 | PUT | `/api/v1/households/{id}/cooperative` | household owner | Choose or clear the cooperative that counts this household |
 | GET | `/api/v1/vet/inbox` | verified vet | Cases sent to this vet; no location |
+| POST | `/api/v1/vet/requests/{run_id}/answer` | the vet being asked | `{accept}`; on no, the next nearest vet is tried |
 | POST, GET | `/api/v1/cases/{id}/vet-notes` | verified vet (write) / case roles and that vet (read) | Diagnosis, treatment, follow-up notes written by the vet |
 
 ## transport
