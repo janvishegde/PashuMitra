@@ -33,7 +33,7 @@ def _phone(n: int) -> str:
 
 
 # n, name, role, details, (latitude, longitude) of a driver's base
-_PEOPLE = (
+_PEOPLE: tuple[tuple[int, str, str, dict[str, str], tuple[float, float] | None], ...] = (
     (1, "Mahadevi (cooperative staff)", "cooperative_staff", {"cooperative_name": "Demo"}, None),
     (2, "Prakash (insurer)", "insurer",
      {"company": "DEMO Pashu Insurance", "designation": "Claims"}, None),
