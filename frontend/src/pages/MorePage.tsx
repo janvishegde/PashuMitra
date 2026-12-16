@@ -8,6 +8,7 @@ import { SettingsPanel } from '../components/SettingsPanel'
 import { SignInPanel } from '../components/SignInPanel'
 import { SupplierContactsPanel } from '../components/SupplierContactsPanel'
 import { TransportPanel } from '../components/TransportPanel'
+import { PhotoCredits } from '../components/PhotoCredits'
 import { useI18n } from '../i18n/useI18n'
 
 const HELP = [
@@ -37,6 +38,7 @@ export function MorePage({ household, onShowWelcome }: { household: boolean; onS
       ) : null}
       <SettingsPanel />
 
+      <PhotoCredits />
       <section className="card" aria-labelledby="help-heading">
         <h2 id="help-heading">{t('help.title')}</h2>
         {HELP.map(([q, a]) => (

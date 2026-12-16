@@ -305,3 +305,6 @@ Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: savin
 - At the owner's request the advertisement now appears right after every login, including for working roles and for a family with an open urgent case. Elsewhere it keeps the old rules.
 - Logging out does not remove the animals already saved on the phone; the next person on the same phone can see them.
 - Only cattle and buffalo can be recorded; the warning-sign questions cover no other species.
+
+## Demo animal photos (2026-12-16)
+- They are photos of other animals, shown only for demo animals. Breed matching is exact only for cattle with a matching photo (and partly for buffalo); Hallikar uses an old black-and-white photo of bulls.

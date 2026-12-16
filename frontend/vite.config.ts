@@ -19,7 +19,7 @@ export default defineConfig({
       manifest: pwaManifest,
       includeAssets: ['apple-touch-icon.png'],
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,txt,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,jpg,ico,txt,woff2}'],
       },
     }),
   ],

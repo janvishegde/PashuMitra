@@ -1,9 +1,9 @@
-import { animalDrawing } from './animalPicture'
+import { animalDrawing, demoPhoto } from './animalPicture'
 import { Icon } from './Icon'
 
 /** An animal's own photo, else a drawing for its species, else a paw. The name is beside it. */
-export function AnimalPhoto({ url, species, id }: { url?: string; species?: string; id?: string }) {
-  const src = url ?? animalDrawing(species, id)
+export function AnimalPhoto({ url, species, id, breed, tag }: { url?: string; species?: string; id?: string; breed?: string | null; tag?: string | null }) {
+  const src = url ?? demoPhoto(species, breed, tag) ?? animalDrawing(species, id)
   return src ? (
     <img className="animal-photo" src={src} alt="" />
   ) : (

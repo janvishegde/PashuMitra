@@ -775,6 +775,8 @@ const EN = {
   'reg.save': 'Create my account',
   'auth.logout': 'Log out',
   'auth.login': 'Log in',
+  'credits.title': 'Photo credits',
+  'credits.note': 'Demo animals use photos of other animals from Wikimedia Commons, resized.',
 } as const
 
 export type StringKey = keyof typeof EN
@@ -1541,6 +1543,8 @@ const KN: Partial<Strings> = {
   'reg.save': 'ನನ್ನ ಖಾತೆ ರಚಿಸಿ',
   'auth.logout': 'ಲಾಗ್ ಔಟ್',
   'auth.login': 'ಲಾಗ್ ಇನ್',
+  'credits.title': 'ಫೋಟೋ ಕೃಪೆ',
+  'credits.note': 'ಡೆಮೊ ಪ್ರಾಣಿಗಳಿಗೆ ವಿಕಿಮೀಡಿಯ ಕಾಮನ್ಸ್‌ನ ಬೇರೆ ಪ್ರಾಣಿಗಳ ಫೋಟೋಗಳನ್ನು ಬಳಸಲಾಗಿದೆ.',
 }
 
 /** Hindi: UNREVIEWED draft; a native speaker must review it (MV-10.3). Falls back to English. */
@@ -2305,6 +2309,8 @@ const HI: Partial<Strings> = {
   'reg.save': 'मेरा खाता बनाएँ',
   'auth.logout': 'लॉग आउट',
   'auth.login': 'लॉग इन',
+  'credits.title': 'फ़ोटो श्रेय',
+  'credits.note': 'डेमो पशुओं के लिए विकिमीडिया कॉमन्स से दूसरे पशुओं की तस्वीरें ली गई हैं।',
 }
 
 export const TRANSLATIONS: Record<Language, Partial<Strings>> = { en: EN, kn: KN, hi: HI }
