@@ -2338,6 +2338,7 @@ export function createLanguageStore(database: PashuMitraDB = db) {
   let current: Language = DEFAULT_LANGUAGE
   const listeners = new Set<() => void>()
 
+  let picked = false
   return {
     get: () => current,
     subscribe(listener: () => void) {
@@ -2351,7 +2352,8 @@ export function createLanguageStore(database: PashuMitraDB = db) {
       try {
         const opened = await ensureDbOpen(database)
         const saved = await opened.meta.get(LANGUAGE_KEY)
-        if (saved && isLanguage(saved.value)) current = saved.value
+        // A choice made while this was reading wins over what was saved before.
+      if (!picked && saved && isLanguage(saved.value)) current = saved.value
       } catch {
         /* keep default */
       }
@@ -2360,6 +2362,7 @@ export function createLanguageStore(database: PashuMitraDB = db) {
     },
     async set(lang: Language): Promise<void> {
       current = lang
+      picked = true
       listeners.forEach((l) => l())
       try {
         const opened = await ensureDbOpen(database)

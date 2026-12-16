@@ -79,3 +79,16 @@ describe('Hindi', () => {
     for (const m of Object.values(triageRules.messages)) expect(m.hi.length).toBeGreaterThan(5)
   })
 })
+
+describe('a language chosen while the saved one is still loading', () => {
+  it('is not overwritten by the older saved choice', async () => {
+    const database = createPashuMitraDB(`lang_race_${crypto.randomUUID()}`)
+    await createLanguageStore(database).set('en')
+    const store = createLanguageStore(database)
+    const loading = store.load()
+    await store.set('hi')
+    await loading
+    expect(store.get()).toBe('hi')
+    await database.delete()
+  })
+})

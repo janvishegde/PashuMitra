@@ -1,5 +1,5 @@
 import { db as defaultDb, ensureDbOpen, type PashuMitraDB } from '../offline/db'
-import { nowIsoUtc, type AnimalRecord } from '../offline/types'
+import { generateUuid, nowIsoUtc, type AnimalRecord } from '../offline/types'
 
 export const ACTIVE_HOUSEHOLD_KEY = 'household_id'
 
@@ -38,6 +38,16 @@ export async function adoptHousehold(
   const owned = households.filter((h) => h.role === 'owner')
   const pick = owned.length === 1 ? owned[0] : households.length === 1 ? households[0] : undefined
   if (pick) await setActiveHouseholdId(pick.household_id, database)
+}
+
+/**
+ * After logging out, the next person must not see the last one's animals. The phone moves to a
+ * new, empty household; nothing is deleted, and it stays put while something is still unsent.
+ */
+export async function leaveHousehold(database: PashuMitraDB = defaultDb): Promise<void> {
+  await ensureDbOpen(database)
+  const unsent = (await database.sync_queue.toArray()).some((q) => !['synced', 'completed'].includes(String(q.sync_status)))
+  if (!unsent) await setActiveHouseholdId(generateUuid(), database)
 }
 
 /** Animals of the active household only. With no active household yet, all local animals. */

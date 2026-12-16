@@ -1,4 +1,5 @@
 import { liveQuery } from 'dexie'
+import { leaveHousehold } from '../../animals/activeHousehold'
 import { authStore } from '../../auth/authStore'
 import { db } from '../db'
 import { getQueueCounts, purgeCompleted } from '../queue'
@@ -57,22 +58,26 @@ export const defaultSyncCoordinator = createSyncCoordinator({
   },
 })
 
-// Signing in happens on the login page, where the coordinator is not running, so this is watched
-// for the whole life of the app: send what is waiting and download the person's records again, so
-// what is on screen matches the server.
+/** Downloads the signed-in person's records from scratch, so the screen matches the server. */
+function downloadAgain(): void {
+  void db.meta
+    .where('key')
+    .startsWith('records_cursor:')
+    .delete()
+    .finally(() => {
+      resetHouseholdPullThrottle()
+      void pullMyHouseholds()
+      void defaultSyncCoordinator.syncNow()
+    })
+}
+
+// Signing in and out happen where the coordinator may not be running, so this is watched for the
+// whole life of the app. Also done once when the app opens already signed in.
 let signedInAs = authStore.getToken()
+if (signedInAs) downloadAgain()
 authStore.subscribe(() => {
   const next = authStore.getToken()
-  if (next && next !== signedInAs) {
-    void db.meta
-      .where('key')
-      .startsWith('records_cursor:')
-      .delete()
-      .finally(() => {
-        resetHouseholdPullThrottle()
-        void pullMyHouseholds()
-        void defaultSyncCoordinator.syncNow()
-      })
-  }
+  if (next && next !== signedInAs) downloadAgain()
+  else if (!next && signedInAs) void leaveHousehold()
   signedInAs = next
 })

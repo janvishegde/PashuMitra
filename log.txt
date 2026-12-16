@@ -1173,3 +1173,5 @@ Backend 194 passed + 9 skipped + 1 xfail. NOT built: reminders, vaccination/bree
 2026-12-16  With the owner's yes, downloaded 10 Wikimedia Commons photos (640 px); 9 used (the suckling-calf one was not suitable). Shown for the demo herd only; other animals keep drawings. Credits under Settings and help.
 
 2026-12-16  Owner asked to drop the SMS code: sign-in is now username or email plus password (scrypt; migration 0028), the code endpoints are off by default. Fixed two data bugs: a phone used by one person kept showing their animals after another logged in; cases of other households were counted. Records now refresh on login and every 30 s, the cooperative view loads itself every 15 s.
+
+2026-12-16  CI's release job failed on 306b964 and 319dc66 (319dc66: language.e2e Hindi heading): a saved language still loading could overwrite a newer choice. Fixed. Also fixed stale screens: logging out now leaves that family's records off screen (nothing deleted), and a signed-in app downloads them again on opening. check.sh passed; 49 browser tests passed three times on fresh releases. Not yet run on GitHub.

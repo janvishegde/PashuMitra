@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { PASHUMITRA_DB_NAME, createPashuMitraDB, ensureDbOpen, type PashuMitraDB } from '../offline'
-import { adoptHousehold, getActiveHouseholdId, listActiveAnimals, setActiveHouseholdId } from './activeHousehold'
+import { adoptHousehold, getActiveHouseholdId, leaveHousehold, listActiveAnimals, setActiveHouseholdId } from './activeHousehold'
 import { createAnimalService } from './animalService'
 
 let db: PashuMitraDB
@@ -41,5 +41,15 @@ describe('adopting the signed-in household', () => {
     await setActiveHouseholdId('b', db)
     await adoptHousehold([{ household_id: 'a', role: 'owner' }, { household_id: 'b', role: 'member' }], db)
     expect(await getActiveHouseholdId(db)).toBe('b')
+  })
+
+  it('after logging out shows nothing, but keeps what has not been sent', async () => {
+    await createAnimalService(db).registerAnimal({ species: 'cattle' })
+    await leaveHousehold(db)
+    expect(await listActiveAnimals(db)).toHaveLength(1) // still waiting to be sent
+    await db.sync_queue.clear()
+    await leaveHousehold(db)
+    expect(await listActiveAnimals(db)).toHaveLength(0)
+    expect(await db.animals.count()).toBe(1) // nothing deleted
   })
 })
