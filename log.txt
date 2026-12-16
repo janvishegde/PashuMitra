@@ -1177,3 +1177,5 @@ Backend 194 passed + 9 skipped + 1 xfail. NOT built: reminders, vaccination/bree
 2026-12-16  CI's release job failed on 306b964 and 319dc66 (319dc66: language.e2e Hindi heading): a saved language still loading could overwrite a newer choice. Fixed. Also fixed stale screens: logging out now leaves that family's records off screen (nothing deleted), and a signed-in app downloads them again on opening. check.sh passed; 49 browser tests passed three times on fresh releases. Not yet run on GitHub.
 
 2026-12-16  Home and About for every user; insurer screen (GET /api/v1/insurer/claims, no names); SIMULATED demo history for every role (app/services/demo_activity.py); header wraps on narrow phones. check.sh passed; 52 browser tests passed on a fresh release. Not pushed.
+
+2026-12-16  Fuller Home for working roles (photo, figures, recent activity, bars, steps, a note) and more SIMULATED demo trips and vet cases. New Kannada and Hindi text unreviewed. Not pushed.

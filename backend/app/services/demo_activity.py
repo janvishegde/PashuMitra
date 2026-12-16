@@ -119,6 +119,8 @@ def _trips(session: Session, hid: uuid.UUID, driver: User, owner: User | None) -
         ("done", "delivered", "accepted", 6, 2),
         ("now", "on_the_way", "accepted", 0, 1),
         ("new", "searching", "offered", 0, 3),
+        ("older", "delivered", "accepted", 12, 1),
+        ("oldest", "delivered", "accepted", 21, 4),
     ):
         rid = _id("trip", hid, driver.user_id, key)
         when = datetime.now(UTC) - timedelta(days=days, hours=1)
@@ -164,10 +166,13 @@ def _vet_cases(session: Session, user: User) -> int:
         return 0
     animals = list(session.scalars(select(Animal).where(
         Animal.household_id == DEMO_HOUSEHOLD_IDS[2], Animal.deleted_at.is_(None))
-        .order_by(Animal.gov_tag_id).limit(2)))
+        .order_by(Animal.gov_tag_id).limit(5)))
     for animal, key, outcome, words in zip(
-        animals, ("seen", "waiting"), ("accepted", "pending"),
-        ("Limping on the front leg.", "Not eating since last evening."), strict=False,
+        animals, ("seen", "waiting", "seen2", "seen3", "waiting2"),
+        ("accepted", "pending", "accepted", "accepted", "pending"),
+        ("Limping on the front leg.", "Not eating since last evening.",
+         "Giving less milk for two days.", "A small cut near the hoof.",
+         "Coughing since this morning."), strict=False,
     ):
         case, more = _case(session, animal, f"vet-{user.user_id}-{key}",
                            "closed" if outcome == "accepted" else "open", "see_vet_soon",

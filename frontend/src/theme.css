@@ -508,3 +508,23 @@ main .welcome-languages button[aria-pressed='true'] { background: var(--primary)
 .about-roles dd { margin: 0; }
 .app-header .header-status { flex-wrap: wrap; justify-content: flex-end; max-width: 100%; }
 .session-button, .app-header .connectivity-badge { white-space: nowrap; }
+.role-hero { display: grid; gap: 1rem; background: var(--primary); color: #fff; border-radius: 1rem; overflow: hidden; }
+.role-hero img { width: 100%; height: 100%; max-height: 14rem; object-fit: cover; }
+.role-hero > div { padding: 1rem; display: grid; gap: 0.5rem; align-content: center; justify-items: start; }
+.role-hero h1, .role-hero p { color: #fff; margin: 0; }
+.role-hero .btn-primary { background: var(--amber); color: var(--amber-ink); border-color: var(--amber); }
+.role-grid { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); align-items: start; }
+.role-grid h2 { margin: 0 0 0.5rem; font-size: 1.05rem; }
+.role-feed, .role-bars { list-style: none; padding: 0; margin: 0; }
+.role-feed li { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.6rem 0; border-top: 1px solid var(--line); }
+.role-feed p { margin: 0.15rem 0 0; font-size: 0.85rem; overflow-wrap: anywhere; }
+.chip { flex-shrink: 0; max-width: 9rem; text-align: center; padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+.chip--wait { background: var(--amber-soft); color: var(--amber-text); }
+.chip--go { background: var(--sage); color: var(--primary-deep); }
+.chip--done { background: var(--primary); color: #fff; }
+.role-bars li { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 0.75rem; margin-bottom: 0.7rem; }
+.role-bar { grid-column: 1 / -1; height: 0.5rem; border-radius: 999px; background: var(--sage); overflow: hidden; }
+.role-bar > span { display: block; height: 100%; background: var(--primary); }
+.role-steps { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.5rem; }
+.role-tip { background: var(--amber-soft); }
+@media (min-width: 900px) { .role-hero { grid-template-columns: 16rem 1fr; } }

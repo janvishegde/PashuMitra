@@ -116,7 +116,7 @@ export function App() {
         ) : view !== 'household' && activeSection === 'work' ? (
           <WorkPage view={view} />
         ) : view !== 'household' && activeSection !== 'more' ? (
-          <RoleHomePage view={view} onOpenWork={() => setActiveSection('work')} />
+          <RoleHomePage key={view} view={view} onOpenWork={() => setActiveSection('work')} />
         ) : activeSection === 'home' ? (
           <HomePage onSelectSection={select} onOpenKnow={openKnow} onCheckSigns={openCheck} />
         ) : activeSection === 'know' ? (
