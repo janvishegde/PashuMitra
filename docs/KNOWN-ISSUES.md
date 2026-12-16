@@ -322,3 +322,7 @@ Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: savin
 - The administrator page shows families' names and phone numbers. Grant it only to people who run the app, with a strong password: there is no second sign-in step, and lists stop at the newest 500 rows.
 
 - An administrator's password reset shows the new password once on screen; there is no way yet for the person to change it themselves. A hidden shop listing cannot be shown again from the administrator page.
+
+- Paravet, cooperative, insurer, feed supplier and operator have no sign-up or screen now; their server routes and data remain. An operator or administrator checks requests on one screen.
+- Without GPS a family or driver still types latitude and longitude: there is no village lookup.
+- First-time details ask only name and village, so district is empty for new accounts.

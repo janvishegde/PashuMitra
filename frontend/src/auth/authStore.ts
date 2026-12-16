@@ -17,8 +17,8 @@ export interface AuthUser {
 export interface ProfileDetails {
   display_name: string
   village: string
-  taluk: string
-  district: string
+  taluk?: string
+  district?: string
   pin_code?: string
   language: string
   animals_count?: number

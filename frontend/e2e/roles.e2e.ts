@@ -42,7 +42,7 @@ test('a driver asks, the operator verifies, and nobody verifies themselves', asy
   await expect(driver.getByTestId('role-request')).toHaveCount(0)
 
   const operator = await openAs(browser, OPERATOR_PHONE)
-  await operator.getByRole('navigation').getByRole('button', { name: 'Operator' }).click()
+  await operator.getByRole('navigation').getByRole('button', { name: 'Home' }).click()
   await operator.getByRole('button', { name: 'Refresh' }).click()
   const row = operator.getByTestId('role-request').filter({ hasText: DRIVER_PHONE })
   await expect(row).toContainText('Pickup')
@@ -55,8 +55,7 @@ test('a driver asks, the operator verifies, and nobody verifies themselves', asy
   const menu = driver.getByRole('navigation')
   await expect(menu.getByRole('button', { name: 'Home' })).toBeVisible()
   await expect(menu.getByRole('button', { name: 'About' })).toBeVisible()
-  await menu.getByRole('button', { name: 'Transport driver' }).click()
-  await expect(driver.getByRole('heading', { level: 1, name: 'Transport driver' })).toBeVisible()
+  await expect(driver.getByRole('region', { name: 'Transport driver' })).toBeVisible()
   await expect(driver.getByRole('button', { name: /^animals/i })).toHaveCount(0)
   await driver.getByRole('button', { name: 'Settings and help' }).first().click()
   await expect(driver.getByText('Verified', { exact: true })).toBeVisible()

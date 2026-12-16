@@ -5,13 +5,15 @@ import type { MyRole } from './rolesStore'
  * working role gets its own screen instead. This only decides what is shown: the server refuses
  * anything a role may not do, whatever the screen says.
  */
-export const WORK_VIEWS = ['admin', 'operator', 'vet', 'driver', 'supplier', 'cooperative_staff', 'insurer'] as const
+export const WORK_VIEWS = ['admin', 'vet', 'driver', 'supplier'] as const
 export type View = 'household' | (typeof WORK_VIEWS)[number]
 
 const KEY = 'pm.view'
 
 export function viewsFor(roles: MyRole[]): View[] {
   const active = new Set(roles.filter((r) => r.status === 'active').map((r) => r.role))
+  // Checking requests is part of the administrator's screen.
+  if (active.has('operator')) active.add('admin')
   return ['household', ...WORK_VIEWS.filter((v) => active.has(v))]
 }
 

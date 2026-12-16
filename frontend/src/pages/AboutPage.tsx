@@ -1,7 +1,7 @@
 import { useI18n } from '../i18n/useI18n'
 import type { StringKey } from '../i18n/i18n'
 
-const WHO = ['farmer', 'paravet', 'vet', 'cooperative_staff', 'insurer', 'supplier', 'driver', 'operator'] as const
+const WHO = ['farmer', 'vet', 'driver', 'supplier', 'admin'] as const
 
 /** What the app is and what each kind of user does with it. The same for everyone. */
 export function AboutPage() {

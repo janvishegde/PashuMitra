@@ -12,10 +12,10 @@ import type { StringKey } from '../i18n/i18n'
 import { useRoles } from '../roles/useRoles'
 import { writeView } from '../roles/views'
 
-const KINDS = ['farmer', 'paravet', 'vet', 'cooperative_staff', 'insurer', 'supplier', 'driver'] as const
+const KINDS = ['farmer', 'vet', 'driver', 'supplier'] as const
 type Kind = (typeof KINDS)[number]
 const ICONS: Record<Kind, IconName> = {
-  farmer: 'paw', paravet: 'health', vet: 'health', cooperative_staff: 'home', insurer: 'scan', supplier: 'pin', driver: 'pin',
+  farmer: 'paw', vet: 'health', supplier: 'pin', driver: 'pin',
 }
 
 /**
@@ -37,7 +37,7 @@ export function LoginPage({ onDone }: { onDone: (skipped: boolean) => void }) {
 
   function enter() {
     markRolesAsked(userId)
-    if (isNew) writeView(kind === 'farmer' || kind === 'paravet' ? 'household' : kind)
+    if (isNew) writeView(kind === 'farmer' ? 'household' : kind)
     onDone(false)
   }
 

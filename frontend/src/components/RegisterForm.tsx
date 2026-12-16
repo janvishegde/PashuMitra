@@ -6,7 +6,7 @@ import { useI18n } from '../i18n/useI18n'
 /** The details asked the first time someone signs in. */
 export function RegisterForm({ farmer }: { farmer: boolean }) {
   const { t, lang } = useI18n()
-  const [f, setF] = useState({ name: '', village: '', taluk: '', district: '', pin: '', count: '' })
+  const [f, setF] = useState({ name: '', village: '' })
   const [mine, setMine] = useState(true)
   const [consent, setConsent] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -27,10 +27,6 @@ export function RegisterForm({ farmer }: { farmer: boolean }) {
       await authStore.register({
         display_name: f.name.trim(),
         village: f.village.trim(),
-        taluk: f.taluk.trim(),
-        district: f.district.trim(),
-        ...(f.pin ? { pin_code: f.pin } : {}),
-        ...(farmer && f.count ? { animals_count: Number(f.count) } : {}),
         language: lang,
         consent,
       })
@@ -45,17 +41,9 @@ export function RegisterForm({ farmer }: { farmer: boolean }) {
     <form className="register-form" onSubmit={(e) => void save(e)} aria-labelledby="register-heading">
       <h2 id="register-heading">{t('reg.title')}</h2>
       <label>{t('reg.name')}<input required maxLength={80} autoComplete="name" {...field('name')} /></label>
-      <div className="register-row">
-        <label>{t('reg.village')}<input required maxLength={80} {...field('village')} /></label>
-        <label>{t('reg.taluk')}<input maxLength={80} {...field('taluk')} /></label>
-      </div>
-      <div className="register-row">
-        <label>{t('reg.district')}<input required maxLength={80} {...field('district')} /></label>
-        <label>{t('reg.pin')}<input inputMode="numeric" pattern="[1-9][0-9]{5}" maxLength={6} {...field('pin')} /></label>
-      </div>
+      <label>{t('reg.village')}<input required maxLength={80} {...field('village')} /></label>
       {farmer ? (
         <>
-          <label>{t('reg.count')}<input type="number" min={0} max={10000} {...field('count')} /></label>
           <label className="check-row"><input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} />{t('reg.mine')}</label>
         </>
       ) : null}

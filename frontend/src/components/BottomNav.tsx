@@ -20,9 +20,8 @@ const NAV_ITEMS: ReadonlyArray<{ id: NavSection; label: StringKey; icon: IconNam
   { id: 'about', label: 'nav.about', icon: 'list' },
 ]
 
-const workItems = (work: string): typeof NAV_ITEMS => [
+const workItems = (): typeof NAV_ITEMS => [
   { id: 'home', label: 'nav.home', icon: 'home' },
-  { id: 'work', label: `role.${work}` as StringKey, icon: 'pin' },
   { id: 'about', label: 'nav.about', icon: 'list' },
 ]
 
@@ -39,7 +38,7 @@ export function BottomNav({ work, activeSection, onSelectSection }: BottomNavPro
         </span>
       </div>
       <nav className="bottom-nav" aria-label={t('nav.aria')}>
-        {(work ? workItems(work) : NAV_ITEMS).map((item) => {
+        {(work ? workItems() : NAV_ITEMS).map((item) => {
           const isActive = activeSection === item.id
           return (
             <button

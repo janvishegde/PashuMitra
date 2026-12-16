@@ -10,7 +10,6 @@ import { KnowPage, type KnowTarget } from './pages/KnowPage'
 import { MorePage } from './pages/MorePage'
 import { WelcomePage } from './pages/WelcomePage'
 import { LoginPage } from './pages/LoginPage'
-import { WorkPage } from './pages/WorkPage'
 import { AboutPage } from './pages/AboutPage'
 import { RoleHomePage } from './pages/RoleHomePage'
 import { authStore } from './auth/authStore'
@@ -18,7 +17,7 @@ import { useRoles } from './roles/useRoles'
 import { pickView, readView, viewsFor, writeView, type View } from './roles/views'
 import { OffersPanel } from './components/OffersPanel'
 import { useLiveRecords } from './data/useLiveRecords'
-import { isUrgentOpen } from './offers/offersLogic'
+import { firstLoginToday, isUrgentOpen } from './offers/offersLogic'
 
 const SKIP_KEY = 'pm.loginSkipped'
 function loginSkipped(): boolean {
@@ -64,7 +63,7 @@ export function App() {
     setChosenView(readView())
     setActiveSection('home')
     setLoginOpen(false)
-    setJustLoggedIn(!skipped)
+    setJustLoggedIn(!skipped && firstLoginToday(authStore.getState().user?.user_id ?? ''))
   }
   const { cases } = useLiveRecords()
   const [justLoggedIn, setJustLoggedIn] = useState(false)
@@ -113,10 +112,8 @@ export function App() {
       <main className="app-content" id="main-content">
         {activeSection === 'about' ? (
           <AboutPage />
-        ) : view !== 'household' && activeSection === 'work' ? (
-          <WorkPage view={view} />
         ) : view !== 'household' && activeSection !== 'more' ? (
-          <RoleHomePage key={view} view={view} onOpenWork={() => setActiveSection('work')} />
+          <RoleHomePage key={view} view={view} />
         ) : activeSection === 'home' ? (
           <HomePage onSelectSection={select} onOpenKnow={openKnow} onCheckSigns={openCheck} />
         ) : activeSection === 'know' ? (

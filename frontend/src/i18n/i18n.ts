@@ -592,7 +592,7 @@ const EN = {
   'role.vet': 'Veterinarian',
   'role.cooperative_staff': 'Cooperative staff',
   'role.insurer': 'Insurance company staff',
-  'role.supplier': 'Feed or medicine supplier',
+  'role.supplier': 'Medicine supplier',
   'role.driver': 'Transport driver',
   'role.janai_helper': 'JanAI Café helper',
   'role.operator': 'Operator',
@@ -886,6 +886,9 @@ const EN = {
   'adm.protected': 'Your own account and other administrators are changed only from the server.',
   'adm.download': 'Download this list',
   'adm.close': 'Close',
+  'tr.typeNumbers': 'No GPS? Type the location numbers',
+  'tr.placeAdded': 'Location added.',
+  'tr.needPlace': 'Press “Use my phone’s location” first.',
 } as const
 
 export type StringKey = keyof typeof EN
@@ -1469,7 +1472,7 @@ const KN: Partial<Strings> = {
   'role.vet': 'ಪಶುವೈದ್ಯರು',
   'role.cooperative_staff': 'ಸಹಕಾರ ಸಂಘದ ಸಿಬ್ಬಂದಿ',
   'role.insurer': 'ವಿಮಾ ಕಂಪನಿ ಸಿಬ್ಬಂದಿ',
-  'role.supplier': 'ಮೇವು ಅಥವಾ ಔಷಧ ಪೂರೈಕೆದಾರ',
+  'role.supplier': 'ಔಷಧ ಪೂರೈಕೆದಾರ',
   'role.driver': 'ಸಾರಿಗೆ ಚಾಲಕ',
   'role.janai_helper': 'ಜನಎಐ ಕೆಫೆ ಸಹಾಯಕ',
   'role.operator': 'ನಿರ್ವಾಹಕ',
@@ -1763,6 +1766,9 @@ const KN: Partial<Strings> = {
   'adm.protected': 'ನಿಮ್ಮ ಖಾತೆ ಮತ್ತು ಇತರ ಆಡಳಿತಗಾರರನ್ನು ಸರ್ವರ್‌ನಿಂದ ಮಾತ್ರ ಬದಲಿಸಬಹುದು.',
   'adm.download': 'ಈ ಪಟ್ಟಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ',
   'adm.close': 'ಮುಚ್ಚಿ',
+  'tr.typeNumbers': 'ಜಿಪಿಎಸ್ ಇಲ್ಲವೇ? ಸ್ಥಳದ ಸಂಖ್ಯೆಗಳನ್ನು ಟೈಪ್ ಮಾಡಿ',
+  'tr.placeAdded': 'ಸ್ಥಳ ಸೇರಿಸಲಾಗಿದೆ.',
+  'tr.needPlace': 'ಮೊದಲು ನಿಮ್ಮ ಫೋನ್ ಸ್ಥಳ ಬಳಸುವ ಗುಂಡಿ ಒತ್ತಿ.',
 }
 
 /** Hindi: UNREVIEWED draft; a native speaker must review it (MV-10.3). Falls back to English. */
@@ -2344,7 +2350,7 @@ const HI: Partial<Strings> = {
   'role.vet': 'पशु चिकित्सक',
   'role.cooperative_staff': 'सहकारी समिति कर्मचारी',
   'role.insurer': 'बीमा कंपनी कर्मचारी',
-  'role.supplier': 'चारा या दवा आपूर्तिकर्ता',
+  'role.supplier': 'दवा आपूर्तिकर्ता',
   'role.driver': 'परिवहन चालक',
   'role.janai_helper': 'जनएआई कैफ़े सहायक',
   'role.operator': 'ऑपरेटर',
@@ -2638,6 +2644,9 @@ const HI: Partial<Strings> = {
   'adm.protected': 'आपका खाता और अन्य प्रशासक केवल सर्वर से बदले जाते हैं।',
   'adm.download': 'यह सूची डाउनलोड करें',
   'adm.close': 'बंद करें',
+  'tr.typeNumbers': 'जीपीएस नहीं? जगह के अंक लिखें',
+  'tr.placeAdded': 'जगह जुड़ गई।',
+  'tr.needPlace': 'पहले “फ़ोन की जगह इस्तेमाल करें” दबाएँ।',
 }
 
 export const TRANSLATIONS: Record<Language, Partial<Strings>> = { en: EN, kn: KN, hi: HI }

@@ -83,6 +83,7 @@ export function TransportPanel() {
   async function submit(e: FormEvent) {
     e.preventDefault()
     setMsg(null)
+    if (!lat.trim() || !lon.trim()) return setMsg('tr.needPlace')
     try {
       await api.postJson(`/api/v1/households/${household?.household_id}/transport-requests`, {
         animal_count: Number(count),
@@ -123,14 +124,18 @@ export function TransportPanel() {
           <input required maxLength={120} value={place} onChange={(e) => setPlace(e.target.value)} />
         </label>
         <button type="button" onClick={useMyPlace}>{t('tr.useGps')}</button>
-        <label>
-          {t('tr.lat')}
-          <input required inputMode="decimal" value={lat} onChange={(e) => setLat(e.target.value)} />
-        </label>
-        <label>
-          {t('tr.lon')}
-          <input required inputMode="decimal" value={lon} onChange={(e) => setLon(e.target.value)} />
-        </label>
+        {lat && lon ? <p role="status" className="form-ok">{t('tr.placeAdded')}</p> : null}
+        <details>
+          <summary>{t('tr.typeNumbers')}</summary>
+          <label>
+            {t('tr.lat')}
+            <input inputMode="decimal" value={lat} onChange={(e) => setLat(e.target.value)} />
+          </label>
+          <label>
+            {t('tr.lon')}
+            <input inputMode="decimal" value={lon} onChange={(e) => setLon(e.target.value)} />
+          </label>
+        </details>
         <label>
           {t('tr.extra')}
           <input maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} />

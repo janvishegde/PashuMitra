@@ -5,6 +5,8 @@ import { rolesStore, type RoleForm, type RoleForms } from '../roles/rolesStore'
 import { useRoles } from '../roles/useRoles'
 import { markRolesAsked, wasRolesAsked } from '../roles/rolesAsked'
 
+const OFFERED = ['vet', 'driver', 'supplier']
+
 /**
  * Who you are besides a household. Choosing a role only sends a request: it gives no access
  * until an operator verifies the person, and farmers have nothing to set up.
@@ -31,7 +33,7 @@ export function RolesPanel({ initialRole }: { initialRole?: string } = {}) {
 
   const form: RoleForm | undefined = forms?.forms.find((f) => f.role === role)
   const taken = new Set(roles.filter((r) => r.status !== 'rejected').map((r) => r.role))
-  const choices = forms?.forms.filter((f) => !taken.has(f.role)) ?? []
+  const choices = forms?.forms.filter((f) => OFFERED.includes(f.role) && !taken.has(f.role)) ?? []
 
   const close = () => {
     markRolesAsked(userId)
@@ -82,12 +84,6 @@ export function RolesPanel({ initialRole }: { initialRole?: string } = {}) {
               <strong>{t(`role.${f.role}` as StringKey)}</strong>
             </button>
           ))}
-          {forms?.reserved.map((r) => (
-            <button key={r} type="button" className="role-card" disabled>
-              <strong>{t(`role.${r}` as StringKey)}</strong>
-              <span>{t('roles.soon')}</span>
-            </button>
-          ))}
         </div>
       ) : null}
 
@@ -106,7 +102,7 @@ export function RolesPanel({ initialRole }: { initialRole?: string } = {}) {
                   onChange={(e) => setValues({ ...values, [f.key]: e.target.value })}
                 >
                   <option value="">{t('op.choose')}</option>
-                  {f.choices.map((c) => (
+                  {f.choices.filter((c) => c !== 'feed').map((c) => (
                     <option key={c} value={c}>{t(`rolechoice.${c}` as StringKey)}</option>
                   ))}
                 </select>

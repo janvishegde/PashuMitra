@@ -108,14 +108,18 @@ export function DriverPanel() {
       </label>
       <p>{profile.has_location ? t('drv.hasPlace') : t('drv.noPlace')}</p>
       <button type="button" onClick={useGps}>{t('tr.useGps')}</button>
-      <label>
-        {t('tr.lat')}
-        <input inputMode="decimal" value={lat} onChange={(e) => setLat(e.target.value)} />
-      </label>
-      <label>
-        {t('tr.lon')}
-        <input inputMode="decimal" value={lon} onChange={(e) => setLon(e.target.value)} />
-      </label>
+      {lat && lon ? <p role="status" className="form-ok">{t('tr.placeAdded')}</p> : null}
+      <details>
+        <summary>{t('tr.typeNumbers')}</summary>
+        <label>
+          {t('tr.lat')}
+          <input inputMode="decimal" value={lat} onChange={(e) => setLat(e.target.value)} />
+        </label>
+        <label>
+          {t('tr.lon')}
+          <input inputMode="decimal" value={lon} onChange={(e) => setLon(e.target.value)} />
+        </label>
+      </details>
       <label className="check-row">
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
         <span>{t('drv.consent')}</span>

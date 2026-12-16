@@ -47,7 +47,7 @@ test('a family without a vehicle gets one driver, and the owner decides first', 
 
   const operator = await open(browser)
   await signInOnSettings(operator, OPERATOR_PHONE)
-  await operator.getByRole('navigation').getByRole('button', { name: 'Operator' }).click()
+  await operator.getByRole('navigation').getByRole('button', { name: 'Home' }).click()
   await operator.getByRole('button', { name: 'Refresh' }).click()
   const row = operator.getByTestId('role-request').filter({ hasText: DRIVER_PHONE })
   await row.getByRole('button', { name: 'Approve', exact: true }).click()
@@ -55,9 +55,9 @@ test('a family without a vehicle gets one driver, and the owner decides first', 
 
   // The driver shares a coarse base and says they can be asked.
   await driver.reload()
-  await driver.getByRole('navigation').getByRole('button', { name: 'Transport driver' }).click()
   await expect(driver.getByRole('heading', { name: /Driver: requests near you/ })).toBeVisible()
   const driverPanel = driver.getByRole('region', { name: /Driver: requests near you/ })
+  await driver.getByText('No GPS? Type the location numbers').click()
   await driver.getByLabel('Latitude').fill(LAT)
   await driver.getByLabel('Longitude').fill(LON)
   await expect(driver.getByRole('button', { name: 'Save my base' })).toBeDisabled()
@@ -79,6 +79,7 @@ test('a family without a vehicle gets one driver, and the owner decides first', 
   await owner.reload()
   await owner.getByRole('button', { name: 'Settings and help' }).first().click()
   await owner.getByLabel('Pickup place (village, landmark)').fill('Test village')
+  await owner.getByText('No GPS? Type the location numbers').click()
   await owner.getByLabel('Latitude').fill(OWNER_LAT)
   await owner.getByLabel('Longitude').fill(LON)
   await owner.getByRole('button', { name: 'Ask for a vehicle' }).click()

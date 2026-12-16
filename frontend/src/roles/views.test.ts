@@ -20,7 +20,10 @@ describe('views', () => {
     expect(pickView([role('driver')], 'household')).toBe('household')
     expect(pickView([role('driver')], 'vet')).toBe('driver')
   })
-  it('keeps a paravet in the household app', () => {
-    expect(viewsFor([role('paravet')])).toEqual(['household'])
+  it('keeps a paravet, and the roles that have no screen now, in the household app', () => {
+    expect(viewsFor([role('paravet'), role('insurer'), role('cooperative_staff')])).toEqual(['household'])
+  })
+  it('puts an operator on the administrator screen', () => {
+    expect(viewsFor([role('operator')])).toEqual(['household', 'admin'])
   })
 })

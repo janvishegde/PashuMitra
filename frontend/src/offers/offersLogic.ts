@@ -41,3 +41,16 @@ export function readDismissed(store: Pick<Storage, 'getItem'> = localStorage): n
     return null
   }
 }
+
+/** True the first time this person logs in on a given day, so the pop-up does not nag. */
+export function firstLoginToday(userId: string, now: Date = new Date()): boolean {
+  const key = `pm.offersShown.${userId}`
+  const today = now.toDateString()
+  try {
+    if (localStorage.getItem(key) === today) return false
+    localStorage.setItem(key, today)
+  } catch {
+    // storage blocked: show it
+  }
+  return true
+}

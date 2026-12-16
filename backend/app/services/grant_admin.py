@@ -3,7 +3,8 @@
     python -m app.services.grant_admin USERNAME [USERNAME ...]
     python -m app.services.grant_admin --remove USERNAME
 
-An admin also gets the operator role, so requests can be decided from the same account.
+An admin also gets the operator and cooperative roles, so requests are decided and the
+cooperative's counts seen from the same account.
 """
 
 import sys
@@ -14,6 +15,8 @@ from app.db.session import get_session_factory
 from app.models.auth import User
 from app.models.role import UserRole
 from app.services import roles as roles_service
+
+ROLES = ("admin", "operator", "cooperative_staff")
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -29,13 +32,13 @@ def main(argv: list[str] | None = None) -> None:
                 print(f"No account called {name}.")
             elif remove:
                 rows = db.scalars(select(UserRole).where(
-                    UserRole.user_id == user.user_id, UserRole.role.in_(("admin", "operator")),
+                    UserRole.user_id == user.user_id, UserRole.role.in_(ROLES),
                     UserRole.status == roles_service.ACTIVE))
                 for row in rows.all():
                     roles_service.suspend_role(db, row.role_id, actor=user, note="removed")
                 print(f"{name} is no longer an admin or operator.")
             else:
-                for role in ("admin", "operator"):
+                for role in ROLES:
                     roles_service.grant_role(db, user, role, actor=None, source="server")
                 print(f"{name} is now an admin.")
 

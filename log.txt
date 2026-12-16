@@ -1185,3 +1185,5 @@ Backend 194 passed + 9 skipped + 1 xfail. NOT built: reminders, vaccination/bree
 2026-12-16  Read-only administrator page (GET /api/v1/admin/overview). The role is given only from the server (app.services.grant_admin), is never open, and reads are logged. check.sh and 53 browser tests passed. Not pushed.
 
 2026-12-16  Administrator tools: reset a password, sign an account out, suspend or restore a role, hide a shop listing, download a list. Not on your own or another admin account; recorded in role history. check.sh and browser tests passed. Not pushed.
+
+2026-12-16  User types cut to farmer, vet, driver, medicine supplier, administrator (other roles hidden on screen, kept on the server). One page per working role; location numbers tucked away; shorter first-time details; shop pop-up on the first login of the day. check.sh and 53 browser tests passed. Not pushed.
