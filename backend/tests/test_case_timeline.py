@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, select, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.db.session import get_db
@@ -18,16 +18,17 @@ from app.models.case import Case
 from app.models.consent import Consent
 from app.models.household import Household
 from app.models.record_change import RecordChange
-from app.models.role import RoleAudit, UserRole
+from app.models.role import RoleAudit, UserRole, VetNote
 from app.models.sync_conflict import SyncConflict
 from app.models.sync_idempotency import SyncIdempotencyRecord
+from app.models.transport import TransportOffer, TransportRequest
 from app.models.vet_contact import VetContactAttempt
 
 TABLES = (
     UserRole, RoleAudit,
     Household, Animal, Case, AgentRun, VetContactAttempt, Approval, User, HouseholdMember,
     OtpChallenge, AuthSession, Consent, SyncIdempotencyRecord, SyncConflict, RecordChange,
-    VaccinationRecord, BreedingRecord, HealthEvent,
+    VaccinationRecord, BreedingRecord, HealthEvent, VetNote, TransportRequest, TransportOffer,
 )
 VET_A, VET_B = uuid.uuid4(), uuid.uuid4()
 
@@ -41,9 +42,11 @@ def env(tmp_path: Path):
         model.__table__.create(bind=engine)
     with engine.begin() as conn:
         # The real table has a PostGIS column; only the names are read here.
-        conn.execute(text("CREATE TABLE vets (vet_id CHAR(32) PRIMARY KEY, name VARCHAR)"))
+        conn.execute(text("CREATE TABLE vets (vet_id CHAR(32) PRIMARY KEY, "
+                          "name VARCHAR, user_id CHAR(32))"))
         for vet, name in ((VET_A, "Dr. A (SIMULATED)"), (VET_B, "Dr. B (SIMULATED)")):
-            conn.execute(text("INSERT INTO vets VALUES (:i, :n)"), {"i": vet.hex, "n": name})
+            conn.execute(text("INSERT INTO vets (vet_id, name) VALUES (:i, :n)"),
+                         {"i": vet.hex, "n": name})
     factory = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)
 
     def override() -> Generator[Session, None, None]:
@@ -135,6 +138,7 @@ def test_urgent_case_asks_the_chosen_vet_and_shows_a_missing_reply(env) -> None:
     assert waiting["events"][-1] == {
         "at": waiting["events"][-1]["at"], "kind": "vet_asked",
         "vet_name": "Dr. A (SIMULATED)", "by": None, "verified": None, "simulated": True,
+            "text": None,
     }
     client.post(f"/api/v1/agent/runs/{run['run_id']}/external-response",
                 json={"action_id": waiting["action_id"], "response": "no_response"})
@@ -175,3 +179,38 @@ def test_closing_a_case_stops_the_request_and_keeps_its_checklist(env) -> None:
         "requested_action_type": "vet_request_send"}).status_code == 409
     with factory() as db:
         assert db.get(Case, uuid.UUID(cid)).triage_metadata["rule_version"] == "x"
+
+
+def test_the_asked_vet_answers_and_the_family_sees_notes_and_the_vehicle(env) -> None:
+    client, factory, _, cid = env
+    _ask(client, cid, urgent_warning_signs=True, vet_id=str(VET_A))
+    phone = "+919800000001"
+    code = client.post("/api/v1/auth/otp/request", json={"phone": phone}).json()["mock_code"]
+    token = client.post("/api/v1/auth/otp/verify", json={"phone": phone, "code": code}).json()
+    vet = {"Authorization": f"Bearer {token['token']}"}
+    with factory() as db:
+        user = db.scalars(select(User).where(User.phone == phone)).one()
+        db.add(UserRole(user_id=user.user_id, role="vet", status="active", source="operator"))
+        db.execute(text("UPDATE vets SET user_id = :u WHERE vet_id = :v"),
+                   {"u": user.user_id.hex, "v": VET_A.hex})
+        case = db.get(Case, uuid.UUID(cid))
+        animal = db.get(Animal, case.animal_id)
+        db.add(VetNote(case_id=case.case_id, vet_user_id=user.user_id, kind="follow_up",
+                       text="DEMO note"))
+        db.add(TransportRequest(
+            household_id=animal.household_id, animal_count=1, pickup_label="x", pickup_lat=0,
+            pickup_lon=0, contact_phone="+910000000001", status="on_the_way",
+        ))
+        db.commit()
+    res = client.get("/api/v1/vet/inbox", headers=vet)
+    assert res.status_code == 200, res.text
+    [item] = res.json()
+    assert item["can_answer"] is True
+    url = f"/api/v1/vet/requests/{item['run_id']}/answer"
+    assert client.post(url, headers=vet, json={"accept": True}).status_code == 204
+    assert client.post(url, headers=vet, json={"accept": True}).status_code == 409
+
+    events = client.get(f"/api/v1/cases/{cid}/timeline").json()["events"]
+    kinds = [e["kind"] for e in events]
+    assert {"vet_asked", "vet_accepted", "vet_note", "trip_asked", "trip_on_the_way"} <= set(kinds)
+    assert [e["text"] for e in events if e["kind"] == "vet_note"] == ["DEMO note"]

@@ -889,6 +889,17 @@ const EN = {
   'tr.typeNumbers': 'No GPS? Type the location numbers',
   'tr.placeAdded': 'Location added.',
   'tr.needPlace': 'Press “Use my phone’s location” first.',
+  'vet.accept': 'I can help',
+  'vet.decline': 'I cannot',
+  'tl.event.vet_note': 'The vet wrote:',
+  'tl.event.trip_asked': 'A vehicle was asked for.',
+  'tl.event.trip_accepted': 'A driver accepted.',
+  'tl.event.trip_on_the_way': 'The driver is on the way.',
+  'tl.event.trip_picked_up': 'The animals are in the vehicle.',
+  'tl.event.trip_delivered': 'The animals have reached.',
+  'tl.event.trip_cancelled': 'The vehicle request was cancelled.',
+  'tl.vehicle': 'Need a vehicle?',
+  'tl.askVet': 'Ask a vet',
 } as const
 
 export type StringKey = keyof typeof EN
@@ -1769,6 +1780,17 @@ const KN: Partial<Strings> = {
   'tr.typeNumbers': 'ಜಿಪಿಎಸ್ ಇಲ್ಲವೇ? ಸ್ಥಳದ ಸಂಖ್ಯೆಗಳನ್ನು ಟೈಪ್ ಮಾಡಿ',
   'tr.placeAdded': 'ಸ್ಥಳ ಸೇರಿಸಲಾಗಿದೆ.',
   'tr.needPlace': 'ಮೊದಲು ನಿಮ್ಮ ಫೋನ್ ಸ್ಥಳ ಬಳಸುವ ಗುಂಡಿ ಒತ್ತಿ.',
+  'vet.accept': 'ನಾನು ಸಹಾಯ ಮಾಡಬಲ್ಲೆ',
+  'vet.decline': 'ನನಗೆ ಆಗುವುದಿಲ್ಲ',
+  'tl.event.vet_note': 'ಪಶುವೈದ್ಯರು ಬರೆದಿದ್ದಾರೆ:',
+  'tl.event.trip_asked': 'ವಾಹನ ಕೇಳಲಾಗಿದೆ.',
+  'tl.event.trip_accepted': 'ಚಾಲಕರು ಒಪ್ಪಿದ್ದಾರೆ.',
+  'tl.event.trip_on_the_way': 'ಚಾಲಕರು ಬರುತ್ತಿದ್ದಾರೆ.',
+  'tl.event.trip_picked_up': 'ಪ್ರಾಣಿಗಳು ವಾಹನದಲ್ಲಿವೆ.',
+  'tl.event.trip_delivered': 'ಪ್ರಾಣಿಗಳು ತಲುಪಿವೆ.',
+  'tl.event.trip_cancelled': 'ವಾಹನದ ಕೋರಿಕೆ ರದ್ದಾಗಿದೆ.',
+  'tl.vehicle': 'ವಾಹನ ಬೇಕೇ?',
+  'tl.askVet': 'ಪಶುವೈದ್ಯರನ್ನು ಕೇಳಿ',
 }
 
 /** Hindi: UNREVIEWED draft; a native speaker must review it (MV-10.3). Falls back to English. */
@@ -2647,6 +2669,17 @@ const HI: Partial<Strings> = {
   'tr.typeNumbers': 'जीपीएस नहीं? जगह के अंक लिखें',
   'tr.placeAdded': 'जगह जुड़ गई।',
   'tr.needPlace': 'पहले “फ़ोन की जगह इस्तेमाल करें” दबाएँ।',
+  'vet.accept': 'मैं मदद कर सकता हूँ',
+  'vet.decline': 'मैं नहीं कर सकता',
+  'tl.event.vet_note': 'पशु चिकित्सक ने लिखा:',
+  'tl.event.trip_asked': 'वाहन माँगा गया।',
+  'tl.event.trip_accepted': 'ड्राइवर ने हाँ कहा।',
+  'tl.event.trip_on_the_way': 'ड्राइवर रास्ते में है।',
+  'tl.event.trip_picked_up': 'पशु वाहन में हैं।',
+  'tl.event.trip_delivered': 'पशु पहुँच गए।',
+  'tl.event.trip_cancelled': 'वाहन का अनुरोध रद्द हुआ।',
+  'tl.vehicle': 'वाहन चाहिए?',
+  'tl.askVet': 'पशु चिकित्सक से पूछें',
 }
 
 export const TRANSLATIONS: Record<Language, Partial<Strings>> = { en: EN, kn: KN, hi: HI }

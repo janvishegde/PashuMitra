@@ -5,6 +5,7 @@ import {
 import { useLiveRecords } from '../data/useLiveRecords'
 import { useI18n } from '../i18n/useI18n'
 import { recordsService } from '../records/recordsService'
+import { useTick } from '../useTick'
 import { SimulatedBadge } from './SimulatedBadge'
 
 const CLOSED = new Set(['resolved', 'closed'])
@@ -35,6 +36,7 @@ export function CaseTimeline({
     mine.find((c) => c.case_id === caseId) ?? mine.find((c) => !CLOSED.has(String(c.status))) ?? mine[0]
   const id = record?.case_id
   const version = record?.version
+  const tick = useTick()
 
   useEffect(() => {
     if (!id) return
@@ -52,7 +54,7 @@ export function CaseTimeline({
       })
     return () => { live = false }
     // `version` changes when the case reaches the server, so the list catches up by itself.
-  }, [id, version, refreshKey])
+  }, [id, version, refreshKey, tick])
 
   if (!record) return null
   const shown = data?.case_id === record.case_id ? data : null
@@ -101,6 +103,7 @@ export function CaseTimeline({
               <span>
                 {t(`tl.event.${e.kind}` as never, { vet: e.vet_name ?? t('tl.aVet'), by: e.by ?? t('prof.someone') })}
                 {e.verified === false ? ` ${t('tl.unverified')}` : ''}
+                {e.text ? <q className="tl-note">{e.text}</q> : null}
               </span>
               <SimulatedBadge show={e.simulated} />
             </li>

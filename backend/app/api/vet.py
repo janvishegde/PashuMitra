@@ -7,6 +7,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.agents.orchestrator import AgentApprovalError, record_external_response
+from app.agents.state_machine import AgentTransitionError
 from app.api.auth import require_user
 from app.db.session import get_db
 from app.models.agent_run import AgentRun
@@ -15,6 +17,7 @@ from app.models.case import Case
 from app.models.role import VetNote
 from app.models.vet import Vet
 from app.models.vet_contact import VetContactAttempt
+from app.schemas.agent import AgentExternalResponseRequest
 from app.services import auth as auth_service
 from app.services.approvals import household_of_case
 from app.services.case_summary import build_case_summary
@@ -29,7 +32,12 @@ class InboxItem(BaseModel):
     outcome: str
     started_at: datetime
     simulated: bool
+    can_answer: bool
     summary: dict[str, Any]
+
+
+class AnswerIn(BaseModel):
+    accept: bool
 
 
 class NoteIn(BaseModel):
@@ -85,9 +93,42 @@ def inbox(user: User = Depends(require_user), db: Session = Depends(get_db)) -> 
                 run_id=run.run_id, case_id=run.case_id, attempt_number=attempt.attempt_number,
                 outcome=attempt.outcome, started_at=attempt.started_at,
                 simulated=attempt.is_simulated, summary=build_case_summary(db, case),
+                can_answer=_waiting(run, attempt),
             )
         )
     return out
+
+
+def _waiting(run: AgentRun, attempt: VetContactAttempt) -> bool:
+    return attempt.outcome == "pending" and run.external_response_status == "awaiting_vet"
+
+
+@router.post("/vet/requests/{run_id}/answer", status_code=204)
+def answer_request(
+    run_id: uuid.UUID,
+    body: AnswerIn,
+    user: User = Depends(require_user),
+    db: Session = Depends(get_db),
+) -> None:
+    """The vet who is being asked says yes or no. On no, the next nearest vet is tried."""
+    attempt = db.scalars(
+        select(VetContactAttempt).where(
+            VetContactAttempt.run_id == run_id,
+            VetContactAttempt.vet_id.in_(_my_vet_ids(db, user)),
+            VetContactAttempt.outcome == "pending",
+        )
+    ).first()
+    run = db.get(AgentRun, run_id)
+    if attempt is None or run is None or not _waiting(run, attempt):
+        raise HTTPException(409, "This request is not waiting for your answer.")
+    answer = AgentExternalResponseRequest(
+        action_id=(run.planned_action or {}).get("action_id", ""),
+        response="vet_accepted" if body.accept else "vet_declined",
+    )
+    try:
+        record_external_response(db, run_id, answer)
+    except (AgentApprovalError, AgentTransitionError) as exc:
+        raise HTTPException(409, str(exc)) from exc
 
 
 @router.post("/cases/{case_id}/vet-notes", response_model=NoteOut, status_code=201)

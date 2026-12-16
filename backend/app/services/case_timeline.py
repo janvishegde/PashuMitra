@@ -15,8 +15,11 @@ from sqlalchemy.orm import Session
 from app.agents.orchestrator import AGENT_SUBJECT
 from app.agents.vet_candidates import vet_names
 from app.models.agent_run import AgentRun
+from app.models.animal import Animal
 from app.models.approval import Approval
 from app.models.case import Case
+from app.models.role import VetNote
+from app.models.transport import TransportOffer, TransportRequest
 from app.models.vet_contact import VetContactAttempt
 
 CLOSED_STATUSES = ("closed", "resolved")
@@ -37,6 +40,7 @@ def _event(at: str, kind: str, **extra: Any) -> dict[str, Any]:
         "by": extra.get("by"),
         "verified": extra.get("verified"),
         "simulated": bool(extra.get("simulated", False)),
+        "text": extra.get("text"),
     }
 
 
@@ -131,6 +135,38 @@ def _state(case: Case, run: AgentRun | None) -> str:
     return "awaiting_vet" if run.external_response_status == "awaiting_vet" else "in_progress"
 
 
+def _note_events(session: Session, case: Case) -> list[dict[str, Any]]:
+    """What a vet wrote, in the vet's own words. The app never adds to it."""
+    notes = session.scalars(select(VetNote).where(VetNote.case_id == case.case_id))
+    return [_event(_iso(n.created_at), "vet_note", text=n.text) for n in notes]
+
+
+def _trip_events(session: Session, case: Case) -> list[dict[str, Any]]:
+    """Vehicles the household asked for while this case was open. Drivers are SIMULATED."""
+    animal = session.get(Animal, case.animal_id)
+    if animal is None:
+        return []
+    query = select(TransportRequest).where(
+        TransportRequest.household_id == animal.household_id,
+        TransportRequest.created_at >= case.created_at,
+    )
+    if case.status in CLOSED_STATUSES:
+        query = query.where(TransportRequest.created_at <= case.updated_at)
+    out: list[dict[str, Any]] = []
+    for trip in session.scalars(query):
+        out.append(_event(_iso(trip.created_at), "trip_asked", simulated=True))
+        accepted = session.scalars(
+            select(TransportOffer.responded_at).where(
+                TransportOffer.request_id == trip.request_id, TransportOffer.status == "accepted"
+            )
+        ).first()
+        if accepted:
+            out.append(_event(_iso(accepted), "trip_accepted", simulated=True))
+        if trip.status in ("on_the_way", "picked_up", "delivered", "cancelled"):
+            out.append(_event(_iso(trip.updated_at), f"trip_{trip.status}", simulated=True))
+    return out
+
+
 def build_case_timeline(session: Session, case: Case) -> dict[str, Any]:
     runs = list(
         session.scalars(
@@ -140,6 +176,9 @@ def build_case_timeline(session: Session, case: Case) -> dict[str, Any]:
     events = [_event(_iso(case.created_at), "recorded")]
     for run in runs:
         events.extend(_run_events(session, run))
+    events.extend(_note_events(session, case))
+    events.extend(_trip_events(session, case))
+    events.sort(key=lambda e: datetime.fromisoformat(e["at"]))
     if case.status in CLOSED_STATUSES:
         events.append(_event(_iso(case.updated_at), "closed"))
     latest = runs[-1] if runs else None

@@ -326,3 +326,8 @@ Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: savin
 - Paravet, cooperative, insurer, feed supplier and operator have no sign-up or screen now; their server routes and data remain. An operator or administrator checks requests on one screen.
 - Without GPS a family or driver still types latitude and longitude: there is no village lookup.
 - First-time details ask only name and village, so district is empty for new accounts.
+
+- The timeline shows every vehicle the household asked for while the case was open; a request is not tied to one case.
+- The vet's answer on screen reaches only urgent requests; a routine request is marked sent and the vet adds a note.
+- The vet's answer and the timeline have no browser test (a vet account must be linked to a directory entry first). Updates are by polling every 5 s, not push.
+- kn/hi timeline words are unreviewed.

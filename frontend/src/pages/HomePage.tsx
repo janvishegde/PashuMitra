@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { CaseTimeline } from '../components/CaseTimeline'
 import { NotificationCentre } from '../components/NotificationCentre'
 import type { NavSection } from '../components/AppHeader'
 import type { KnowTarget } from './KnowPage'
@@ -20,6 +22,9 @@ export function HomePage({ onSelectSection, onOpenKnow, onCheckSigns }: HomePage
   const { t, bcp47 } = useI18n()
   const { animals, cases, events, vaccinations, reminders, summary, nameOf } = useLiveRecords()
   const photos = useAnimalPhotos()
+  const [caseId, setCaseId] = useState('')
+  const [changes, setChanges] = useState(0)
+  const hasOpenCase = cases.some((c) => c.status !== 'closed' && c.status !== 'resolved')
   const note = useStatusNote()
   const attention = summary.attentionIds
   const names = attention.map(nameOf).filter(Boolean).slice(0, 2).join(' & ')
@@ -67,6 +72,16 @@ export function HomePage({ onSelectSection, onOpenKnow, onCheckSigns }: HomePage
         <p className="page-sub">{t('home.heroSub')}</p>
       </header>
 
+
+      {hasOpenCase ? (
+        <div className="stack">
+          <CaseTimeline caseId={caseId} onPick={setCaseId} refreshKey={changes} onChange={() => setChanges((n) => n + 1)} />
+          <p className="tl-answer">
+            <button type="button" className="btn-primary" onClick={() => onSelectSection('act')}>{t('tl.askVet')}</button>
+            <button type="button" onClick={() => onSelectSection('more')}>{t('tl.vehicle')}</button>
+          </p>
+        </div>
+      ) : null}
 
       <div className="voice-banner">
         <div>

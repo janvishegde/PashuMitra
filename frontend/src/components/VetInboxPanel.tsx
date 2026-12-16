@@ -4,6 +4,7 @@ import { useI18n } from '../i18n/useI18n'
 import type { StringKey } from '../i18n/i18n'
 import { useRoles } from '../roles/useRoles'
 import { createApiClient } from '../services/apiClient'
+import { useTick } from '../useTick'
 import { SimulatedBadge } from './SimulatedBadge'
 
 interface Item {
@@ -12,6 +13,7 @@ interface Item {
   attempt_number: number
   outcome: string
   simulated: boolean
+  can_answer: boolean
   summary: {
     animal: { species: string | null; name_or_label: string | null }
     farmer_observations: string
@@ -35,6 +37,7 @@ export function VetInboxPanel() {
 
   const [tick, setTick] = useState(0)
   const load = () => setTick((n) => n + 1)
+  const poll = useTick()
   useEffect(() => {
     if (!vet || !auth.token) return
     let alive = true
@@ -56,7 +59,7 @@ export function VetInboxPanel() {
     return () => {
       alive = false
     }
-  }, [vet, auth.token, tick])
+  }, [vet, auth.token, tick, poll])
 
   if (!vet) return null
 
@@ -65,6 +68,13 @@ export function VetInboxPanel() {
     await createApiClient({ token: auth.token }).postJson(`/api/v1/cases/${caseId}/vet-notes`, { kind, text })
     setText('')
     setSaved(true)
+    load()
+  }
+
+  async function answer(runId: string, accept: boolean) {
+    await createApiClient({ token: auth.token })
+      .postJson(`/api/v1/vet/requests/${runId}/answer`, { accept })
+      .catch(() => undefined) // already answered: the reload shows what happened
     load()
   }
 
@@ -81,6 +91,14 @@ export function VetInboxPanel() {
             {i.simulated ? <SimulatedBadge /> : null}
             <p>{i.summary.farmer_observations}</p>
             <p className="voice-note">{t('vet.farmer')}</p>
+            {i.can_answer ? (
+              <p className="tl-answer">
+                <button type="button" className="btn-primary" onClick={() => void answer(i.run_id, true)}>
+                  {t('vet.accept')}
+                </button>
+                <button type="button" onClick={() => void answer(i.run_id, false)}>{t('vet.decline')}</button>
+              </p>
+            ) : null}
             <h3>{t('vet.notes')}</h3>
             <ul>
               {(notes[i.case_id] ?? []).map((n) => (

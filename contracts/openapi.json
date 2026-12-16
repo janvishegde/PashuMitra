@@ -429,6 +429,19 @@
         "title": "AgentStartRequest",
         "type": "object"
       },
+      "AnswerIn": {
+        "properties": {
+          "accept": {
+            "title": "Accept",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "accept"
+        ],
+        "title": "AnswerIn",
+        "type": "object"
+      },
       "AnswerOut": {
         "properties": {
           "answer": {
@@ -1666,6 +1679,10 @@
             "title": "Attempt Number",
             "type": "integer"
           },
+          "can_answer": {
+            "title": "Can Answer",
+            "type": "boolean"
+          },
           "case_id": {
             "format": "uuid",
             "title": "Case Id",
@@ -1702,6 +1719,7 @@
           "outcome",
           "started_at",
           "simulated",
+          "can_answer",
           "summary"
         ],
         "title": "InboxItem",
@@ -3839,6 +3857,17 @@
           "simulated": {
             "title": "Simulated",
             "type": "boolean"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
           },
           "verified": {
             "anyOf": [
@@ -9850,6 +9879,69 @@
           }
         },
         "summary": "Inbox",
+        "tags": [
+          "vet"
+        ]
+      }
+    },
+    "/api/v1/vet/requests/{run_id}/answer": {
+      "post": {
+        "description": "The vet who is being asked says yes or no. On no, the next nearest vet is tried.",
+        "operationId": "answer_request_api_v1_vet_requests__run_id__answer_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Answer Request",
         "tags": [
           "vet"
         ]

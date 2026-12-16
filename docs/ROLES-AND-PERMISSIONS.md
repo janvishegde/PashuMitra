@@ -53,7 +53,7 @@ Every API route must be listed here; an unlisted route is refused and a test fai
 | `cooperatives.list` | Any signed-in user | See cooperative names | `GET /api/v1/cooperatives` |  |
 | `cooperatives.manage` | Platform role `operator` | Create a cooperative | `POST /api/v1/cooperatives` |  |
 | `household.cooperative` | Any signed-in user | Choose the cooperative a household shares with | `PUT /api/v1/households/{household_id}/cooperative` |  |
-| `vet.inbox` | Platform role `vet` | See cases sent to you | `GET /api/v1/vet/inbox` |  |
+| `vet.inbox` | Platform role `vet` | See cases sent to you | `GET /api/v1/vet/inbox`<br>`POST /api/v1/vet/requests/{run_id}/answer` |  |
 | `insurer.claims` | Platform role `insurer` | See claims families sent (no names) | `GET /api/v1/insurer/claims` |  |
 | `vet.notes.write` | Platform role `vet` | Record a diagnosis or treatment on your case | `POST /api/v1/cases/{case_id}/vet-notes` | The only place a diagnosis or treatment can appear. |
 | `vet.notes.read` | Any signed-in user | Read a case's vet notes | `GET /api/v1/cases/{case_id}/vet-notes` | Also the vet the case was sent to. |

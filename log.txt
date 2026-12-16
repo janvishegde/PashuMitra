@@ -1187,3 +1187,5 @@ Backend 194 passed + 9 skipped + 1 xfail. NOT built: reminders, vaccination/bree
 2026-12-16  Administrator tools: reset a password, sign an account out, suspend or restore a role, hide a shop listing, download a list. Not on your own or another admin account; recorded in role history. check.sh and browser tests passed. Not pushed.
 
 2026-12-16  User types cut to farmer, vet, driver, medicine supplier, administrator (other roles hidden on screen, kept on the server). One page per working role; location numbers tucked away; shorter first-time details; shop pop-up on the first login of the day. check.sh and 53 browser tests passed. Not pushed.
+
+2026-12-16  One case timeline on the farmer's Home: recorded, vet asked, vet's answer and note, vehicle asked, driver on the way; refreshes every 5 s. Vet can accept or decline (POST /api/v1/vet/requests/{run_id}/answer). Played through on the dev server; check.sh passed (362 backend, 331 frontend) and 53 browser tests. Not pushed.

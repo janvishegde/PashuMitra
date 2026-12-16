@@ -173,6 +173,7 @@ ROUTE_PERMISSIONS: dict[tuple[str, str], str] = {
     ("POST", "/api/v1/cooperatives"): "cooperatives.manage",
     ("PUT", "/api/v1/households/{household_id}/cooperative"): "household.cooperative",
     ("GET", "/api/v1/vet/inbox"): "vet.inbox",
+    ("POST", "/api/v1/vet/requests/{run_id}/answer"): "vet.inbox",
     ("GET", "/api/v1/insurer/claims"): "insurer.claims",
     ("GET", "/api/v1/admin/overview"): "admin.view",
     ("GET", "/api/v1/admin/users/{user_id}"): "admin.manage",

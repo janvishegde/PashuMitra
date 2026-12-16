@@ -10,6 +10,7 @@ export interface TimelineEvent {
   by: string | null
   verified: boolean | null
   simulated: boolean
+  text?: string | null
 }
 
 export interface CaseTimelineData {

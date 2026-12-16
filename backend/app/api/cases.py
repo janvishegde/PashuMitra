@@ -45,6 +45,7 @@ class TimelineEvent(BaseModel):
     by: str | None
     verified: bool | None
     simulated: bool
+    text: str | None = None
 
 
 class CaseTimelineOut(BaseModel):
