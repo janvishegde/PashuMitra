@@ -65,3 +65,11 @@ supplier's product is good for an animal.
 Sign in with a username and password. Demo usernames: the family owner's first name in lower case
 (`savitha`, `ramesh`, ...), and `coop`, `insurer`, `vet`, `driver1`-`driver3`, `feed`, `medicine`,
 `operator`. All use the `DEMO_PASSWORD` setting (default in `backend/app/core/config.py`).
+
+## Demo history for every role
+
+From `backend/`, to fill your own development accounts as well as the demo ones:
+
+    ../pashumitra/bin/python -m app.services.demo_activity <username> <username>
+
+Everything it adds is made up, and nobody is contacted.

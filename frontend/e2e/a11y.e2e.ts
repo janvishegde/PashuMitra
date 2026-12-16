@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 
 // Automated checks catch only part of accessibility problems. They do not replace a manual
 // screen-reader and low-literacy review (stays pending in the manual verification register).
-const TABS = ['HOME', 'ANIMALS', 'HEALTH', 'ASSISTANT', 'VET']
+const TABS = ['HOME', 'ANIMALS', 'HEALTH', 'ASSISTANT', 'VET', 'ABOUT']
 
 for (const lang of ['en', 'kn', 'hi']) {
   TABS.forEach((tab, index) => {
@@ -19,8 +19,8 @@ for (const lang of ['en', 'kn', 'hi']) {
 }
 
 // Guards the checks above: each tab position must really open a different page, otherwise
-// the axe tests would be scanning the same screen five times.
-test('tab positions open five different pages', async ({ page }) => {
+// the axe tests would be scanning the same screen six times.
+test('tab positions open six different pages', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('combobox').first().selectOption('en')
   const headings: string[] = []
@@ -28,5 +28,5 @@ test('tab positions open five different pages', async ({ page }) => {
     await page.locator('nav').last().getByRole('button').nth(i).click()
     headings.push((await page.locator('h1').first().innerText()).trim())
   }
-  expect(new Set(headings).size).toBe(5)
+  expect(new Set(headings).size).toBe(6)
 })

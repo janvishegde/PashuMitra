@@ -11,7 +11,7 @@ for (const size of SIZES) {
   test(`${size.name}: no sideways scrolling on any tab, nav usable`, async ({ page }) => {
     await page.setViewportSize({ width: size.width, height: size.height })
     await page.goto('/')
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 6; i++) {
       const nav = page.locator('nav').last()
       await nav.getByRole('button').nth(i).click()
       const overflow = await page.evaluate(

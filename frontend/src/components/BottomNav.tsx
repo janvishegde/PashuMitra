@@ -17,6 +17,13 @@ const NAV_ITEMS: ReadonlyArray<{ id: NavSection; label: StringKey; icon: IconNam
   { id: 'watch', label: 'nav.watch', icon: 'health' },
   { id: 'ask', label: 'nav.ask', icon: 'mic' },
   { id: 'act', label: 'nav.act', icon: 'pin' },
+  { id: 'about', label: 'nav.about', icon: 'list' },
+]
+
+const workItems = (work: string): typeof NAV_ITEMS => [
+  { id: 'home', label: 'nav.home', icon: 'home' },
+  { id: 'work', label: `role.${work}` as StringKey, icon: 'pin' },
+  { id: 'about', label: 'nav.about', icon: 'list' },
 ]
 
 /** A bottom bar on phones; the same buttons become the side menu on wide screens. */
@@ -32,7 +39,7 @@ export function BottomNav({ work, activeSection, onSelectSection }: BottomNavPro
         </span>
       </div>
       <nav className="bottom-nav" aria-label={t('nav.aria')}>
-        {(work ? [{ id: 'home' as NavSection, label: `role.${work}` as StringKey, icon: 'home' as IconName }] : NAV_ITEMS).map((item) => {
+        {(work ? workItems(work) : NAV_ITEMS).map((item) => {
           const isActive = activeSection === item.id
           return (
             <button

@@ -11,6 +11,8 @@ import { MorePage } from './pages/MorePage'
 import { WelcomePage } from './pages/WelcomePage'
 import { LoginPage } from './pages/LoginPage'
 import { WorkPage } from './pages/WorkPage'
+import { AboutPage } from './pages/AboutPage'
+import { RoleHomePage } from './pages/RoleHomePage'
 import { authStore } from './auth/authStore'
 import { useRoles } from './roles/useRoles'
 import { pickView, readView, viewsFor, writeView, type View } from './roles/views'
@@ -109,8 +111,12 @@ export function App() {
       />
 
       <main className="app-content" id="main-content">
-        {view !== 'household' && activeSection !== 'more' ? (
+        {activeSection === 'about' ? (
+          <AboutPage />
+        ) : view !== 'household' && activeSection === 'work' ? (
           <WorkPage view={view} />
+        ) : view !== 'household' && activeSection !== 'more' ? (
+          <RoleHomePage view={view} onOpenWork={() => setActiveSection('work')} />
         ) : activeSection === 'home' ? (
           <HomePage onSelectSection={select} onOpenKnow={openKnow} onCheckSigns={openCheck} />
         ) : activeSection === 'know' ? (

@@ -52,10 +52,14 @@ test('a driver asks, the operator verifies, and nobody verifies themselves', asy
 
   // Verified: the driver now gets the driver's screen and menu, not the animal app.
   await driver.reload()
+  const menu = driver.getByRole('navigation')
+  await expect(menu.getByRole('button', { name: 'Home' })).toBeVisible()
+  await expect(menu.getByRole('button', { name: 'About' })).toBeVisible()
+  await menu.getByRole('button', { name: 'Transport driver' }).click()
   await expect(driver.getByRole('heading', { level: 1, name: 'Transport driver' })).toBeVisible()
   await expect(driver.getByRole('button', { name: /^animals/i })).toHaveCount(0)
   await driver.getByRole('button', { name: 'Settings and help' }).first().click()
-  await expect(driver.getByText('Verified')).toBeVisible()
+  await expect(driver.getByText('Verified', { exact: true })).toBeVisible()
   await driver.context().close()
   await operator.context().close()
 })

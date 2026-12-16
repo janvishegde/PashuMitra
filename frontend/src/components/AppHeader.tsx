@@ -9,7 +9,7 @@ import { useI18n } from '../i18n/useI18n'
 import type { StringKey } from '../i18n/i18n'
 import type { View } from '../roles/views'
 
-export type NavSection = 'home' | 'know' | 'watch' | 'act' | 'ask' | 'more'
+export type NavSection = 'home' | 'know' | 'watch' | 'act' | 'ask' | 'more' | 'about' | 'work'
 
 interface AppHeaderProps {
   onLogoClick: () => void

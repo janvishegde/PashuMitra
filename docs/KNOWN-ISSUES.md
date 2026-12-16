@@ -314,3 +314,7 @@ Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: savin
 - The wrong-password and sign-up limits are kept in one server's memory.
 - Demo accounts share one password; never run demo data where others can reach it.
 - Changes made elsewhere appear within about 30 seconds (15 on the cooperative view), only when online.
+
+- Demo history (`python -m app.services.demo_activity name ...`) is made up. It is added to the seeded demo people, and to other accounts only when named; a new sign-up starts empty.
+- A family's trips are under Settings and help, not on its Home.
+- The new Home, About and insurer text in Kannada and Hindi is not reviewed.

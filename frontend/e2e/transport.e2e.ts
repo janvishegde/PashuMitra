@@ -55,6 +55,7 @@ test('a family without a vehicle gets one driver, and the owner decides first', 
 
   // The driver shares a coarse base and says they can be asked.
   await driver.reload()
+  await driver.getByRole('navigation').getByRole('button', { name: 'Transport driver' }).click()
   await expect(driver.getByRole('heading', { name: /Driver: requests near you/ })).toBeVisible()
   const driverPanel = driver.getByRole('region', { name: /Driver: requests near you/ })
   await driver.getByLabel('Latitude').fill(LAT)

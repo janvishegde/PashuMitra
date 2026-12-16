@@ -385,6 +385,9 @@ def main() -> None:
             print(f"Vet requests that got no answer (SIMULATED): {vet_does_not_answer(session)}")
         else:
             print(f"Demo rows added: {seed_demo(session)}")
+            from app.services.demo_activity import fill_demo_people
+
+            print(f"Demo activity rows added: {fill_demo_people(session)}")
     print(f"Demo sign-in: {PRESENTER_PHONE}")
 
 

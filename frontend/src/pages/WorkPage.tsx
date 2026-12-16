@@ -1,4 +1,5 @@
 import { CoopPanel } from '../components/CoopPanel'
+import { InsurerPanel } from '../components/InsurerPanel'
 import { DriverPanel } from '../components/DriverPanel'
 import { OperatorPanel } from '../components/OperatorPanel'
 import { SupplierPanel } from '../components/SupplierPanel'
@@ -18,7 +19,7 @@ export function WorkPage({ view }: { view: Exclude<View, 'household'> }) {
       {view === 'supplier' ? <SupplierPanel /> : null}
       {view === 'cooperative_staff' ? <CoopPanel /> : null}
       {view === 'operator' ? <OperatorPanel /> : null}
-      {view === 'insurer' ? <p className="card">{t('login.insurerEmpty')}</p> : null}
+      {view === 'insurer' ? <InsurerPanel /> : null}
     </section>
   )
 }

@@ -1175,3 +1175,5 @@ Backend 194 passed + 9 skipped + 1 xfail. NOT built: reminders, vaccination/bree
 2026-12-16  Owner asked to drop the SMS code: sign-in is now username or email plus password (scrypt; migration 0028), the code endpoints are off by default. Fixed two data bugs: a phone used by one person kept showing their animals after another logged in; cases of other households were counted. Records now refresh on login and every 30 s, the cooperative view loads itself every 15 s.
 
 2026-12-16  CI's release job failed on 306b964 and 319dc66 (319dc66: language.e2e Hindi heading): a saved language still loading could overwrite a newer choice. Fixed. Also fixed stale screens: logging out now leaves that family's records off screen (nothing deleted), and a signed-in app downloads them again on opening. check.sh passed; 49 browser tests passed three times on fresh releases. Not yet run on GitHub.
+
+2026-12-16  Home and About for every user; insurer screen (GET /api/v1/insurer/claims, no names); SIMULATED demo history for every role (app/services/demo_activity.py); header wraps on narrow phones. check.sh passed; 52 browser tests passed on a fresh release. Not pushed.

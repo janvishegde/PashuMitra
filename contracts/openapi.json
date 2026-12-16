@@ -1665,6 +1665,48 @@
         "title": "InboxItem",
         "type": "object"
       },
+      "InsurerClaimOut": {
+        "properties": {
+          "claim_id": {
+            "format": "uuid",
+            "title": "Claim Id",
+            "type": "string"
+          },
+          "insurer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Insurer Name"
+          },
+          "received_on": {
+            "format": "date-time",
+            "title": "Received On",
+            "type": "string"
+          },
+          "reference": {
+            "title": "Reference",
+            "type": "string"
+          },
+          "species": {
+            "title": "Species",
+            "type": "string"
+          }
+        },
+        "required": [
+          "claim_id",
+          "reference",
+          "species",
+          "insurer_name",
+          "received_on"
+        ],
+        "title": "InsurerClaimOut",
+        "type": "object"
+      },
       "LinkIn": {
         "properties": {
           "cooperative_id": {
@@ -7361,6 +7403,31 @@
         "summary": "Create Request",
         "tags": [
           "transport"
+        ]
+      }
+    },
+    "/api/v1/insurer/claims": {
+      "get": {
+        "operationId": "claims_api_v1_insurer_claims_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/InsurerClaimOut"
+                  },
+                  "title": "Response Claims Api V1 Insurer Claims Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Claims",
+        "tags": [
+          "insurer"
         ]
       }
     },
