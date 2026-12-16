@@ -286,3 +286,11 @@ Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: savin
 - The medicine-shop licence number is typed text and is not checked against any register (MV-11.2).
 - Kannada and Hindi wording for the panel, supplier and contact screens is unreviewed (MV-10.3).
 - A supplier who is later suspended keeps their approved offers visible until an operator withdraws them.
+
+## Login page and role screens (2026-12-16)
+- The screens differ by role, but the protection is the server's check, not the menu. In development with `REQUIRE_AUTH=false`, household data still syncs without signing in.
+- Sign-in is still the test code shown on screen: anyone can sign in as any number in a development demo, so this is not real access control until an SMS provider exists.
+- A farmer may skip signing in (the app must work offline). Skipping is remembered; the pop-up and transport need a sign-in and a household.
+- The insurer screen only says nothing is shared yet; there is no paravet batch view.
+- The offers pop-up hides only for an open urgent case, not for any open case (changed from the first version so families with a routine case still see it).
+- Without demo data, nobody is an operator: add a number to `OPERATOR_PHONES`.

@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
+import { createPortal } from 'react-dom'
 import { authStore } from '../auth/authStore'
 import { useI18n } from '../i18n/useI18n'
 import type { StringKey } from '../i18n/i18n'
@@ -33,7 +34,7 @@ function readDistrict(): string {
 }
 
 /**
- * A closable panel of nearby feed suppliers and veterinary medicine shops. It is an
+ * A closable pop-up of nearby feed suppliers and veterinary medicine shops. It is an
  * advertisement and says so. It chooses what to show from the district alone, never from an
  * animal or a health case, and it stays away from anything urgent, from voice input and for a
  * week after being closed. Medicine shops are listed by name only: no products or prices.
@@ -65,7 +66,12 @@ export function OffersPanel({ openCase }: { openCase: boolean }) {
       .catch(() => alive && setHousehold(null))
     api
       .getJson<string[]>('/api/v1/offers/districts')
-      .then((d) => alive && setDistricts(d))
+      .then((d) => {
+        if (!alive) return
+        setDistricts(d)
+        // only one district to choose from: no need to ask
+        if (d.length === 1) setDistrict((current) => current || d[0])
+      })
       .catch(() => undefined)
     return () => {
       alive = false
@@ -124,8 +130,9 @@ export function OffersPanel({ openCase }: { openCase: boolean }) {
     }
   }
 
-  return (
-    <aside className="offers-panel card" aria-labelledby="offers-heading">
+  // On the page body, so an animated parent cannot drag the pop-up out of view.
+  return createPortal(
+    <div role="dialog" className="offers-panel card" aria-labelledby="offers-heading">
       <div className="offers-head">
         <h2 id="offers-heading">
           <span className="offers-tag">{t('offers.ad')}</span> {t('offers.title')}
@@ -169,6 +176,7 @@ export function OffersPanel({ openCase }: { openCase: boolean }) {
       </ul>
       {msg ? <p role="status" className={msg === 'offers.err' ? 'form-error' : 'form-ok'}>{t(msg)}</p> : null}
       <p className="voice-note">{t('offers.note')}</p>
-    </aside>
+    </div>,
+    document.body,
   )
 }

@@ -18,9 +18,8 @@ recorded or checked by a person.** Sign-in code appears on screen in the demo.
 | `+910000020007` | DEMO Gokula Feeds | feed supplier (offer already approved) |
 | `+910000020008` | DEMO Kamadhenu Vet Medicals | medicine shop (listed by name only) |
 
-There is no seeded operator on purpose. With nobody holding the operator role, a development
-server lets any signed-in person verify requests, which the browser tests rely on. For a demo
-of the operator, sign in as any phone and open More.
+The demo operator is `+910000020009`: only that number can verify requests and approve offers.
+Start on the login page and choose who you are; each verified role gets its own screen.
 
 ## Story 1: a family with no vehicle (about 3 minutes)
 
@@ -40,7 +39,7 @@ Say out loud: urgent vet help is separate and is never delayed by this.
 
 ## Story 2: who sees what (about 2 minutes)
 
-Sign in as each person in turn on the same More page and show how different it is:
+Sign in as each person in turn from the login page and show how different it is:
 Savitha sees her household and transport; Ramesh cannot see her animals; Mahadevi sees only
 counts for her cooperative (groups under five are hidden); Dr. Anand sees only the cases sent
 to him and writes his own notes; a driver sees offers but never a family's animals; Gokula
@@ -49,12 +48,13 @@ Feeds sees families only after an owner approved sharing. The table to read from
 
 ## Story 3: the closable supplier panel (about 1 minute)
 
-1. As Savitha on Home: the panel is labelled *Advertisement*. Pick "DEMO District".
+1. As Ramesh on Home: the pop-up is labelled *Advertisement*. Pick "DEMO District".
 2. Feed shows Gokula; Medicine shops shows Kamadhenu with a name and place only: no product, no
    price. Both say "made-up example".
 3. Press *Ask them to contact me*: it asks before sharing, and only the owner can say yes.
 4. Close the panel with the × button: it stays away for 7 days, also after a reload.
-5. Open an animal with an open case or press the microphone: the panel is not there.
+5. A family with an open urgent case (Savitha) does not get the pop-up; use Ramesh
+   (`+910000010002`) to show it.
 
 ## What this does not show
 

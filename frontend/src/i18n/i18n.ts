@@ -754,6 +754,13 @@ const EN = {
   'sc.status.refused': 'Not shared',
   'op.offers': 'Supplier offers waiting for approval',
   'op.noOffers': 'No offers waiting.',
+  'login.title': 'Sign in to PashuMitra',
+  'login.continue': 'Continue',
+  'login.skip': 'Continue without signing in',
+  'login.viewAs': 'Use the app as',
+  'login.household': 'My animals',
+  'login.notOperator': 'This number is not an operator.',
+  'login.insurerEmpty': 'Nothing has been shared with insurers yet. This screen is not built.',
 } as const
 
 export type StringKey = keyof typeof EN
@@ -1499,6 +1506,13 @@ const KN: Partial<Strings> = {
   'sc.status.refused': 'ಹಂಚಿಕೊಂಡಿಲ್ಲ',
   'op.offers': 'ಅನುಮೋದನೆಗಾಗಿ ಕಾಯುತ್ತಿರುವ ಪೂರೈಕೆದಾರರ ಕೊಡುಗೆಗಳು',
   'op.noOffers': 'ಯಾವುದೇ ಕೊಡುಗೆ ಕಾಯುತ್ತಿಲ್ಲ.',
+  'login.title': 'ಪಶುಮಿತ್ರಕ್ಕೆ ಸೈನ್ ಇನ್ ಮಾಡಿ',
+  'login.continue': 'ಮುಂದುವರಿಸಿ',
+  'login.skip': 'ಸೈನ್ ಇನ್ ಮಾಡದೆ ಮುಂದುವರಿಸಿ',
+  'login.viewAs': 'ಆ್ಯಪ್ ಅನ್ನು ಹೀಗೆ ಬಳಸಿ',
+  'login.household': 'ನನ್ನ ಪ್ರಾಣಿಗಳು',
+  'login.notOperator': 'ಈ ಸಂಖ್ಯೆ ನಿರ್ವಾಹಕರದ್ದಲ್ಲ.',
+  'login.insurerEmpty': 'ವಿಮಾದಾರರೊಂದಿಗೆ ಇನ್ನೂ ಏನನ್ನೂ ಹಂಚಿಕೊಂಡಿಲ್ಲ. ಈ ಪರದೆ ಇನ್ನೂ ನಿರ್ಮಿಸಿಲ್ಲ.',
 }
 
 /** Hindi: UNREVIEWED draft; a native speaker must review it (MV-10.3). Falls back to English. */
@@ -2242,6 +2256,13 @@ const HI: Partial<Strings> = {
   'sc.status.refused': 'साझा नहीं किया',
   'op.offers': 'मंज़ूरी की प्रतीक्षा में आपूर्तिकर्ता प्रस्ताव',
   'op.noOffers': 'कोई प्रस्ताव प्रतीक्षा में नहीं।',
+  'login.title': 'पशुमित्र में साइन इन करें',
+  'login.continue': 'आगे बढ़ें',
+  'login.skip': 'साइन इन किए बिना आगे बढ़ें',
+  'login.viewAs': 'ऐप का उपयोग इस रूप में करें',
+  'login.household': 'मेरे पशु',
+  'login.notOperator': 'यह नंबर ऑपरेटर का नहीं है।',
+  'login.insurerEmpty': 'बीमाकर्ता के साथ अभी कुछ साझा नहीं हुआ। यह स्क्रीन अभी बनी नहीं है।',
 }
 
 export const TRANSLATIONS: Record<Language, Partial<Strings>> = { en: EN, kn: KN, hi: HI }

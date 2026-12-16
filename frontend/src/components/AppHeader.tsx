@@ -6,6 +6,8 @@ import { LanguagePicker } from './LanguagePicker'
 import { Icon } from './Icon'
 import { LogoMark } from './LogoMark'
 import { useI18n } from '../i18n/useI18n'
+import type { StringKey } from '../i18n/i18n'
+import type { View } from '../roles/views'
 
 export type NavSection = 'home' | 'know' | 'watch' | 'act' | 'ask' | 'more'
 
@@ -13,9 +15,12 @@ interface AppHeaderProps {
   onLogoClick: () => void
   onOpenMore: () => void
   moreActive: boolean
+  view: View
+  views: View[]
+  onChangeView: (view: View) => void
 }
 
-export function AppHeader({ onLogoClick, onOpenMore, moreActive }: AppHeaderProps) {
+export function AppHeader({ onLogoClick, onOpenMore, moreActive, view, views, onChangeView }: AppHeaderProps) {
   const { t } = useI18n()
   return (
     <header className="app-header">
@@ -46,6 +51,13 @@ export function AppHeader({ onLogoClick, onOpenMore, moreActive }: AppHeaderProp
         <ConnectivityBadge />
         <SyncStatusBadge />
         <LanguagePicker />
+        {views.length > 1 ? (
+          <select className="view-switch" aria-label={t('login.viewAs')} value={view} onChange={(e) => onChangeView(e.target.value as View)}>
+            {views.map((v) => (
+              <option key={v} value={v}>{v === 'household' ? t('login.household') : t(`role.${v}` as StringKey)}</option>
+            ))}
+          </select>
+        ) : null}
       </div>
       <DeadLetterPanel />
       <ConflictPanel />

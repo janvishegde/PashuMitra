@@ -1,7 +1,5 @@
 import { ConsentPanel } from '../components/ConsentPanel'
-import { CoopPanel } from '../components/CoopPanel'
 import { CooperativeLinkPanel } from '../components/CooperativeLinkPanel'
-import { DriverPanel } from '../components/DriverPanel'
 import { HouseholdPanel } from '../components/HouseholdPanel'
 import { OperatorPanel } from '../components/OperatorPanel'
 import { PermissionList } from '../components/PermissionList'
@@ -9,9 +7,7 @@ import { RolesPanel } from '../components/RolesPanel'
 import { SettingsPanel } from '../components/SettingsPanel'
 import { SignInPanel } from '../components/SignInPanel'
 import { SupplierContactsPanel } from '../components/SupplierContactsPanel'
-import { SupplierPanel } from '../components/SupplierPanel'
 import { TransportPanel } from '../components/TransportPanel'
-import { VetInboxPanel } from '../components/VetInboxPanel'
 import { useI18n } from '../i18n/useI18n'
 
 const HELP = [
@@ -22,24 +18,24 @@ const HELP = [
 ] as const
 
 /** Profile, household, privacy, help and About: everything that is not daily work. */
-export function MorePage({ onShowWelcome }: { onShowWelcome: () => void }) {
+export function MorePage({ household, onShowWelcome }: { household: boolean; onShowWelcome: () => void }) {
   const { t } = useI18n()
   return (
     <section className="more-page" aria-labelledby="more-heading">
       <h1 id="more-heading">{t('more.title')}</h1>
       <SignInPanel />
       <RolesPanel />
-      <VetInboxPanel />
-      <OperatorPanel />
-      <DriverPanel />
-      <SupplierPanel />
-      <HouseholdPanel />
-      <TransportPanel />
-      <SupplierContactsPanel />
-      <CooperativeLinkPanel />
-      <ConsentPanel />
+      {household ? (
+        <>
+          <OperatorPanel />
+          <HouseholdPanel />
+          <TransportPanel />
+          <SupplierContactsPanel />
+          <CooperativeLinkPanel />
+          <ConsentPanel />
+        </>
+      ) : null}
       <SettingsPanel />
-      <CoopPanel />
 
       <section className="card" aria-labelledby="help-heading">
         <h2 id="help-heading">{t('help.title')}</h2>

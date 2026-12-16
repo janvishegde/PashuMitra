@@ -455,9 +455,23 @@ main .welcome-languages button[aria-pressed='true'] { background: var(--primary)
 .check-row { display: flex; gap: 0.6rem; align-items: flex-start; }
 
 /* Supplier offers panel: clearly an advertisement, always closable. */
-.offers-panel { border: 1px dashed var(--line); }
+.offers-panel { position: fixed; z-index: 30; left: 0.75rem; right: 0.75rem; bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); max-width: 26rem; margin-left: auto; max-height: 60dvh; overflow-y: auto; border: 2px solid var(--primary); box-shadow: 0 12px 32px rgb(0 0 0 / 0.25); }
+@media (min-width: 900px) { .offers-panel { bottom: 1rem; } }
 .offers-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; }
 .offers-head button { min-width: 2.75rem; min-height: 2.75rem; }
 .offers-tag { display: inline-block; padding: 0.1rem 0.5rem; border-radius: 999px; background: var(--amber-soft); color: var(--amber-text); font-size: 0.8rem; font-weight: 700; }
 .offers-tabs { display: flex; gap: 0.5rem; }
 .offers-tabs button[aria-pressed='true'] { font-weight: 700; outline: 2px solid var(--primary); }
+
+/* Login page. */
+.login-page { max-width: 34rem; margin: 0 auto; padding: 1rem; display: grid; gap: 1rem; }
+.login-head { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.login-head h1 { flex: 1; font-size: 1.4rem; margin: 0; }
+.login-page fieldset { border: 0; padding: 0; margin: 0; }
+.login-page label.role-card { flex-direction: row; align-items: center; gap: 0.6rem; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface, #fff); }
+.role-card--on { outline: 2px solid var(--primary); }
+.view-switch { max-width: 11rem; min-height: 2.5rem; padding: 0.3rem 0.75rem; border: 1px solid var(--line); border-radius: 999px; background: var(--surface, #fff); font: inherit; }
+.offers-panel h2 { font-size: 1.05rem; margin: 0; }
+.offers-panel button, .offers-panel select { min-height: 2.5rem; padding: 0.4rem 0.9rem; border: 1px solid var(--line); border-radius: 999px; background: var(--surface, #fff); font: inherit; cursor: pointer; }
+.offers-panel select { width: 100%; margin-top: 0.25rem; }
+.offers-panel a { display: inline-block; padding: 0.4rem 0.9rem; border-radius: 999px; background: var(--primary); color: #fff; text-decoration: none; }

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import './theme.css'
 import { AppHeader, type NavSection } from './components/AppHeader'
 import { BottomNav } from './components/BottomNav'
@@ -9,6 +9,20 @@ import { AskPage } from './pages/AskPage'
 import { KnowPage, type KnowTarget } from './pages/KnowPage'
 import { MorePage } from './pages/MorePage'
 import { WelcomePage } from './pages/WelcomePage'
+import { LoginPage } from './pages/LoginPage'
+import { WorkPage } from './pages/WorkPage'
+import { authStore } from './auth/authStore'
+import { useRoles } from './roles/useRoles'
+import { pickView, readView, viewsFor, writeView, type View } from './roles/views'
+
+const SKIP_KEY = 'pm.loginSkipped'
+function loginSkipped(): boolean {
+  try {
+    return localStorage.getItem(SKIP_KEY) === '1'
+  } catch {
+    return false
+  }
+}
 import { hasSeenWelcome, setWelcomeSeen } from './onboarding/welcomeSeen'
 import { useI18n } from './i18n/useI18n'
 import { useReminderNotifications } from './reminders/useReminderNotifications'
@@ -20,6 +34,32 @@ export function App() {
   const [welcomed, setWelcomed] = useState(hasSeenWelcome)
   const [checkSigns, setCheckSigns] = useState(false)
   const [knowTarget, setKnowTarget] = useState<KnowTarget>()
+  const auth = useSyncExternalStore(authStore.subscribe, authStore.getState)
+  const { roles } = useRoles()
+  const [loginOpen, setLoginOpen] = useState(() => !authStore.getToken() && !loginSkipped())
+  const [lastToken, setLastToken] = useState(auth.token)
+  if (auth.token !== lastToken) {
+    setLastToken(auth.token)
+    if (!auth.token) setLoginOpen(true) // signing out returns to the login page
+  }
+  const [chosenView, setChosenView] = useState(readView)
+  const views = viewsFor(roles)
+  const view = pickView(roles, chosenView)
+  const changeView = (next: View) => {
+    writeView(next)
+    setChosenView(next)
+    setActiveSection('home')
+  }
+  const leaveLogin = (skipped: boolean) => {
+    try {
+      if (skipped) localStorage.setItem(SKIP_KEY, '1')
+    } catch {
+      // asked again next time
+    }
+    setChosenView(readView())
+    setActiveSection('home')
+    setLoginOpen(false)
+  }
   const openKnow = (target?: KnowTarget) => {
     setKnowTarget(target)
     setActiveSection('know')
@@ -42,6 +82,8 @@ export function App() {
 
   if (!welcomed) return <WelcomePage onDone={() => showWelcome(false)} />
 
+  if (loginOpen) return <LoginPage onDone={leaveLogin} />
+
   return (
     <div className="app-shell">
       <a className="skip-link" href="#main-content">{t('shell.skip')}</a>
@@ -49,10 +91,15 @@ export function App() {
         onLogoClick={() => select('home')}
         onOpenMore={() => setActiveSection('more')}
         moreActive={activeSection === 'more'}
+        view={view}
+        views={views}
+        onChangeView={changeView}
       />
 
       <main className="app-content" id="main-content">
-        {activeSection === 'home' ? (
+        {view !== 'household' && activeSection !== 'more' ? (
+          <WorkPage view={view} />
+        ) : activeSection === 'home' ? (
           <HomePage onSelectSection={select} onOpenKnow={openKnow} onCheckSigns={openCheck} />
         ) : activeSection === 'know' ? (
           <KnowPage target={knowTarget} />
@@ -63,11 +110,12 @@ export function App() {
         ) : activeSection === 'ask' ? (
           <AskPage startWithCheck={checkSigns} onFindVet={() => select('act')} />
         ) : (
-          <MorePage onShowWelcome={() => showWelcome(true)} />
+          <MorePage household={view === 'household'} onShowWelcome={() => showWelcome(true)} />
         )}
       </main>
 
       <BottomNav
+        work={view === 'household' ? undefined : view}
         activeSection={activeSection}
         onSelectSection={select}
       />

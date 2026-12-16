@@ -13,7 +13,7 @@ export default defineConfig({
     // Tests start past the first-run welcome screens; welcome.e2e.ts clears this.
     storageState: {
       cookies: [],
-      origins: [{ origin: base, localStorage: [{ name: 'pm.welcomed', value: '1' }] }],
+      origins: [{ origin: base, localStorage: [{ name: 'pm.welcomed', value: '1' }, { name: 'pm.loginSkipped', value: '1' }] }],
     },
     // The release uses its own certificate. The flag (unlike ignoreHTTPSErrors alone) also lets
     // the service worker register.

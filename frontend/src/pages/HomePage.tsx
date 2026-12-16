@@ -9,6 +9,7 @@ import { useAnimalPhotos } from '../data/useAnimalPhotos'
 import { useStatusNote } from '../data/useStatusNote'
 import { useLiveRecords } from '../data/useLiveRecords'
 import { useI18n } from '../i18n/useI18n'
+import { isUrgentOpen } from '../offers/offersLogic'
 
 interface HomePageProps {
   onSelectSection: (section: NavSection) => void
@@ -68,7 +69,7 @@ export function HomePage({ onSelectSection, onOpenKnow, onCheckSigns }: HomePage
         <p className="page-sub">{t('home.heroSub')}</p>
       </header>
 
-      <OffersPanel openCase={summary.activeCases > 0} />
+      <OffersPanel openCase={cases.some(isUrgentOpen)} />
 
       <div className="voice-banner">
         <div>

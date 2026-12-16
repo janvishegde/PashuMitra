@@ -1,13 +1,12 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
 
 // Two people on a running server: one asks to be a driver, another (the operator) verifies them.
-// The server is in development with no operator list, so any signed-in person may verify, but
-// never their own request. Needs the backend; skipped otherwise.
+// Needs the backend with the made-up demo data (SEED_DEMO=true), which has one operator.
 test.describe.configure({ mode: 'serial' })
 
 const stamp = String(Date.now())
 const DRIVER_PHONE = `96${stamp.slice(-8)}`
-const OPERATOR_PHONE = `95${stamp.slice(-8)}`
+const OPERATOR_PHONE = '+910000020009' // the made-up demo operator (SEED_DEMO=true)
 
 async function openAs(browser: Browser, phone: string): Promise<Page> {
   const { baseURL, storageState } = test.info().project.use
@@ -43,14 +42,11 @@ test('a driver asks, the operator verifies, and nobody verifies themselves', asy
   await expect(driver.getByText(/^Sent\./)).toBeVisible()
   await expect(driver.getByText(/Waiting to be verified/)).toBeVisible()
 
-  // The driver may see the operator list in an open development server, but cannot approve self.
-  const own = driver.getByTestId('role-request').filter({ hasText: DRIVER_PHONE })
-  if (await own.count()) {
-    await own.getByRole('button', { name: 'Approve', exact: true }).click()
-    await expect(driver.getByText('Could not save the decision.')).toBeVisible()
-  }
+  // Only an operator sees the list of requests.
+  await expect(driver.getByTestId('role-request')).toHaveCount(0)
 
   const operator = await openAs(browser, OPERATOR_PHONE)
+  await operator.getByRole('navigation').getByRole('button', { name: 'Operator' }).click()
   await operator.getByRole('button', { name: 'Refresh' }).click()
   const row = operator.getByTestId('role-request').filter({ hasText: DRIVER_PHONE })
   await expect(row).toContainText('Pickup')
@@ -58,7 +54,10 @@ test('a driver asks, the operator verifies, and nobody verifies themselves', asy
   await expect(operator.getByText('Decision saved.')).toBeVisible()
   await expect(row).toHaveCount(0)
 
+  // Verified: the driver now gets the driver's screen and menu, not the animal app.
   await driver.reload()
+  await expect(driver.getByRole('heading', { level: 1, name: 'Transport driver' })).toBeVisible()
+  await expect(driver.getByRole('button', { name: /^animals/i })).toHaveCount(0)
   await driver.getByRole('button', { name: 'Settings and help' }).first().click()
   await expect(driver.getByText('Verified')).toBeVisible()
   await driver.context().close()

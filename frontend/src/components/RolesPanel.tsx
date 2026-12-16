@@ -3,40 +3,25 @@ import { useI18n } from '../i18n/useI18n'
 import type { StringKey } from '../i18n/i18n'
 import { rolesStore, type RoleForm, type RoleForms } from '../roles/rolesStore'
 import { useRoles } from '../roles/useRoles'
-
-const asked = (userId: string) => `pm.rolesAsked.${userId}`
-const wasAsked = (userId: string | null) => {
-  try {
-    return userId ? localStorage.getItem(asked(userId)) === '1' : true
-  } catch {
-    return true
-  }
-}
-const markAsked = (userId: string | null) => {
-  try {
-    if (userId) localStorage.setItem(asked(userId), '1')
-  } catch {
-    // storage blocked: the chooser will simply show again
-  }
-}
+import { markRolesAsked, wasRolesAsked } from '../roles/rolesAsked'
 
 /**
  * Who you are besides a household. Choosing a role only sends a request: it gives no access
  * until an operator verifies the person, and farmers have nothing to set up.
  */
-export function RolesPanel() {
+export function RolesPanel({ initialRole }: { initialRole?: string } = {}) {
   const { t } = useI18n()
   const { signedIn, userId, roles, loaded } = useRoles()
   const [forms, setForms] = useState<RoleForms | null>(null)
-  const [asking, setAsking] = useState(false)
-  const [role, setRole] = useState<string | null>(null)
+  const [asking, setAsking] = useState(Boolean(initialRole))
+  const [role, setRole] = useState<string | null>(initialRole ?? null)
   const [values, setValues] = useState<Record<string, string>>({})
   const [agreed, setAgreed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<'roles.sent' | 'roles.failed' | null>(null)
 
   // First sign-in: ask who they are once, so nobody has to hunt for this.
-  const firstTime = signedIn && loaded && roles.length === 0 && !wasAsked(userId)
+  const firstTime = signedIn && loaded && roles.length === 0 && !wasRolesAsked(userId)
   const choosing = asking || firstTime
   useEffect(() => {
     if (choosing && !forms) void rolesStore.forms().then(setForms).catch(() => undefined)
@@ -49,7 +34,7 @@ export function RolesPanel() {
   const choices = forms?.forms.filter((f) => !taken.has(f.role)) ?? []
 
   const close = () => {
-    markAsked(userId)
+    markRolesAsked(userId)
     setAsking(false)
     setRole(null)
     setValues({})

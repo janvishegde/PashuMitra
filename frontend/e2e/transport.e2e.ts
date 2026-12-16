@@ -1,12 +1,12 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
 
 // A family without a vehicle, a nearby verified driver and an operator, in three browsers.
-// Needs the backend in development with no operator list; skipped otherwise.
+// Needs the backend with the made-up demo data (SEED_DEMO=true), which has one operator.
 test.describe.configure({ mode: 'serial' })
 
 const stamp = String(Date.now())
 const DRIVER_PHONE = `94${stamp.slice(-8)}`
-const OPERATOR_PHONE = `93${stamp.slice(-8)}`
+const OPERATOR_PHONE = '+910000020009' // the made-up demo operator (SEED_DEMO=true)
 const OWNER_PHONE = `92${stamp.slice(-8)}`
 // A different corner of the map each run, so drivers left by earlier runs are never nearby.
 const BASE = 20 + (Number(stamp.slice(-5)) / 100000) * 5
@@ -51,6 +51,7 @@ test('a family without a vehicle gets one driver, and the owner decides first', 
 
   const operator = await open(browser)
   await signInOnSettings(operator, OPERATOR_PHONE)
+  await operator.getByRole('navigation').getByRole('button', { name: 'Operator' }).click()
   await operator.getByRole('button', { name: 'Refresh' }).click()
   const row = operator.getByTestId('role-request').filter({ hasText: DRIVER_PHONE })
   await row.getByRole('button', { name: 'Approve', exact: true }).click()
@@ -58,7 +59,6 @@ test('a family without a vehicle gets one driver, and the owner decides first', 
 
   // The driver shares a coarse base and says they can be asked.
   await driver.reload()
-  await driver.getByRole('button', { name: 'Settings and help' }).first().click()
   await expect(driver.getByRole('heading', { name: /Driver: requests near you/ })).toBeVisible()
   const driverPanel = driver.getByRole('region', { name: /Driver: requests near you/ })
   await driver.getByLabel('Latitude').fill(LAT)

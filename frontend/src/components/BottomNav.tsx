@@ -5,6 +5,8 @@ import { useI18n } from '../i18n/useI18n'
 import type { StringKey } from '../i18n/i18n'
 
 interface BottomNavProps {
+  /** A working role has one screen of its own instead of the household menu. */
+  work?: string
   activeSection: NavSection
   onSelectSection: (section: NavSection) => void
 }
@@ -18,7 +20,7 @@ const NAV_ITEMS: ReadonlyArray<{ id: NavSection; label: StringKey; icon: IconNam
 ]
 
 /** A bottom bar on phones; the same buttons become the side menu on wide screens. */
-export function BottomNav({ activeSection, onSelectSection }: BottomNavProps) {
+export function BottomNav({ work, activeSection, onSelectSection }: BottomNavProps) {
   const { t } = useI18n()
   return (
     <div className="side-bar">
@@ -30,7 +32,7 @@ export function BottomNav({ activeSection, onSelectSection }: BottomNavProps) {
         </span>
       </div>
       <nav className="bottom-nav" aria-label={t('nav.aria')}>
-        {NAV_ITEMS.map((item) => {
+        {(work ? [{ id: 'home' as NavSection, label: `role.${work}` as StringKey, icon: 'home' as IconName }] : NAV_ITEMS).map((item) => {
           const isActive = activeSection === item.id
           return (
             <button

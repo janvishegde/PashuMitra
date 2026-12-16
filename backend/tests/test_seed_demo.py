@@ -53,7 +53,7 @@ def _count(db: Session, model: type) -> int:
 def test_the_dataset_has_the_planned_size_and_is_labelled(db: Session) -> None:
     demo.seed_demo(db)
     assert (_count(db, Household), _count(db, User), _count(db, Animal), _count(db, Case)) == (
-        12, 26, 23, 8,  # 18 family members and 8 made-up people holding other roles
+        12, 27, 23, 8,  # 18 family members and 9 made-up people holding other roles
     )
     assert (_count(db, VaccinationRecord), _count(db, Claim)) == (12, 2)
     states = Counter(db.scalars(select(AgentRun.current_state)))
@@ -88,12 +88,12 @@ def test_seeding_again_adds_nothing(db: Session) -> None:
     assert demo.seed_demo(db) == 0
 
 
-def test_every_role_has_a_made_up_person_and_nobody_is_operator(db: Session) -> None:
+def test_every_role_has_a_made_up_person(db: Session) -> None:
     demo.seed_demo(db)
     held = {(r.role, r.status) for r in db.scalars(select(UserRole))}
     assert {("cooperative_staff", "active"), ("insurer", "active"), ("vet", "active"),
-            ("driver", "active"), ("supplier", "active")} <= held
-    assert not {r for r, _ in held} & {"operator", "knowledge_admin"}
+            ("driver", "active"), ("supplier", "active"), ("operator", "active")} <= held
+    assert "knowledge_admin" not in {r for r, _ in held}
     offers = list(db.scalars(select(SupplierOffer)))
     assert {o.kind for o in offers} == {"feed", "medicine"} and all(o.is_demo for o in offers)
     assert all(o.headline is None for o in offers if o.kind == "medicine")
@@ -105,7 +105,7 @@ def test_an_account_made_before_seeding_is_reused(db: Session) -> None:
     db.add(User(user_id=uuid.uuid4(), phone=demo.PRESENTER_PHONE))
     db.commit()
     demo.seed_demo(db)
-    assert _count(db, User) == 26
+    assert _count(db, User) == 27
 
 
 def test_reset_restores_the_demo_and_leaves_real_rows(db: Session) -> None:

@@ -38,11 +38,9 @@ test('offers appear only for a household, are labelled, and stay closed for a we
 
   await signInAsOwner(page)
   await page.reload()
-  const panel = page.getByRole('complementary', { name: /Feed and medicine shops/ })
+  const panel = page.getByRole('dialog', { name: /Feed and medicine shops/ })
   await expect(panel).toBeVisible()
   await expect(panel.getByText('Advertisement', { exact: true })).toBeVisible()
-  await expect(panel).toContainText('Choose your district')
-
   await panel.getByLabel('Your district').selectOption('DEMO District')
   await expect(panel.getByTestId('supplier-offer')).toContainText('DEMO Gokula Cattle Feed')
   await expect(panel).toContainText('made-up example')

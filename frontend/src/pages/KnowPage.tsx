@@ -9,6 +9,7 @@ import { AnimalDetailFields } from '../components/AnimalDetailFields'
 import { AnimalListItem } from '../components/AnimalListItem'
 import { VoiceInput } from '../components/VoiceInput'
 import { useI18n } from '../i18n/useI18n'
+import { isUrgentOpen } from '../offers/offersLogic'
 import { Icon } from '../components/Icon'
 import { useLiveRecords } from '../data/useLiveRecords'
 import { useAnimalPhotos } from '../data/useAnimalPhotos'
@@ -18,7 +19,7 @@ export type KnowTarget = { to: 'add' | 'photo' } | { to: 'animal'; id: string }
 
 export function KnowPage({ target }: { target?: KnowTarget }) {
   const { t } = useI18n()
-  const { animals: all, summary, reminders } = useLiveRecords()
+  const { animals: all, cases, summary, reminders } = useLiveRecords()
   const photos = useAnimalPhotos()
   const animals = [...all].sort((a, b) => b.created_at.localeCompare(a.created_at))
   const [species, setSpecies] = useState<string>(SPECIES_OPTIONS[0])
@@ -82,7 +83,7 @@ export function KnowPage({ target }: { target?: KnowTarget }) {
         </div>
       </div>
 
-      <OffersPanel openCase={summary.activeCases > 0} />
+      <OffersPanel openCase={cases.some(isUrgentOpen)} />
 
       <div className="filters">
         <div className="search-box">

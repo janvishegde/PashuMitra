@@ -35,6 +35,7 @@ test('first run: language, what the app does, permissions, then never again', as
   await expect(page.getByText('PashuMitra is not a vet.')).toBeVisible()
   await expectAccessible(page)
   await page.getByRole('button', { name: 'Start' }).click()
+  await page.getByRole('button', { name: 'Continue without signing in' }).click()
 
   await expect(page.getByRole('navigation')).toBeVisible()
   await expectAccessible(page)
@@ -46,6 +47,7 @@ test('settings, help and About are off Home, and the welcome can be replayed', a
   await page.goto('/')
   await page.getByRole('button', { name: 'English' }).click()
   await page.getByRole('button', { name: 'Skip' }).click()
+  await page.getByRole('button', { name: 'Continue without signing in' }).click()
   await expect(page.getByRole('heading', { name: 'About PashuMitra' })).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Settings and help' }).first().click()
@@ -62,6 +64,7 @@ test('breed, sex and age are saved with the animal', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'English' }).click()
   await page.getByRole('button', { name: 'Skip' }).click()
+  await page.getByRole('button', { name: 'Continue without signing in' }).click()
   await page.locator('.bottom-nav button, .side-nav button').filter({ hasText: 'Animals' }).last().click()
   await page.getByLabel(/^name/i).fill('Ganga')
   await page.getByLabel('Breed (if known)').fill('Hallikar')

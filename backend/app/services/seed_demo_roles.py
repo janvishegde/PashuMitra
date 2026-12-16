@@ -1,9 +1,8 @@
 """Made-up people for every role, so the role screens can be shown (Phase 4).
 
 Everyone here is fictional and says so in their name. Phones are +91000002xxxx, which are not
-real numbers; sign in with one (development only) to see that role. No operator is created on
-purpose: with nobody holding it, development lets any signed-in person verify requests, which
-is what the browser tests and a first demo rely on. The presenter's phone is on the
+real numbers; sign in with one (development only) to see that role. Because a demo operator
+exists, only that number can verify requests or approve offers. The presenter's phone is on the
 cooperative list in settings.
 """
 
@@ -52,6 +51,7 @@ _PEOPLE = (
     (8, "Vetcare Shop (supplier)", "supplier",
      {"business_name": "DEMO Kamadhenu Vet Medicals (fictional)", "supplier_type": "medicine",
       "shop_area": "Kalpanapura", "phone": _phone(8), "licence_no": "DEMO-LIC-0008"}, None),
+    (9, "Operator", "operator", {}, None),
 )
 # Drivers 4 and 5 agree to be on the call list; driver 6 does not.
 _LISTED = {4, 5}
