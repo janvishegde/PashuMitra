@@ -73,3 +73,10 @@ From `backend/`, to fill your own development accounts as well as the demo ones:
     ../pashumitra/bin/python -m app.services.demo_activity <username> <username>
 
 Everything it adds is made up, and nobody is contacted.
+
+## Administrator
+
+From `backend/` (in the release: `docker compose ... exec api`):
+
+    python -m app.services.grant_admin <username>
+    python -m app.services.grant_admin --remove <username>

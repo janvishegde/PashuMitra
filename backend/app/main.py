@@ -2,6 +2,7 @@ from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.access import enforce_declared_permission
+from app.api.admin import router as admin_router
 from app.api.agent import router as agent_router
 from app.api.approvals import router as approvals_router
 from app.api.auth import router as auth_router
@@ -61,6 +62,7 @@ def create_app() -> FastAPI:
     application.include_router(cases_router)
     application.include_router(coop_router)
     application.include_router(insurer_router)
+    application.include_router(admin_router)
     application.include_router(photos_router)
     application.include_router(history_router)
     application.include_router(roles_router)

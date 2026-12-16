@@ -2171,6 +2171,22 @@
         "title": "OutbreakOut",
         "type": "object"
       },
+      "Overview": {
+        "properties": {
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/Section"
+            },
+            "title": "Sections",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sections"
+        ],
+        "title": "Overview",
+        "type": "object"
+      },
       "PendingApproval": {
         "properties": {
           "action_id": {
@@ -3185,6 +3201,43 @@
           "accepted_notice"
         ],
         "title": "RoleRequestIn",
+        "type": "object"
+      },
+      "Section": {
+        "properties": {
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "total",
+          "columns",
+          "rows"
+        ],
+        "title": "Section",
         "type": "object"
       },
       "SessionOut": {
@@ -4327,6 +4380,55 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/admin/overview": {
+      "get": {
+        "operationId": "overview_api_v1_admin_overview_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Overview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Overview",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/v1/agent/approvals/pending": {
       "get": {
         "operationId": "pending_approvals_api_v1_agent_approvals_pending_get",

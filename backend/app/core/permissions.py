@@ -32,12 +32,13 @@ PLATFORM_ROLES = (
     "supplier",
     "driver",
     "janai_helper",
+    "admin",
 )
 ALL_ROLES = HOUSEHOLD_ROLES + PLATFORM_ROLES
 
 # Roles nobody can ask for themselves: only an existing operator or the legacy allow-list
 # (OPERATOR_PHONES, KNOWLEDGE_ADMIN_PHONES, COOP_ADMIN_PHONES) can give them.
-GRANTED_ONLY_ROLES = ("operator", "knowledge_admin")
+GRANTED_ONLY_ROLES = ("operator", "knowledge_admin", "admin")
 
 
 @dataclass(frozen=True)
@@ -139,6 +140,9 @@ PERMISSIONS: dict[str, Permission] = dict(
            note="What these routes record must not come from a household."),
         _p("knowledge.manage", PLATFORM_ROLE, "Add, review and verify knowledge sources",
            platform_role="knowledge_admin"),
+        _p("admin.view", PLATFORM_ROLE, "See everything in the app (read only)",
+           platform_role="admin", strict=True,
+           note="Given only from the server. Never passwords, tokens or codes."),
         _p("coop.view", PLATFORM_ROLE, "See cooperative counts and the outbreak map",
            platform_role="cooperative_staff",
            note="Counts only; groups under five are hidden."),
@@ -167,6 +171,7 @@ ROUTE_PERMISSIONS: dict[tuple[str, str], str] = {
     ("PUT", "/api/v1/households/{household_id}/cooperative"): "household.cooperative",
     ("GET", "/api/v1/vet/inbox"): "vet.inbox",
     ("GET", "/api/v1/insurer/claims"): "insurer.claims",
+    ("GET", "/api/v1/admin/overview"): "admin.view",
     ("POST", "/api/v1/cases/{case_id}/vet-notes"): "vet.notes.write",
     ("GET", "/api/v1/cases/{case_id}/vet-notes"): "vet.notes.read",
     ("POST", "/api/v1/households/{household_id}/transport-requests"): "transport.request",

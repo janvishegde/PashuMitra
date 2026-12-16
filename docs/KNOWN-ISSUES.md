@@ -318,3 +318,5 @@ Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: savin
 - Demo history (`python -m app.services.demo_activity name ...`) is made up. It is added to the seeded demo people, and to other accounts only when named; a new sign-up starts empty.
 - A family's trips are under Settings and help, not on its Home.
 - The new Home, About and insurer text in Kannada and Hindi is not reviewed.
+
+- The administrator page shows families' names and phone numbers. Grant it only to people who run the app, with a strong password: there is no second sign-in step, and lists stop at the newest 500 rows.

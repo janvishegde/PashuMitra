@@ -45,6 +45,23 @@ interface Inbox {
 
 /** What each role sees on Home, built from what that role is already allowed to read. */
 const LOAD: Record<WorkView, (get: Get) => Promise<Home>> = {
+  admin: async (get) => {
+    const { sections } = await get<{ sections: Array<{ key: string; total: number; rows: string[][] }> }>('/api/v1/admin/overview')
+    const total = (key: string) => sections.find((s) => s.key === key)?.total ?? 0
+    const counts = (['users', 'households', 'animals', 'cases', 'trips', 'claims', 'shops'] as const).map(
+      (k) => [`adm.${k}` as StringKey, total(k)] as [StringKey, number],
+    )
+    const history = sections.find((s) => s.key === 'roleHistory')?.rows ?? []
+    return {
+      stats: counts.slice(0, 4),
+      rows: history.map(([who, role, action, by, date], i) => ({
+        id: String(i),
+        title: [{ text: who }],
+        detail: `${role} · ${action} · ${by} · ${date}`,
+      })),
+      bars: counts.map(([label, n]) => ({ label, n })),
+    }
+  },
   driver: async (get) => {
     const offers = await get<Offer[]>('/api/v1/driver/offers')
     const waiting = offers.filter((o) => o.status === 'offered')
@@ -204,6 +221,7 @@ const LOAD: Record<WorkView, (get: Get) => Promise<Home>> = {
 }
 
 const PHOTO: Record<WorkView, string> = {
+  admin: 'cattle-hf',
   driver: 'cattle-hallikar',
   vet: 'cattle-gir',
   supplier: 'cattle-jersey',

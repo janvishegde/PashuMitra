@@ -530,3 +530,8 @@ main .welcome-languages button[aria-pressed='true'] { background: var(--primary)
 @media (min-width: 900px) { .role-hero { grid-template-columns: 16rem 1fr; } }
 section[aria-labelledby='photo-heading'] label { display: grid; gap: 0.3rem; margin: 0.75rem 0; font-weight: 600; }
 .animal-form label.check-row, section[aria-labelledby='photo-heading'] label:has(input[type='checkbox']) { display: flex; align-items: center; gap: 0.6rem; }
+.admin-tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.admin-tabs button[aria-pressed='true'] { background: var(--primary); color: var(--bg); }
+.admin-table { overflow-x: auto; }
+.admin-table table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.admin-table th, .admin-table td { text-align: left; padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--line); vertical-align: top; }

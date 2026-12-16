@@ -68,6 +68,7 @@ Every API route must be listed here; an unlisted route is refused and a test fai
 | `offers.review` | Platform role `operator` | Approve or reject proposed supplier offers | `GET /api/v1/offers/review`<br>`POST /api/v1/offers/{offer_id}/decision` |  |
 | `operator.maintenance` | Platform role `operator` | Record vet outcomes and run maintenance | `POST /api/v1/agent/maintenance/expire-vet-attempts`<br>`POST /api/v1/agent/runs/{run_id}/external-response`<br>`POST /api/v1/agent/runs/{run_id}/outcome` | What these routes record must not come from a household. |
 | `knowledge.manage` | Platform role `knowledge_admin` | Add, review and verify knowledge sources | `GET /api/v1/knowledge/sources`<br>`POST /api/v1/knowledge/sources`<br>`POST /api/v1/knowledge/sources/{source_id}/document`<br>`POST /api/v1/knowledge/sources/{source_id}/review` |  |
+| `admin.view` | Platform role `admin` | See everything in the app (read only) | `GET /api/v1/admin/overview` | Given only from the server. Never passwords, tokens or codes. |
 | `coop.view` | Platform role `cooperative_staff` | See cooperative counts and the outbreak map | `GET /api/v1/coop/outbreak`<br>`GET /api/v1/coop/summary` | Counts only; groups under five are hidden. |
 
 ## Inside a household

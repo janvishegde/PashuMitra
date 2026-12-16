@@ -5,7 +5,7 @@ import type { MyRole } from './rolesStore'
  * working role gets its own screen instead. This only decides what is shown: the server refuses
  * anything a role may not do, whatever the screen says.
  */
-export const WORK_VIEWS = ['operator', 'vet', 'driver', 'supplier', 'cooperative_staff', 'insurer'] as const
+export const WORK_VIEWS = ['admin', 'operator', 'vet', 'driver', 'supplier', 'cooperative_staff', 'insurer'] as const
 export type View = 'household' | (typeof WORK_VIEWS)[number]
 
 const KEY = 'pm.view'
