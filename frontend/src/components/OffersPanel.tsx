@@ -39,7 +39,16 @@ function readDistrict(): string {
  * animal or a health case, and it stays away from anything urgent, from voice input and for a
  * week after being closed. Medicine shops are listed by name only: no products or prices.
  */
-export function OffersPanel({ openCase }: { openCase: boolean }) {
+export function OffersPanel({
+  openCase,
+  justLoggedIn,
+  onClose,
+}: {
+  openCase: boolean
+  /** Shown to every user straight after logging in, whatever else is true. */
+  justLoggedIn: boolean
+  onClose: () => void
+}) {
   const { t } = useI18n()
   const auth = useSyncExternalStore(authStore.subscribe, authStore.getState)
   const voiceActive = useSyncExternalStore(voiceActivity.subscribe, voiceActivity.getSnapshot)
@@ -69,8 +78,8 @@ export function OffersPanel({ openCase }: { openCase: boolean }) {
       .then((d) => {
         if (!alive) return
         setDistricts(d)
-        // only one district to choose from: no need to ask
-        if (d.length === 1) setDistrict((current) => current || d[0])
+        // start with a district so the pop-up is never empty; it can be changed
+        setDistrict((current) => current || (d[0] ?? ''))
       })
       .catch(() => undefined)
     return () => {
@@ -90,7 +99,7 @@ export function OffersPanel({ openCase }: { openCase: boolean }) {
     }
   }, [auth.token, tab, district])
 
-  const show = shouldShowOffers({
+  const show = justLoggedIn || shouldShowOffers({
     inHousehold: household !== null,
     openCase,
     voiceActive,
@@ -107,6 +116,7 @@ export function OffersPanel({ openCase }: { openCase: boolean }) {
       // storage blocked: it is closed for this visit only
     }
     setDismissed(until)
+    onClose()
   }
   function pick(d: string) {
     setDistrict(d)
@@ -163,7 +173,7 @@ export function OffersPanel({ openCase }: { openCase: boolean }) {
             {o.is_demo ? <span className="voice-note"> · {t('offers.demo')}</span> : null}
             {o.headline ? <p>{o.headline}</p> : null}
             <a href={`tel:${o.phone}`}>{t('tr.call')}</a>{' '}
-            {confirm === o.offer_id ? (
+            {!household ? null : confirm === o.offer_id ? (
               <>
                 <span>{t('offers.confirm')}</span>{' '}
                 <button type="button" onClick={() => void contact(o.offer_id)}>{t('offers.yes')}</button>

@@ -773,6 +773,8 @@ const EN = {
   'reg.mine': 'The animals saved on this phone are my family\'s, and I approve things for them.',
   'reg.consent': 'I agree that PashuMitra may keep these details for my account.',
   'reg.save': 'Create my account',
+  'auth.logout': 'Log out',
+  'auth.login': 'Log in',
 } as const
 
 export type StringKey = keyof typeof EN
@@ -1537,6 +1539,8 @@ const KN: Partial<Strings> = {
   'reg.mine': 'ಈ ಫೋನ್‌ನಲ್ಲಿರುವ ಪ್ರಾಣಿಗಳು ನನ್ನ ಕುಟುಂಬದವು, ಅವುಗಳ ವಿಷಯಗಳಿಗೆ ನಾನು ಒಪ್ಪಿಗೆ ನೀಡುತ್ತೇನೆ.',
   'reg.consent': 'ನನ್ನ ಖಾತೆಗಾಗಿ ಪಶುಮಿತ್ರ ಈ ವಿವರಗಳನ್ನು ಇಟ್ಟುಕೊಳ್ಳಲು ಒಪ್ಪುತ್ತೇನೆ.',
   'reg.save': 'ನನ್ನ ಖಾತೆ ರಚಿಸಿ',
+  'auth.logout': 'ಲಾಗ್ ಔಟ್',
+  'auth.login': 'ಲಾಗ್ ಇನ್',
 }
 
 /** Hindi: UNREVIEWED draft; a native speaker must review it (MV-10.3). Falls back to English. */
@@ -2299,6 +2303,8 @@ const HI: Partial<Strings> = {
   'reg.mine': 'इस फ़ोन में दर्ज पशु मेरे परिवार के हैं और उनके लिए मंज़ूरी मैं देता हूँ।',
   'reg.consent': 'मैं सहमत हूँ कि पशुमित्र मेरे खाते के लिए ये विवरण रखे।',
   'reg.save': 'मेरा खाता बनाएँ',
+  'auth.logout': 'लॉग आउट',
+  'auth.login': 'लॉग इन',
 }
 
 export const TRANSLATIONS: Record<Language, Partial<Strings>> = { en: EN, kn: KN, hi: HI }

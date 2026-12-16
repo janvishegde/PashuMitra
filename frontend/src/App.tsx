@@ -14,6 +14,9 @@ import { WorkPage } from './pages/WorkPage'
 import { authStore } from './auth/authStore'
 import { useRoles } from './roles/useRoles'
 import { pickView, readView, viewsFor, writeView, type View } from './roles/views'
+import { OffersPanel } from './components/OffersPanel'
+import { useLiveRecords } from './data/useLiveRecords'
+import { isUrgentOpen } from './offers/offersLogic'
 
 const SKIP_KEY = 'pm.loginSkipped'
 function loginSkipped(): boolean {
@@ -59,7 +62,10 @@ export function App() {
     setChosenView(readView())
     setActiveSection('home')
     setLoginOpen(false)
+    setJustLoggedIn(!skipped)
   }
+  const { cases } = useLiveRecords()
+  const [justLoggedIn, setJustLoggedIn] = useState(false)
   const openKnow = (target?: KnowTarget) => {
     setKnowTarget(target)
     setActiveSection('know')
@@ -92,6 +98,12 @@ export function App() {
         onOpenMore={() => setActiveSection('more')}
         moreActive={activeSection === 'more'}
         view={view}
+        signedIn={Boolean(auth.token)}
+        onLogin={() => setLoginOpen(true)}
+        onLogout={() => {
+          setJustLoggedIn(false)
+          authStore.signOut()
+        }}
         views={views}
         onChangeView={changeView}
       />
@@ -113,6 +125,14 @@ export function App() {
           <MorePage household={view === 'household'} onShowWelcome={() => showWelcome(true)} />
         )}
       </main>
+
+      {justLoggedIn || (view === 'household' && (activeSection === 'home' || activeSection === 'know')) ? (
+        <OffersPanel
+          openCase={cases.some(isUrgentOpen)}
+          justLoggedIn={justLoggedIn}
+          onClose={() => setJustLoggedIn(false)}
+        />
+      ) : null}
 
       <BottomNav
         work={view === 'household' ? undefined : view}

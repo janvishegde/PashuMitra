@@ -53,7 +53,7 @@ def _count(db: Session, model: type) -> int:
 def test_the_dataset_has_the_planned_size_and_is_labelled(db: Session) -> None:
     demo.seed_demo(db)
     assert (_count(db, Household), _count(db, User), _count(db, Animal), _count(db, Case)) == (
-        12, 33, 23, 8,  # 18 family members and 15 made-up people holding other roles
+        12, 33, 120, 8,  # 18 family members and 15 made-up people holding other roles
     )
     assert (_count(db, VaccinationRecord), _count(db, Claim)) == (12, 2)
     states = Counter(db.scalars(select(AgentRun.current_state)))
@@ -138,7 +138,7 @@ def test_reset_restores_the_demo_and_leaves_real_rows(db: Session) -> None:
     assert db.get(Household, real_home) is not None
     assert db.get(Animal, extra_animal) is None
     assert db.get(Household, rehearsal_home) is None
-    assert _count(db, Animal) == 24
+    assert _count(db, Animal) == 121
     assert _count(db, Claim) == 2 and _count(db, AgentRun) == 4
 
 

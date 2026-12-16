@@ -300,3 +300,8 @@ Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: savin
 - No Aadhaar or other identity number is asked for.
 - The animal and shop pictures are drawings, not photographs. They never take part in animal identification.
 - The new login and sign-up text in Kannada and Hindi is unreviewed.
+
+## Pop-up at login (2026-12-16)
+- At the owner's request the advertisement now appears right after every login, including for working roles and for a family with an open urgent case. Elsewhere it keeps the old rules.
+- Logging out does not remove the animals already saved on the phone; the next person on the same phone can see them.
+- Only cattle and buffalo can be recorded; the warning-sign questions cover no other species.

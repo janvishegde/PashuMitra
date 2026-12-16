@@ -16,11 +16,14 @@ interface AppHeaderProps {
   onOpenMore: () => void
   moreActive: boolean
   view: View
+  signedIn: boolean
+  onLogin: () => void
+  onLogout: () => void
   views: View[]
   onChangeView: (view: View) => void
 }
 
-export function AppHeader({ onLogoClick, onOpenMore, moreActive, view, views, onChangeView }: AppHeaderProps) {
+export function AppHeader({ onLogoClick, onOpenMore, moreActive, view, views, onChangeView, signedIn, onLogin, onLogout }: AppHeaderProps) {
   const { t } = useI18n()
   return (
     <header className="app-header">
@@ -51,6 +54,9 @@ export function AppHeader({ onLogoClick, onOpenMore, moreActive, view, views, on
         <ConnectivityBadge />
         <SyncStatusBadge />
         <LanguagePicker />
+        <button type="button" className="session-button" onClick={signedIn ? onLogout : onLogin}>
+          {t(signedIn ? 'auth.logout' : 'auth.login')}
+        </button>
         {views.length > 1 ? (
           <select className="view-switch" aria-label={t('login.viewAs')} value={view} onChange={(e) => onChangeView(e.target.value as View)}>
             {views.map((v) => (

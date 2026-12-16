@@ -62,7 +62,7 @@ SECOND_PHONE = DEMO_PHONES[1]  # owner of the second: shows one family cannot se
 DEMO_USER_IDS = tuple(_fixed("de00aaaa", n) for n in range(1, len(_PEOPLE) + 1))
 
 # household, name, species, breed, age in years
-_HERD = (
+_HERD: tuple[tuple[int, str, str, str, int], ...] = (
     (0, "Lakshmi", "cattle", "Jersey cross", 5), (0, "Ganga", "buffalo", "Murrah", 6),
     (0, "Nandini", "cattle", "Hallikar", 4), (0, "Kaveri", "buffalo", "Surti", 3),
     (0, "Tulsi", "cattle", "HF cross", 4),
@@ -76,12 +76,40 @@ _HERD = (
     (8, "Mangala", "cattle", "Jersey cross", 7), (9, "Kapila", "cattle", "Hallikar", 6),
     (10, "Hema", "cattle", "HF cross", 3), (11, "Sarayu", "buffalo", "Murrah", 4),
 )
+# Cases, vaccinations and history refer to the animals above by name.
+_STORY_ANIMALS = len(_HERD)
+
+# Each family is topped up to this many animals, of mixed kinds and breeds.
+ANIMALS_PER_HOUSEHOLD = 10
+_MORE_NAMES = (
+    "Bhoomi", "Gomati", "Saraswati", "Kamadhenu", "Ambika", "Durga", "Rohini", "Sundari",
+    "Malli", "Jyothi", "Padma", "Kalyani", "Varsha", "Ahalya",
+)
+_MORE_BREEDS = (
+    ("cattle", "Gir"), ("buffalo", "Murrah"), ("cattle", "Sahiwal"), ("cattle", "HF cross"),
+    ("buffalo", "Mehsana"), ("cattle", "Hallikar"), ("cattle", "Deoni"),
+    ("buffalo", "Jaffarabadi"), ("cattle", "Khillari"), ("cattle", "Jersey cross"),
+    ("buffalo", "Surti"),
+)
+
+
+def _topped_up() -> tuple[tuple[int, str, str, str, int], ...]:
+    rows: list[tuple[int, str, str, str, int]] = []
+    for house in range(len(DEMO_HOUSEHOLD_IDS)):
+        have = sum(1 for row in _HERD if row[0] == house)
+        for i in range(ANIMALS_PER_HOUSEHOLD - have):
+            species, breed = _MORE_BREEDS[(house * 3 + i) % len(_MORE_BREEDS)]
+            name = _MORE_NAMES[(house * 5 + i) % len(_MORE_NAMES)]
+            rows.append((house, name, species, breed, 2 + (house + i) % 7))
+    return tuple(rows)
+
+
+_HERD += _topped_up()
 # The first two keep the ids earlier versions used.
 DEMO_ANIMAL_IDS = tuple(
-    uuid.UUID(f"de000000-0000-4000-8000-0000000000{0xA1 + i:02x}") for i in range(len(_HERD))
+    uuid.UUID(f"de000000-0000-4000-8000-{0xA1 + i:012x}") for i in range(len(_HERD))
 )
-_ANIMAL = {row[1]: DEMO_ANIMAL_IDS[i] for i, row in enumerate(_HERD)}
-_HOUSE_OF = {row[1]: DEMO_HOUSEHOLD_IDS[row[0]] for row in _HERD}
+_ANIMAL = {row[1]: DEMO_ANIMAL_IDS[i] for i, row in enumerate(_HERD[:_STORY_ANIMALS])}
 
 DEMO_CASE_IDS = tuple(
     uuid.UUID(f"de000000-0000-4000-8000-0000000000c{n}") for n in range(1, 9)
@@ -186,10 +214,10 @@ def _seed_people(session: Session) -> int:
 
 def _seed_records(session: Session, now: datetime, today: date) -> int:
     added = 0
-    for i, (_, name, species, breed, age) in enumerate(_HERD):
+    for i, (house, name, species, breed, age) in enumerate(_HERD):
         added += _add_missing(
             session, Animal, DEMO_ANIMAL_IDS[i],
-            animal_id=DEMO_ANIMAL_IDS[i], household_id=_HOUSE_OF[name], species=species,
+            animal_id=DEMO_ANIMAL_IDS[i], household_id=DEMO_HOUSEHOLD_IDS[house], species=species,
             name_or_label=f"DEMO {name}", gov_tag_id=f"DEMO{i + 1:04d}", breed=breed,
             sex="female", birth_date=today - timedelta(days=365 * age + 40),
             created_at=now - timedelta(days=200 - i), version=1,
