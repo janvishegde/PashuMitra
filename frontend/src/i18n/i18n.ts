@@ -851,6 +851,8 @@ const EN = {
   'rh.tip.cooperative_staff': 'Small groups are hidden so no family can be picked out.',
   'rh.tip.insurer': 'These are practice claims. Names and places are not shown.',
   'rh.tip.operator': 'Nobody can approve their own request.',
+  'know.photo': 'Photo (optional)',
+  'photo.save': 'Save photo',
 } as const
 
 export type StringKey = keyof typeof EN
@@ -1693,6 +1695,8 @@ const KN: Partial<Strings> = {
   'rh.tip.cooperative_staff': 'ಯಾವ ಕುಟುಂಬವೂ ಗುರುತಾಗದಂತೆ ಸಣ್ಣ ಗುಂಪುಗಳನ್ನು ಮರೆಮಾಡಲಾಗುತ್ತದೆ.',
   'rh.tip.insurer': 'ಇವು ಅಭ್ಯಾಸ ಕ್ಲೇಮ್‌ಗಳು. ಹೆಸರು ಮತ್ತು ಸ್ಥಳ ತೋರಿಸುವುದಿಲ್ಲ.',
   'rh.tip.operator': 'ಯಾರೂ ತಮ್ಮ ಕೋರಿಕೆಯನ್ನು ತಾವೇ ಒಪ್ಪಲಾಗುವುದಿಲ್ಲ.',
+  'know.photo': 'ಫೋಟೋ (ಐಚ್ಛಿಕ)',
+  'photo.save': 'ಫೋಟೋ ಉಳಿಸಿ',
 }
 
 /** Hindi: UNREVIEWED draft; a native speaker must review it (MV-10.3). Falls back to English. */
@@ -2533,6 +2537,8 @@ const HI: Partial<Strings> = {
   'rh.tip.cooperative_staff': 'कोई परिवार पहचाना न जाए, इसलिए छोटे समूह छिपे रहते हैं।',
   'rh.tip.insurer': 'ये अभ्यास दावे हैं। नाम और जगह नहीं दिखाए जाते।',
   'rh.tip.operator': 'कोई अपना अनुरोध खुद मंज़ूर नहीं कर सकता।',
+  'know.photo': 'फ़ोटो (वैकल्पिक)',
+  'photo.save': 'फ़ोटो सहेजें',
 }
 
 export const TRANSLATIONS: Record<Language, Partial<Strings>> = { en: EN, kn: KN, hi: HI }

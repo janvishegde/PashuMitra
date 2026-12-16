@@ -528,3 +528,5 @@ main .welcome-languages button[aria-pressed='true'] { background: var(--primary)
 .role-steps { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.5rem; }
 .role-tip { background: var(--amber-soft); }
 @media (min-width: 900px) { .role-hero { grid-template-columns: 16rem 1fr; } }
+section[aria-labelledby='photo-heading'] label { display: grid; gap: 0.3rem; margin: 0.75rem 0; font-weight: 600; }
+.animal-form label.check-row, section[aria-labelledby='photo-heading'] label:has(input[type='checkbox']) { display: flex; align-items: center; gap: 0.6rem; }

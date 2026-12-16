@@ -7,6 +7,7 @@ import type { AnimalRecord } from '../offline/types'
 import { identifyWithEmbedder, type IdentificationDecision } from '../identification/identification'
 import { onnxEmbedder } from '../identification/onnxEmbedder'
 import { PhotoError, photoService } from '../photos/photoService'
+import { savePhoto } from '../photos/savePhoto'
 import { pendingUploadCount, uploadPendingPhotos } from '../photos/photoUpload'
 
 /** Saves reference photos on the phone. Matching needs a model that does not exist yet. */
@@ -21,6 +22,7 @@ export function PhotoPanel() {
   const [waiting, setWaiting] = useState(0)
   const [backupMsg, setBackupMsg] = useState<string | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
+  const [chosen, setChosen] = useState<File | null>(null)
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview) }, [preview])
 
   useEffect(() => {
@@ -49,14 +51,21 @@ export function PhotoPanel() {
     setBackupMsg(parts.join(' ') || t('photo.backup.done').replace('{n}', '0'))
   }
 
-  async function onFile(e: ChangeEvent<HTMLInputElement>) {
+  function onFile(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     e.target.value = ''
     if (!file) return
+    setMsg(null)
+    setChosen(file)
     setPreview(URL.createObjectURL(file))
+  }
+
+  async function save() {
+    if (!chosen) return
+    setMsg(null)
     try {
-      const embedding = consent ? await onnxEmbedder.embed(file) : null
-      await photoService.add(selected, file, consent, embedding)
+      await savePhoto(selected, chosen, consent)
+      setChosen(null)
       setMsg('photo.saved')
     } catch (err) {
       setMsg(err instanceof PhotoError ? (`photo.err.${err.code}` as StringKey) : 'photo.err.notImage')
@@ -67,6 +76,7 @@ export function PhotoPanel() {
     const file = e.target.files?.[0]
     e.target.value = ''
     if (!file) return
+    setChosen(null)
     setPreview(URL.createObjectURL(file))
     // The photo is only compared in memory; it is not saved.
     setDecision(await identifyWithEmbedder(onnxEmbedder, file, await photoService.references()))
@@ -92,9 +102,12 @@ export function PhotoPanel() {
       </label>
       <label>
         {t('photo.take')}{' '}
-        <input type="file" accept="image/*" onChange={(e) => void onFile(e)} />
+        <input type="file" accept="image/*" onChange={onFile} />
       </label>
       {preview ? <img className="photo-preview" src={preview} alt={t('photo.previewAlt')} /> : null}
+      {chosen ? (
+        <button type="button" className="btn-primary" onClick={() => void save()}>{t('photo.save')}</button>
+      ) : null}
       {msg ? <p role="status">{t(msg)}</p> : null}
       <p>{t('photo.count')}: {count}</p>
       <label>

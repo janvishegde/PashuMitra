@@ -1179,3 +1179,5 @@ Backend 194 passed + 9 skipped + 1 xfail. NOT built: reminders, vaccination/bree
 2026-12-16  Home and About for every user; insurer screen (GET /api/v1/insurer/claims, no names); SIMULATED demo history for every role (app/services/demo_activity.py); header wraps on narrow phones. check.sh passed; 52 browser tests passed on a fresh release. Not pushed.
 
 2026-12-16  Fuller Home for working roles (photo, figures, recent activity, bars, steps, a note) and more SIMULATED demo trips and vet cases. New Kannada and Hindi text unreviewed. Not pushed.
+
+2026-12-16  Add animal now takes an optional photo and saves both with one press; the photo box has a Save photo button, consent can be ticked after choosing, and big pictures are scaled down. 53 browser tests passed. Not pushed.

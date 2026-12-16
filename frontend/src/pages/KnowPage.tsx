@@ -10,6 +10,9 @@ import { VoiceInput } from '../components/VoiceInput'
 import { useI18n } from '../i18n/useI18n'
 import { Icon } from '../components/Icon'
 import { useLiveRecords } from '../data/useLiveRecords'
+import type { StringKey } from '../i18n/i18n'
+import { PhotoError } from '../photos/photoService'
+import { savePhoto } from '../photos/savePhoto'
 import { useAnimalPhotos } from '../data/useAnimalPhotos'
 
 /** Where a shortcut on Home should land. */
@@ -26,6 +29,9 @@ export function KnowPage({ target }: { target?: KnowTarget }) {
   const [details, setDetails] = useState(EMPTY_DETAILS)
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
+  const [photo, setPhoto] = useState<{ file: File; url: string } | null>(null)
+  const [consent, setConsent] = useState(false)
+  useEffect(() => () => { if (photo) URL.revokeObjectURL(photo.url) }, [photo])
   const [openId, setOpenId] = useState<string | null>(target?.to === 'animal' ? target.id : null)
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<'all' | 'healthy' | 'attention'>('all')
@@ -43,10 +49,19 @@ export function KnowPage({ target }: { target?: KnowTarget }) {
     event.preventDefault()
     setError(null)
     setSaved(false)
+    // Asked before anything is saved, so one press saves both or neither.
+    if (photo && !consent) return setError(t('photo.err.noConsent'))
     try {
-      await animalService.registerAnimal({
+      const animal = await animalService.registerAnimal({
         species, name_or_label: name, gov_tag_id: tag, ...detailsInput(details),
       })
+      if (photo) {
+        await savePhoto(animal.animal_id, photo.file, consent).catch((e: unknown) =>
+          setError(t(e instanceof PhotoError ? (`photo.err.${e.code}` as StringKey) : 'photo.err.notImage')),
+        )
+        setPhoto(null)
+        setConsent(false)
+      }
       setDetails(EMPTY_DETAILS)
       setName('')
       setTag('')
@@ -146,8 +161,29 @@ export function KnowPage({ target }: { target?: KnowTarget }) {
           <input value={tag} onChange={(e) => setTag(e.target.value)} />
         </label>
         <AnimalDetailFields species={species} value={details} onChange={setDetails} />
+        <label>
+          {t('know.photo')}
+          <input
+            type="file"
+            accept="image/*"
+            onChange={(e) => {
+              const file = e.target.files?.[0]
+              e.target.value = ''
+              if (file) setPhoto({ file, url: URL.createObjectURL(file) })
+            }}
+          />
+        </label>
+        {photo ? (
+          <div>
+            <img className="photo-preview" src={photo.url} alt={t('photo.previewAlt')} />
+            <label className="check-row">
+              <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+              <span>{t('photo.consent')}</span>
+            </label>
+          </div>
+        ) : null}
         <VoiceInput onTranscript={setName} />
-        <button type="submit">{t('know.save')}</button>
+        <button type="submit" className="btn-primary">{t('know.save')}</button>
         {error ? <p role="alert" className="form-error">{error}</p> : null}
         {saved ? <p role="status" className="form-ok">{t('know.saved')}</p> : null}
       </form>
