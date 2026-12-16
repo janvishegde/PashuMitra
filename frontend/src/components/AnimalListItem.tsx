@@ -106,7 +106,7 @@ export function AnimalListItem({
   return (
     <li className={`animal-item${summary?.status === 'attention' ? ' animal-item--warn' : ''}`}>
       <div className="animal-cover">
-        <AnimalPhoto url={photo} />
+        <AnimalPhoto url={photo} species={animal.species} id={animal.animal_id} />
         {summary ? <StatusBadge status={summary.status} /> : null}
       </div>
       <div className="animal-main">

@@ -156,8 +156,9 @@ export function OffersPanel({ openCase }: { openCase: boolean }) {
       {!district ? <p className="voice-note">{t('offers.pickDistrict')}</p> : null}
       {district && offers.length === 0 ? <p>{t('offers.none')}</p> : null}
       <ul className="role-list">
-        {offers.map((o) => (
+        {offers.map((o, i) => (
           <li key={o.offer_id} data-testid="supplier-offer">
+            <img className="offer-image" src={`/img/${o.kind}-${(i % 4) + 1}.svg`} alt="" />
             <strong>{o.business_name}</strong> · {o.area}
             {o.is_demo ? <span className="voice-note"> · {t('offers.demo')}</span> : null}
             {o.headline ? <p>{o.headline}</p> : null}

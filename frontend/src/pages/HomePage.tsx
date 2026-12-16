@@ -156,7 +156,7 @@ export function HomePage({ onSelectSection, onOpenKnow, onCheckSigns }: HomePage
               const s = summary.byAnimal.get(a.animal_id)
               return (
                 <button key={a.animal_id} type="button" className="herd-card" onClick={() => onOpenKnow({ to: 'animal', id: a.animal_id })}>
-                  <AnimalPhoto url={photos.get(a.animal_id)} />
+                  <AnimalPhoto url={photos.get(a.animal_id)} species={a.species} id={a.animal_id} />
                   {s && s.status !== 'healthy' ? <StatusBadge status={s.status} /> : null}
                   <span className="herd-name">
                     <strong>{called(a.animal_id)}</strong>

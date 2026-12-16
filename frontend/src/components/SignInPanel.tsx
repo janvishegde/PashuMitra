@@ -11,7 +11,7 @@ type Msg = 'auth.badPhone' | 'auth.badCode' | 'auth.failed' | 'auth.offline' | '
  * it for real authentication. Signing in lets the household owner approve actions verifiably
  * and, when the server requires it, sync.
  */
-export function SignInPanel() {
+export function SignInPanel({ bare = false }: { bare?: boolean }) {
   const { t } = useI18n()
   const state = useSyncExternalStore(authStore.subscribe, authStore.getState)
   const [step, setStep] = useState<Step>('phone')
@@ -77,6 +77,10 @@ export function SignInPanel() {
       {state.token ? (
         <>
           <p role="status">{t('auth.signedInAs')} {state.user?.display_name ?? state.user?.phone}</p>
+          {bare ? (
+            <button type="button" onClick={() => authStore.signOut()}>{t('auth.signOut')}</button>
+          ) : (
+          <>
           <form onSubmit={saveName}>
             <label>
               {t('auth.name')}
@@ -86,6 +90,8 @@ export function SignInPanel() {
           </form>
           <button type="button" disabled={busy} onClick={claim}>{t('auth.claim')}</button>
           <button type="button" onClick={() => authStore.signOut()}>{t('auth.signOut')}</button>
+          </>
+          )}
         </>
       ) : step === 'phone' ? (
         <form onSubmit={sendCode}>

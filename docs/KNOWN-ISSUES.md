@@ -294,3 +294,9 @@ Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: savin
 - The insurer screen only says nothing is shared yet; there is no paravet batch view.
 - The offers pop-up hides only for an open urgent case, not for any open case (changed from the first version so families with a routine case still see it).
 - Without demo data, nobody is an operator: add a number to `OPERATOR_PHONES`.
+
+## Sign-up and pictures (2026-12-16)
+- Sign-up details are stored on the server, but there is no screen yet to view, edit or delete them. That is needed before real users.
+- No Aadhaar or other identity number is asked for.
+- The animal and shop pictures are drawings, not photographs. They never take part in animal identification.
+- The new login and sign-up text in Kannada and Hindi is unreviewed.

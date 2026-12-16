@@ -1,4 +1,6 @@
 import uuid
+from datetime import UTC, datetime
+from typing import Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
@@ -97,6 +99,7 @@ class UserOut(BaseModel):
     user_id: uuid.UUID
     phone: str
     display_name: str | None
+    registered: bool = False
 
 
 class SessionOut(BaseModel):
@@ -107,6 +110,13 @@ class SessionOut(BaseModel):
 
 class ProfileIn(BaseModel):
     display_name: str = Field(min_length=1, max_length=80)
+    village: str | None = Field(default=None, max_length=80)
+    taluk: str | None = Field(default=None, max_length=80)
+    district: str | None = Field(default=None, max_length=80)
+    pin_code: str | None = Field(default=None, pattern=r"^[1-9][0-9]{5}$")
+    language: Literal["en", "kn", "hi"] | None = None
+    animals_count: int | None = Field(default=None, ge=0, le=10000)
+    consent: bool = False
 
 
 class HouseholdIn(BaseModel):
@@ -171,7 +181,14 @@ def set_profile(
     body: ProfileIn, user: User = Depends(require_user), db: Session = Depends(get_db)
 ) -> UserOut:
     user.display_name = body.display_name.strip()
-    db.merge(user)
+    details = body.model_dump(exclude_unset=True, exclude={"display_name", "consent"})
+    if details:
+        if not body.consent:
+            raise HTTPException(400, "Agree to keeping these details before sending them.")
+        for key, value in details.items():
+            setattr(user, key, value.strip() or None if isinstance(value, str) else value)
+        user.details_consent_at = datetime.now(UTC)
+    user = db.merge(user)
     db.commit()
     return UserOut.model_validate(user, from_attributes=True)
 

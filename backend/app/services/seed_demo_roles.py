@@ -52,12 +52,36 @@ _PEOPLE: tuple[tuple[int, str, str, dict[str, str], tuple[float, float] | None],
      {"business_name": "DEMO Kamadhenu Vet Medicals (fictional)", "supplier_type": "medicine",
       "shop_area": "Kalpanapura", "phone": _phone(8), "licence_no": "DEMO-LIC-0008"}, None),
     (9, "Operator", "operator", {}, None),
+    (10, "Nandini Fodder (supplier)", "supplier",
+     {"business_name": "DEMO Nandini Dry Fodder (fictional)", "supplier_type": "feed",
+      "shop_area": "Halli Road", "phone": _phone(10)}, None),
+    (11, "Surabhi Dairy Mix (supplier)", "supplier",
+     {"business_name": "DEMO Surabhi Dairy Mix (fictional)", "supplier_type": "feed",
+      "shop_area": "Market Street", "phone": _phone(11)}, None),
+    (12, "Hasiru Green Fodder (supplier)", "supplier",
+     {"business_name": "DEMO Hasiru Green Fodder (fictional)", "supplier_type": "feed",
+      "shop_area": "Kalpanapura", "phone": _phone(12)}, None),
+    (13, "Gomatha Medicals (supplier)", "supplier",
+     {"business_name": "DEMO Gomatha Vet Medicals (fictional)", "supplier_type": "medicine",
+      "shop_area": "Halli Road", "phone": _phone(13), "licence_no": "DEMO-LIC-0013"}, None),
+    (14, "Pashu Care (supplier)", "supplier",
+     {"business_name": "DEMO Pashu Care Pharmacy (fictional)", "supplier_type": "medicine",
+      "shop_area": "Bus Stand", "phone": _phone(14), "licence_no": "DEMO-LIC-0014"}, None),
+    (15, "Raitha Vet Stores (supplier)", "supplier",
+     {"business_name": "DEMO Raitha Vet Stores (fictional)", "supplier_type": "medicine",
+      "shop_area": "Market Street", "phone": _phone(15), "licence_no": "DEMO-LIC-0015"}, None),
 )
 # Drivers 4 and 5 agree to be on the call list; driver 6 does not.
 _LISTED = {4, 5}
 _OFFERS = (
     (7, "feed", "Monthly feed supply: ask about the dairy mix"),
     (8, "medicine", None),
+    (10, "feed", "Dry fodder bales, delivered to your village"),
+    (11, "feed", "Dairy mix for milking animals: ask for the price"),
+    (12, "feed", "Green fodder, cut fresh each morning"),
+    (13, "medicine", None),
+    (14, "medicine", None),
+    (15, "medicine", None),
 )
 
 

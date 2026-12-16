@@ -24,12 +24,17 @@ async function open(browser: Browser): Promise<Page> {
 }
 async function signInOnSettings(page: Page, phone: string) {
   await page.getByRole('button', { name: 'Settings and help' }).first().click()
-  await page.getByLabel('Phone number').fill(phone)
-  await page.getByRole('button', { name: 'Get code' }).click()
-  const mock = await page.getByText(/^MOCK: \d+/).innerText()
-  await page.getByLabel('Code', { exact: true }).fill(mock.replace(/\D/g, ''))
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
-  await expect(page.getByText(/Signed in as/)).toBeVisible()
+  // Tests run side by side and share the demo operator: a newer code cancels an older one.
+  await expect(async () => {
+    await page.reload()
+    await page.getByRole('button', { name: 'Settings and help' }).first().click()
+    await page.getByLabel('Phone number').fill(phone)
+    await page.getByRole('button', { name: 'Get code' }).click()
+    const mock = await page.getByText(/^MOCK: \d+/).innerText()
+    await page.getByLabel('Code', { exact: true }).fill(mock.replace(/\D/g, ''))
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+    await expect(page.getByText(/Signed in as/)).toBeVisible({ timeout: 3000 })
+  }).toPass()
 }
 
 test.beforeEach(async ({ request }) => {

@@ -10,6 +10,20 @@ export interface AuthUser {
   user_id: string
   phone: string
   display_name: string | null
+  /** False until first-time details have been given. */
+  registered?: boolean
+}
+
+/** What is asked the first time. No identity numbers. */
+export interface ProfileDetails {
+  display_name: string
+  village: string
+  taluk: string
+  district: string
+  pin_code?: string
+  language: string
+  animals_count?: number
+  consent: boolean
 }
 
 export interface AuthState {
@@ -104,6 +118,11 @@ export function createAuthStore(
       const user = await clientFor(state.token).postJson<AuthUser>('/api/v1/auth/profile', {
         display_name: name,
       })
+      set({ ...state, user })
+    },
+
+    async register(details: ProfileDetails): Promise<void> {
+      const user = await clientFor(state.token).postJson<AuthUser>('/api/v1/auth/profile', details)
       set({ ...state, user })
     },
 

@@ -53,7 +53,7 @@ def _count(db: Session, model: type) -> int:
 def test_the_dataset_has_the_planned_size_and_is_labelled(db: Session) -> None:
     demo.seed_demo(db)
     assert (_count(db, Household), _count(db, User), _count(db, Animal), _count(db, Case)) == (
-        12, 27, 23, 8,  # 18 family members and 9 made-up people holding other roles
+        12, 33, 23, 8,  # 18 family members and 15 made-up people holding other roles
     )
     assert (_count(db, VaccinationRecord), _count(db, Claim)) == (12, 2)
     states = Counter(db.scalars(select(AgentRun.current_state)))
@@ -105,7 +105,7 @@ def test_an_account_made_before_seeding_is_reused(db: Session) -> None:
     db.add(User(user_id=uuid.uuid4(), phone=demo.PRESENTER_PHONE))
     db.commit()
     demo.seed_demo(db)
-    assert _count(db, User) == 27
+    assert _count(db, User) == 33
 
 
 def test_reset_restores_the_demo_and_leaves_real_rows(db: Session) -> None:

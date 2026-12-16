@@ -24,6 +24,21 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utc_now
     )
+    # Asked at first sign-in and kept only with consent. No identity numbers are collected.
+    village: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    taluk: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    district: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    pin_code: Mapped[str | None] = mapped_column(String(6), nullable=True)
+    language: Mapped[str | None] = mapped_column(String(5), nullable=True)
+    animals_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    details_consent_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+    @property
+    def registered(self) -> bool:
+        """False until a name has been given: the app then asks for first-time details."""
+        return bool(self.display_name)
 
 
 class HouseholdMember(Base):
