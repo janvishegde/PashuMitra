@@ -1171,3 +1171,5 @@ Backend 194 passed + 9 skipped + 1 xfail. NOT built: reminders, vaccination/bree
 2026-12-16  Owner asked for a log out button, a pop-up at every login and more animals. Added Log out / Log in in the header; the shop pop-up now shows right after every login, for every role; each demo family has 10 cattle and buffalo of mixed breeds. check.sh passed; 49 browser tests passed on a fresh release (one temporary pop-up test included). Real animal photos found on Wikimedia Commons, not downloaded: awaiting the owner's yes.
 
 2026-12-16  With the owner's yes, downloaded 10 Wikimedia Commons photos (640 px); 9 used (the suckling-calf one was not suitable). Shown for the demo herd only; other animals keep drawings. Credits under Settings and help.
+
+2026-12-16  Owner asked to drop the SMS code: sign-in is now username or email plus password (scrypt; migration 0028), the code endpoints are off by default. Fixed two data bugs: a phone used by one person kept showing their animals after another logged in; cases of other households were counted. Records now refresh on login and every 30 s, the cooperative view loads itself every 15 s.

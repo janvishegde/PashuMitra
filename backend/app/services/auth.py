@@ -18,6 +18,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
+from app.core.passwords import hash_password, verify_password
 from app.models.auth import AuthSession, HouseholdMember, OtpChallenge, User
 from app.services.households import ensure_household
 
@@ -127,12 +128,16 @@ def verify_otp(db: Session, phone_raw: str, code: str, settings: Settings) -> Si
         user = User(phone=phone)
         db.add(user)
         db.flush()
+    return _start_session(db, user, challenge.provider, settings)
+
+
+def _start_session(db: Session, user: User, provider: str, settings: Settings) -> SignedIn:
     token = secrets.token_urlsafe(32)
     db.add(
         AuthSession(
             token_hash=_hash(token),
             user_id=user.user_id,
-            provider=challenge.provider,
+            provider=provider,
             expires_at=datetime.now(UTC) + timedelta(seconds=settings.session_ttl_seconds),
         )
     )
@@ -140,7 +145,36 @@ def verify_otp(db: Session, phone_raw: str, code: str, settings: Settings) -> Si
     from app.services.roles import ensure_allowlist_roles
 
     ensure_allowlist_roles(db, user, settings)
-    return SignedIn(token, user, challenge.provider)
+    return SignedIn(token, user, provider)
+
+
+def register(
+    db: Session, username: str, password: str, phone_raw: str, settings: Settings
+) -> SignedIn:
+    """A new account. The phone number is for contact and is NOT verified, so a number that
+    already has an account or carries a role by configuration cannot be claimed this way."""
+    name = username.strip().lower()
+    phone = normalise_phone(phone_raw)
+    listed = ",".join(
+        (settings.operator_phones, settings.knowledge_admin_phones, settings.coop_admin_phones)
+    )
+    if phone in {p.strip() for p in listed.split(",")}:
+        raise AuthError("PHONE_RESERVED", "This phone number cannot be used to sign up.")
+    if db.scalars(select(User).where(User.username == name)).first():
+        raise AuthError("EXISTS", "That username or email is already taken.")
+    if db.scalars(select(User).where(User.phone == phone)).first():
+        raise AuthError("EXISTS", "That phone number already has an account.")
+    user = User(phone=phone, username=name, password_hash=hash_password(password))
+    db.add(user)
+    db.flush()
+    return _start_session(db, user, "PASSWORD", settings)
+
+
+def sign_in(db: Session, username: str, password: str, settings: Settings) -> SignedIn:
+    user = db.scalars(select(User).where(User.username == username.strip().lower())).first()
+    if user is None or not verify_password(password, user.password_hash):
+        raise AuthError("BAD_LOGIN", "Wrong username or password.")
+    return _start_session(db, user, "PASSWORD", settings)
 
 
 def user_for_token(db: Session, token: str) -> User | None:

@@ -2,12 +2,12 @@ import uuid
 from datetime import UTC, datetime
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
-from app.core.security import limit_otp_requests
+from app.core.security import limit_otp_requests, limit_sign_ups, wrong_password_limiter
 from app.db.session import get_db
 from app.models.auth import User
 from app.services import auth as auth_service
@@ -133,8 +133,66 @@ def _raise(exc: auth_service.AuthError) -> HTTPException:
     return HTTPException(status.get(exc.code, 400), str(exc))
 
 
+USERNAME = r"^\s*[A-Za-z0-9._+\-]+(@[A-Za-z0-9.\-]+)?\s*$"
+
+
+class LoginIn(BaseModel):
+    username: str = Field(min_length=3, max_length=120, pattern=USERNAME)
+    password: str = Field(min_length=1, max_length=128)
+
+
+class RegisterIn(LoginIn):
+    password: str = Field(min_length=8, max_length=128)
+    phone: str = Field(min_length=10, max_length=20)
+
+
+def _signed(signed: auth_service.SignedIn) -> SessionOut:
+    return SessionOut(
+        token=signed.token, provider=signed.provider,
+        user=UserOut.model_validate(signed.user, from_attributes=True),
+    )
+
+
+@router.post("/register", response_model=SessionOut, status_code=201,
+             dependencies=[Depends(limit_sign_ups)])
+def register(
+    body: RegisterIn,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> SessionOut:
+    try:
+        made = auth_service.register(db, body.username, body.password, body.phone, settings)
+        return _signed(made)
+    except auth_service.AuthError as exc:
+        raise _raise(exc) from exc
+
+
+@router.post("/login", response_model=SessionOut)
+def login(
+    body: LoginIn,
+    request: Request,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> SessionOut:
+    client = request.client.host if request.client else "unknown"
+    key = f"{client}:{body.username.strip().lower()}"
+    if wrong_password_limiter.full(key):
+        raise HTTPException(429, "Too many wrong passwords. Please wait a few minutes.")
+    try:
+        return _signed(auth_service.sign_in(db, body.username, body.password, settings))
+    except auth_service.AuthError as exc:
+        wrong_password_limiter.check(key)
+        raise HTTPException(401, str(exc)) from exc
+
+
+def _otp_enabled(settings: Settings = Depends(get_settings)) -> None:
+    if not settings.enable_otp_sign_in:
+        raise HTTPException(404, "Sign-in by code is switched off.")
+
+
 @router.post(
-    "/otp/request", response_model=OtpRequestOut, dependencies=[Depends(limit_otp_requests)]
+    "/otp/request", response_model=OtpRequestOut,
+    dependencies=[Depends(_otp_enabled), Depends(limit_otp_requests)],
 )
 def request_code(
     body: OtpRequestIn,
@@ -155,7 +213,9 @@ def request_code(
     )
 
 
-@router.post("/otp/verify", response_model=SessionOut)
+@router.post(
+    "/otp/verify", response_model=SessionOut, dependencies=[Depends(_otp_enabled)]
+)
 def verify_code(
     body: OtpVerifyIn,
     db: Session = Depends(get_db),

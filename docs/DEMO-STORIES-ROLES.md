@@ -60,3 +60,8 @@ Feeds sees families only after an owner approved sharing. The table to read from
 
 Real SMS or push, real drivers, road distance, payments, a real vet reply, or any claim that a
 supplier's product is good for an animal.
+
+## Sign-in (replaces the code by phone)
+Sign in with a username and password. Demo usernames: the family owner's first name in lower case
+(`savitha`, `ramesh`, ...), and `coop`, `insurer`, `vet`, `driver1`-`driver3`, `feed`, `medicine`,
+`operator`. All use the `DEMO_PASSWORD` setting (default in `backend/app/core/config.py`).

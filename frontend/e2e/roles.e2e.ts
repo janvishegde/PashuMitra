@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
+import { signInHere } from './signIn'
 
 // Two people on a running server: one asks to be a driver, another (the operator) verifies them.
 // Needs the backend with the made-up demo data (SEED_DEMO=true), which has one operator.
@@ -15,17 +16,7 @@ async function openAs(browser: Browser, phone: string): Promise<Page> {
   await page.goto('/')
   await page.getByRole('combobox').first().selectOption('en')
   await page.getByRole('button', { name: 'Settings and help' }).first().click()
-  // Tests run side by side and share the demo operator: a newer code cancels an older one.
-  await expect(async () => {
-    await page.reload()
-    await page.getByRole('button', { name: 'Settings and help' }).first().click()
-    await page.getByLabel('Phone number').fill(phone)
-    await page.getByRole('button', { name: 'Get code' }).click()
-    const mock = await page.getByText(/^MOCK: \d+/).innerText()
-    await page.getByLabel('Code', { exact: true }).fill(mock.replace(/\D/g, ''))
-    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
-    await expect(page.getByText(/Signed in as/)).toBeVisible({ timeout: 3000 })
-  }).toPass()
+  await signInHere(page, phone)
   return page
 }
 

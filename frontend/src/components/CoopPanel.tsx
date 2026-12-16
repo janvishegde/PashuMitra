@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { authStore } from '../auth/authStore'
 import { createApiClient } from '../services/apiClient'
 import { useI18n } from '../i18n/useI18n'
@@ -25,6 +25,17 @@ export function CoopPanel() {
       setErr(true)
     }
   }
+
+  // Loads on opening and then keeps itself up to date.
+  useEffect(() => {
+    const first = window.setTimeout(() => void load())
+    const timer = window.setInterval(() => void load(), 15_000)
+    return () => {
+      window.clearTimeout(first)
+      window.clearInterval(timer)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auth.token])
 
   const show = (n: number | null) => (n === null ? t('coop.hidden') : String(n))
   const size = 260

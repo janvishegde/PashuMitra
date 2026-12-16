@@ -22,8 +22,9 @@ export async function setActiveHouseholdId(
 }
 
 /**
- * A phone with no animals of its own takes the signed-in person's household, so their records
- * show and what they add next belongs to it, not to a new household nobody owns.
+ * After signing in, the phone works on the signed-in person's own household, even if someone
+ * else's animals were on screen before. It stays where it is while there are unsent changes, so
+ * nothing typed offline drops out of sight before it has been saved.
  */
 export async function adoptHousehold(
   households: Array<{ household_id: string; role?: string }>,
@@ -32,7 +33,8 @@ export async function adoptHousehold(
   // The phone's own id and the household being worked in are one stored value.
   const current = await getActiveHouseholdId(database)
   if (households.some((h) => h.household_id === current)) return
-  if ((await database.animals.count()) > 0) return
+  const unsent = (await database.sync_queue.toArray()).some((q) => String(q.sync_status) !== 'synced' && String(q.sync_status) !== 'completed')
+  if (unsent && (await database.animals.count()) > 0) return
   const owned = households.filter((h) => h.role === 'owner')
   const pick = owned.length === 1 ? owned[0] : households.length === 1 ? households[0] : undefined
   if (pick) await setActiveHouseholdId(pick.household_id, database)

@@ -61,3 +61,21 @@ def test_details_need_consent_and_a_real_pin(client: TestClient) -> None:
     bad = {**DETAILS, "pin_code": "12", "consent": True}
     assert client.post("/api/v1/auth/profile", json=bad, headers=headers).status_code == 422
     assert _sign_in(client, "+919800000102")[1]["registered"] is False
+
+
+def test_password_accounts(client: TestClient) -> None:
+    body = {"username": "Asha@Example.com", "password": "long-enough-1", "phone": "9800000201"}
+    first = client.post("/api/v1/auth/register", json=body)
+    assert first.status_code == 201 and first.json()["user"]["registered"] is False
+    assert client.post("/api/v1/auth/register", json=body).status_code == 409
+    good = {"username": "asha@example.com", "password": "long-enough-1"}
+    assert client.post("/api/v1/auth/login", json=good).status_code == 200
+    bad = {**good, "password": "wrong-password"}
+    codes = [client.post("/api/v1/auth/login", json=bad).status_code for _ in range(9)]
+    assert codes == [401] * 8 + [429]
+
+
+def test_a_phone_with_an_account_cannot_be_taken_over(client: TestClient) -> None:
+    _sign_in(client, "+919800000202")
+    body = {"username": "intruder", "password": "long-enough-1", "phone": "+919800000202"}
+    assert client.post("/api/v1/auth/register", json=body).status_code == 409

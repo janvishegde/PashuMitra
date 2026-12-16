@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { signInHere } from './signIn'
 
 // Full-stack scenarios. They need the backend on :8000 (REQUIRE_AUTH off, development) and are
 // skipped otherwise. Sign-in codes are rate limited (5 per 10 min per address, in memory), so start a
@@ -14,12 +15,7 @@ const TAG = `TAG${String(stamp).slice(-8)}`
 
 async function signIn(page: Page, phone: string) {
   await nav(page, /^find a vet/i)
-  await page.getByLabel('Phone number').fill(phone)
-  await page.getByRole('button', { name: 'Get code' }).click()
-  const mock = await page.getByText(/^MOCK: \d+/).innerText()
-  await page.getByLabel('Code', { exact: true }).fill(mock.replace(/\D/g, ''))
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
-  await expect(page.getByText(/Signed in as/)).toBeVisible()
+  await signInHere(page, phone)
 }
 const nav = (page: Page, tab: RegExp) => page.getByRole('button', { name: tab }).last().click()
 async function expectNoAxeViolations(page: Page) {
@@ -44,12 +40,7 @@ test('registers an animal, signs in, becomes owner and sets consent', async ({ p
   await expect(syncBadge(page)).toContainText(/all saved/i, { timeout: 20_000 })
 
   await nav(page, /^find a vet/i)
-  await page.getByLabel('Phone number').fill(PHONE)
-  await page.getByRole('button', { name: 'Get code' }).click()
-  const mock = await page.getByText(/^MOCK: \d+/).innerText()
-  await page.getByLabel('Code', { exact: true }).fill(mock.replace(/\D/g, ''))
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
-  await expect(page.getByText(/Signed in as/)).toBeVisible()
+  await signInHere(page, PHONE)
   await page.getByRole('button', { name: /Make me the owner/ }).click()
   await expect(page.getByText(/You are now the owner/)).toBeVisible()
   await expectNoAxeViolations(page) // signed-in ACT page

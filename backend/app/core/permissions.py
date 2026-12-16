@@ -148,6 +148,8 @@ ROUTE_PERMISSIONS: dict[tuple[str, str], str] = {
     ("GET", "/health/db"): "health.read",
     ("GET", "/api/v1/vets/nearby"): "directory.read",
     ("GET", "/api/v1/sync/vets"): "directory.read",
+    ("POST", "/api/v1/auth/register"): "auth.sign_in",
+    ("POST", "/api/v1/auth/login"): "auth.sign_in",
     ("POST", "/api/v1/auth/otp/request"): "auth.sign_in",
     ("POST", "/api/v1/auth/otp/verify"): "auth.sign_in",
     ("GET", "/api/v1/auth/me"): "account.manage",

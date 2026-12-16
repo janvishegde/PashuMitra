@@ -1,9 +1,8 @@
 import { createApiClient, ApiError } from '../services/apiClient'
 
 /**
- * Sign-in state (BL-11.1/11.16, ADR-020). The backend uses a MOCK one-time-code provider:
- * no SMS is sent and the code is shown on screen. This is development sign-in, not
- * production authentication. The token is kept in localStorage, which any script on the page
+ * Sign-in state (BL-11.1/11.16). People sign in with a username or email and a password; there
+ * is no SMS and no email check yet, so phone numbers are unverified. The token is kept in localStorage, which any script on the page
  * could read; a safer store is a later decision.
  */
 export interface AuthUser {
@@ -39,13 +38,6 @@ export interface KeyValueStorage {
 }
 
 const STORAGE_KEY = 'pashumitra_auth'
-
-export interface OtpRequestResult {
-  provider: string
-  expires_in: number
-  mock_code: string | null
-  notice: string
-}
 
 export type AuthApi = ReturnType<typeof createApiClient>
 
@@ -94,6 +86,11 @@ export function createAuthStore(
     listeners.forEach((l) => l())
   }
 
+  async function start(path: string, body: Record<string, string>): Promise<void> {
+    const res = await clientFor(null).postJson<{ token: string; provider: string; user: AuthUser }>(path, body)
+    set({ token: res.token, user: res.user, provider: res.provider })
+  }
+
   return {
     getState: (): AuthState => state,
     getToken: (): string | null => state.token,
@@ -102,16 +99,13 @@ export function createAuthStore(
       return () => void listeners.delete(listener)
     },
 
-    requestCode(phone: string): Promise<OtpRequestResult> {
-      return clientFor(null).postJson<OtpRequestResult>('/api/v1/auth/otp/request', { phone })
+    signIn(username: string, password: string): Promise<void> {
+      return start('/api/v1/auth/login', { username, password })
     },
 
-    async verifyCode(phone: string, code: string): Promise<void> {
-      const res = await clientFor(null).postJson<{ token: string; provider: string; user: AuthUser }>(
-        '/api/v1/auth/otp/verify',
-        { phone, code },
-      )
-      set({ token: res.token, user: res.user, provider: res.provider })
+    /** A new account. The phone number is only for contact. */
+    signUp(username: string, password: string, phone: string): Promise<void> {
+      return start('/api/v1/auth/register', { username, password, phone })
     },
 
     async setDisplayName(name: string): Promise<void> {

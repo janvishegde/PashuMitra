@@ -52,11 +52,15 @@ export const defaultSyncCoordinator = createSyncCoordinator({
       const next = authStore.getToken()
       if (next && next !== token) {
         resetHouseholdPullThrottle()
-        onOnline()
+        // Download everything again, so what is on screen matches the server.
+        void db.meta.where('key').startsWith('records_cursor:').delete().finally(onOnline)
       }
       token = next
     })
+    // Changes made elsewhere show up without the user doing anything.
+    const timer = window.setInterval(onVisible, 30_000)
     return () => {
+      window.clearInterval(timer)
       stopAuth()
       document.removeEventListener('visibilitychange', onVisible)
       window.removeEventListener('online', onOnline)

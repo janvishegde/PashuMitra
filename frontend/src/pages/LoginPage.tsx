@@ -81,7 +81,7 @@ export function LoginPage({ onDone }: { onDone: (skipped: boolean) => void }) {
           </fieldset>
         ) : null}
 
-        <SignInPanel bare />
+        <SignInPanel key={String(isNew)} bare signUp={isNew} />
 
         {needsDetails ? <RegisterForm farmer={kind === 'farmer'} /> : null}
 

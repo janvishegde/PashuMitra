@@ -17,6 +17,7 @@ from app.models.role import Cooperative, UserRole
 from app.models.supplier import SupplierOffer
 from app.models.transport import DriverProfile
 from app.models.vet import Vet
+from app.services.demo_login import set_demo_login
 from app.services.role_forms import NOTICE_VERSION
 from app.services.seed_vets import SIMULATED_VET_SEEDS
 
@@ -94,6 +95,10 @@ def seed_demo_roles(session: Session) -> int:
                                 district=DEMO_DISTRICT))
         added += 1
     coop_scope = DEMO_COOPERATIVE_ID
+    # Sign-in names for the made-up role holders, by their number above.
+    names = {1: "coop", 2: "insurer", 3: "vet", 4: "driver1", 5: "driver2", 6: "driver3",
+             7: "feed", 8: "medicine", 9: "operator", 10: "feed2", 11: "feed3", 12: "feed4",
+             13: "medicine2", 14: "medicine3", 15: "medicine4"}
     for n, name, role, details, base in _PEOPLE:
         user = session.scalar(select(User).where(User.phone == _phone(n)))
         if user is None:
@@ -101,6 +106,7 @@ def seed_demo_roles(session: Session) -> int:
             session.add(user)
             session.flush()
             added += 1
+        added += set_demo_login(session, user, names[n])
         if session.scalar(select(UserRole).where(
                 UserRole.user_id == user.user_id, UserRole.role == role)) is None:
             session.add(UserRole(

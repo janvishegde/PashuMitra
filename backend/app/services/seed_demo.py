@@ -36,6 +36,7 @@ from app.models.record_change import RecordChange
 from app.models.vet_contact import VetContactAttempt
 from app.schemas.agent import AgentExternalResponseRequest, AgentStartRequest
 from app.services import claims as claim_service
+from app.services.demo_login import set_demo_login
 from app.services.households import ensure_household
 from app.services.seed_vets import SIMULATED_VET_SEEDS, seed_simulated_vets
 
@@ -194,6 +195,7 @@ def _seed_people(session: Session) -> int:
             session.add(user)
             session.flush()
             added += 1
+        set_demo_login(session, user, first.lower())
         household_id = DEMO_HOUSEHOLD_IDS[i if i < 12 else i - 12]
         if session.scalar(select(HouseholdMember).where(
             HouseholdMember.household_id == household_id,

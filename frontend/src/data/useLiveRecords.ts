@@ -42,9 +42,9 @@ export function useLiveRecords() {
       breedings: breedings.filter((b) => ids.has(b.animal_id)),
       events: events.filter((e) => ids.has(e.animal_id)),
       animals,
-      cases,
+      cases: cases.filter((c) => ids.has(c.animal_id)),
       reminders,
-      summary: summarizeLivestock(animals, cases, reminders),
+      summary: summarizeLivestock(animals, cases.filter((c) => ids.has(c.animal_id)), reminders),
       nameOf: (id: string) => animals.find((a) => a.animal_id === id)?.name_or_label || '',
       tagOf: (id: string) => animals.find((a) => a.animal_id === id)?.gov_tag_id ?? null,
     }

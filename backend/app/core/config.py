@@ -51,6 +51,11 @@ class Settings(BaseSettings):
     vet_timeout_interval_seconds: int = 60
     vet_timeout_minutes: int = 30
     cors_allowed_origins: str = ""
+    # Code-by-phone sign-in is switched off: there is no SMS service. Tests turn it on.
+    enable_otp_sign_in: bool = False
+    # Password of the made-up demo accounts (development only, see services/seed_demo.py).
+    demo_password: str = "pashu-demo-1"
+    sign_up_per_window: int = 30
     otp_provider: str = "mock"
     otp_ttl_seconds: int = 300
     otp_max_attempts: int = 5

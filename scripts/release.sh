@@ -24,7 +24,7 @@ ensure_env() {
 
 warn_test_sign_in() {
   if grep -q '^APP_ENV=development' "$ENV_FILE"; then
-    echo "TEST SIGN-IN IS ON: anyone who can reach the app can sign in as any phone number."
+    echo "TEST SIGN-IN IS ON: demo accounts with a known password exist. Do not expose this to others."
   fi
 }
 

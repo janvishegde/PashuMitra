@@ -21,6 +21,11 @@ class User(Base):
     )
     phone: Mapped[str] = mapped_column(String(20), nullable=False, unique=True)
     display_name: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    # A username or an email address, in lower case, with a scrypt password hash.
+    username: Mapped[str | None] = mapped_column(
+        String(120), nullable=True, unique=True, index=True
+    )
+    password_hash: Mapped[str | None] = mapped_column(String(200), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utc_now
     )

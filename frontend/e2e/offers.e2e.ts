@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { signInHere } from './signIn'
 
 // The closable supplier panel on Home. Needs the backend with the made-up demo data
 // (SEED_DEMO=true), which includes two fictional suppliers in "DEMO District".
@@ -14,12 +15,7 @@ async function signInAsOwner(page: Page) {
   await page.getByRole('button', { name: 'Save animal' }).click()
   await expect(page.getByRole('status', { name: /Sync status/ })).toContainText(/all saved/i, { timeout: 20_000 })
   await page.getByRole('button', { name: 'Settings and help' }).first().click()
-  await page.getByLabel('Phone number').fill(OWNER_PHONE)
-  await page.getByRole('button', { name: 'Get code' }).click()
-  const mock = await page.getByText(/^MOCK: \d+/).innerText()
-  await page.getByLabel('Code', { exact: true }).fill(mock.replace(/\D/g, ''))
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
-  await expect(page.getByText(/Signed in as/)).toBeVisible()
+  await signInHere(page, OWNER_PHONE)
   await page.getByRole('button', { name: /Make me the owner/ }).click()
   await expect(page.getByText(/You are now the owner/)).toBeVisible()
 }

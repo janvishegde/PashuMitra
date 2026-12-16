@@ -308,3 +308,9 @@ Playwright (`npm run e2e` in `frontend/`, Chromium only) has ONE scenario: savin
 
 ## Demo animal photos (2026-12-16)
 - They are photos of other animals, shown only for demo animals. Breed matching is exact only for cattle with a matching photo (and partly for buffalo); Hallikar uses an old black-and-white photo of bulls.
+
+## Password sign-in (2026-12-16)
+- Email addresses and phone numbers are not verified, and there is no password reset. A phone that already has an account, or a configured role, cannot be used to sign up.
+- The wrong-password and sign-up limits are kept in one server's memory.
+- Demo accounts share one password; never run demo data where others can reach it.
+- Changes made elsewhere appear within about 30 seconds (15 on the cooperative view), only when online.

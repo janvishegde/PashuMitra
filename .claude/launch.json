@@ -15,7 +15,7 @@
       "runtimeExecutable": "/bin/sh",
       "runtimeArgs": [
         "-c",
-        "cd backend && ../pashumitra/bin/uvicorn app.main:app --port 8000"
+        "cd backend && ../pashumitra/bin/uvicorn app.main:app --port 8000 --reload"
       ],
       "port": 8000
     }

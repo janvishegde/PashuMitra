@@ -28,21 +28,21 @@ function fakeApi(handler: (path: string, body: unknown) => unknown) {
 const USER = { user_id: 'u1', phone: '+919845012345', display_name: null }
 
 describe('auth store', () => {
-  it('requests a code without a token and exposes the mock code', async () => {
-    const api = fakeApi(() => ({ provider: 'MOCK', expires_in: 300, mock_code: '123456', notice: 'x' }))
+  it('sends a new account without a token', async () => {
+    const api = fakeApi(() => ({ token: 'tok', provider: 'PASSWORD', user: USER }))
     const store = createAuthStore(mem(), api.clientFor)
-    const res = await store.requestCode('9845012345')
-    expect(res.mock_code).toBe('123456')
-    expect(api.calls[0]).toMatchObject({ path: '/api/v1/auth/otp/request', token: null })
+    await store.signUp('asha', 'long-enough-1', '9845012345')
+    expect(api.calls[0]).toMatchObject({ path: '/api/v1/auth/register', token: null })
+    expect(store.getToken()).toBe('tok')
   })
 
-  it('stores the session on verify, persists it, and clears it on sign-out', async () => {
+  it('stores the session on sign-in, persists it, and clears it on sign-out', async () => {
     const storage = mem()
     const api = fakeApi(() => ({ token: 'tok', provider: 'MOCK', user: USER }))
     const store = createAuthStore(storage, api.clientFor)
     let notified = 0
     store.subscribe(() => (notified += 1))
-    await store.verifyCode('9845012345', '123456')
+    await store.signIn('asha', 'long-enough-1')
     expect(store.getToken()).toBe('tok')
     expect(createAuthStore(storage, api.clientFor).getToken()).toBe('tok') // survives reload
     store.signOut()
@@ -53,10 +53,10 @@ describe('auth store', () => {
 
   it('sends the token when saving a name and claiming a household', async () => {
     const api = fakeApi((path) =>
-      path.endsWith('verify') ? { token: 'tok', provider: 'MOCK', user: USER } : { ...USER, display_name: 'Asha' },
+      path.endsWith('login') ? { token: 'tok', provider: 'MOCK', user: USER } : { ...USER, display_name: 'Asha' },
     )
     const store = createAuthStore(mem(), api.clientFor)
-    await store.verifyCode('9845012345', '123456')
+    await store.signIn('asha', 'long-enough-1')
     await store.setDisplayName('Asha')
     expect(store.getState().user?.display_name).toBe('Asha')
     expect(await store.claimHousehold('h1')).toBe('claimed')

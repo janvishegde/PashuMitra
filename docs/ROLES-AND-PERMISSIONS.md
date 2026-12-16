@@ -30,7 +30,7 @@ Every API route must be listed here; an unlisted route is refused and a test fai
 | :--- | :--- | :--- | :--- | :--- |
 | `health.read` | Anyone | See that the service is up | `GET /health`<br>`GET /health/db` |  |
 | `directory.read` | Anyone | Search the vet and paravet directory | `GET /api/v1/sync/vets`<br>`GET /api/v1/vets/nearby` | Directory entries only; no household data. |
-| `auth.sign_in` | Anyone | Ask for a sign-in code and sign in | `POST /api/v1/auth/otp/request`<br>`POST /api/v1/auth/otp/verify` | Codes are limited per address. |
+| `auth.sign_in` | Anyone | Ask for a sign-in code and sign in | `POST /api/v1/auth/login`<br>`POST /api/v1/auth/otp/request`<br>`POST /api/v1/auth/otp/verify`<br>`POST /api/v1/auth/register` | Codes are limited per address. |
 | `account.manage` | Any signed-in user | See and change your own profile and households | `GET /api/v1/auth/households`<br>`GET /api/v1/auth/me`<br>`POST /api/v1/auth/households`<br>`POST /api/v1/auth/profile` |  |
 | `household.read` | Any signed-in user | Download a household's records | `GET /api/v1/sync/households/{household_id}/records` | A paravet only while the owner's assisted-entry consent is on. |
 | `household.consents.read` | Any signed-in user | See a household's consents | `GET /api/v1/households/{household_id}/consents` |  |

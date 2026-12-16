@@ -3,21 +3,20 @@ import { animalService } from '../animals/animalService'
 import { authStore } from '../auth/authStore'
 import { useI18n } from '../i18n/useI18n'
 
-type Step = 'phone' | 'code'
-type Msg = 'auth.badPhone' | 'auth.badCode' | 'auth.failed' | 'auth.offline' | 'auth.claimed' | 'auth.claimedElsewhere'
+type Msg = 'auth.badLogin' | 'auth.taken' | 'auth.badDetails' | 'auth.tooMany' | 'auth.failed' | 'auth.offline' | 'auth.claimed' | 'auth.claimedElsewhere'
+
+const BY_STATUS: Record<number, Msg> = { 400: 'auth.badDetails', 401: 'auth.badLogin', 409: 'auth.taken', 422: 'auth.badDetails', 429: 'auth.tooMany' }
 
 /**
- * Development sign-in with a MOCK code (no SMS). It is labelled everywhere so nobody mistakes
- * it for real authentication. Signing in lets the household owner approve actions verifiably
- * and, when the server requires it, sync.
+ * Sign in, or create an account, with a username or email and a password. Signing in lets the
+ * household owner approve actions and, when the server requires it, sync.
  */
-export function SignInPanel({ bare = false }: { bare?: boolean }) {
+export function SignInPanel({ bare = false, signUp = false }: { bare?: boolean; signUp?: boolean }) {
   const { t } = useI18n()
   const state = useSyncExternalStore(authStore.subscribe, authStore.getState)
-  const [step, setStep] = useState<Step>('phone')
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
   const [phone, setPhone] = useState('')
-  const [code, setCode] = useState('')
-  const [mockCode, setMockCode] = useState<string | null>(null)
   const [name, setName] = useState(state.user?.display_name ?? '')
   const [msg, setMsg] = useState<Msg | null>(null)
   const [busy, setBusy] = useState(false)
@@ -30,33 +29,17 @@ export function SignInPanel({ bare = false }: { bare?: boolean }) {
     } catch (e) {
       const status = (e as { status?: number | null }).status
       const kind = (e as { kind?: string }).kind
-      setMsg(
-        kind === 'network' || kind === 'timeout'
-          ? 'auth.offline'
-          : status === 400
-            ? step === 'phone' ? 'auth.badPhone' : 'auth.badCode'
-            : 'auth.failed',
-      )
+      setMsg(kind === 'network' || kind === 'timeout' ? 'auth.offline' : (BY_STATUS[status ?? 0] ?? 'auth.failed'))
     } finally {
       setBusy(false)
     }
   }
 
-  const sendCode = (e: FormEvent) => {
+  const submit = (e: FormEvent) => {
     e.preventDefault()
     void wrap(async () => {
-      const res = await authStore.requestCode(phone)
-      setMockCode(res.mock_code)
-      setStep('code')
-    })
-  }
-  const verify = (e: FormEvent) => {
-    e.preventDefault()
-    void wrap(async () => {
-      await authStore.verifyCode(phone, code)
-      setCode('')
-      setMockCode(null)
-      setStep('phone')
+      await (signUp ? authStore.signUp(username, password, phone) : authStore.signIn(username, password))
+      setPassword('')
     })
   }
   const saveName = (e: FormEvent) => {
@@ -73,7 +56,6 @@ export function SignInPanel({ bare = false }: { bare?: boolean }) {
   return (
     <section className="sign-in" aria-labelledby="signin-heading">
       <h2 id="signin-heading">{t('auth.title')}</h2>
-      <p className="voice-note">{t('auth.mockNotice')}</p>
       {state.token ? (
         <>
           <p role="status">{t('auth.signedInAs')} {state.user?.display_name ?? state.user?.phone}</p>
@@ -93,23 +75,26 @@ export function SignInPanel({ bare = false }: { bare?: boolean }) {
           </>
           )}
         </>
-      ) : step === 'phone' ? (
-        <form onSubmit={sendCode}>
-          <label>
-            {t('auth.phone')}
-            <input value={phone} inputMode="tel" maxLength={20} onChange={(e) => setPhone(e.target.value)} />
-          </label>
-          <button type="submit" disabled={busy}>{t('auth.sendCode')}</button>
-        </form>
       ) : (
-        <form onSubmit={verify}>
-          {mockCode ? <p role="status" className="coming-soon-pill">MOCK: {mockCode}</p> : null}
+        <form onSubmit={submit}>
           <label>
-            {t('auth.code')}
-            <input value={code} inputMode="numeric" maxLength={8} onChange={(e) => setCode(e.target.value)} />
+            {t('auth.username')}
+            <input required minLength={3} maxLength={120} autoComplete="username" autoCapitalize="none" value={username} onChange={(e) => setUsername(e.target.value)} />
           </label>
-          <button type="submit" disabled={busy}>{t('auth.verify')}</button>
-          <button type="button" onClick={() => setStep('phone')}>{t('auth.back')}</button>
+          <label>
+            {t('auth.password')}
+            <input required type="password" minLength={signUp ? 8 : 1} maxLength={128} autoComplete={signUp ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} />
+          </label>
+          {signUp ? (
+            <>
+              <p className="voice-note">{t('auth.passwordHint')}</p>
+              <label>
+                {t('auth.phone')}
+                <input required inputMode="tel" autoComplete="tel" maxLength={20} value={phone} onChange={(e) => setPhone(e.target.value)} />
+              </label>
+            </>
+          ) : null}
+          <button type="submit" disabled={busy}>{t(signUp ? 'auth.next' : 'auth.title')}</button>
         </form>
       )}
       {msg ? <p role="alert" className={msg.startsWith('auth.claimed') ? 'form-ok' : 'form-error'}>{t(msg)}</p> : null}

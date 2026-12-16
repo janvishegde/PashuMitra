@@ -49,6 +49,11 @@ class RateLimiter:
         hits.append(current)
         return True
 
+    def full(self, key: str, now: float | None = None) -> bool:
+        """Whether the limit is reached, without counting a hit."""
+        current = time.monotonic() if now is None else now
+        return sum(1 for hit in self._hits[key] if current - hit <= self.window) >= self.limit
+
     def reset(self) -> None:
         self._hits.clear()
 
@@ -61,3 +66,15 @@ def limit_otp_requests(request: Request, settings: Settings = Depends(get_settin
     otp_request_limiter.limit = max(1, settings.otp_requests_per_window)
     if not otp_request_limiter.check(client):
         raise HTTPException(429, "Too many code requests. Please wait a few minutes.")
+
+
+sign_up_limiter = RateLimiter(limit=30, window=600)
+# Counts wrong passwords only, per name and client, to slow guessing.
+wrong_password_limiter = RateLimiter(limit=8, window=600)
+
+
+def limit_sign_ups(request: Request, settings: Settings = Depends(get_settings)) -> None:
+    client = request.client.host if request.client else "unknown"
+    sign_up_limiter.limit = max(1, settings.sign_up_per_window)
+    if not sign_up_limiter.check(client):
+        raise HTTPException(429, "Too many new accounts. Please wait a few minutes.")
