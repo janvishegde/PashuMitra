@@ -46,25 +46,33 @@ export const defaultSyncCoordinator = createSyncCoordinator({
       if (document.visibilityState === 'visible' && navigator.onLine) onOnline()
     }
     document.addEventListener('visibilitychange', onVisible)
-    // Signing in: send what is waiting and fetch the household's records straight away.
-    let token = authStore.getToken()
-    const stopAuth = authStore.subscribe(() => {
-      const next = authStore.getToken()
-      if (next && next !== token) {
-        resetHouseholdPullThrottle()
-        // Download everything again, so what is on screen matches the server.
-        void db.meta.where('key').startsWith('records_cursor:').delete().finally(onOnline)
-      }
-      token = next
-    })
     // Changes made elsewhere show up without the user doing anything.
     const timer = window.setInterval(onVisible, 30_000)
     return () => {
       window.clearInterval(timer)
-      stopAuth()
       document.removeEventListener('visibilitychange', onVisible)
       window.removeEventListener('online', onOnline)
       window.removeEventListener('offline', onOffline)
     }
   },
+})
+
+// Signing in happens on the login page, where the coordinator is not running, so this is watched
+// for the whole life of the app: send what is waiting and download the person's records again, so
+// what is on screen matches the server.
+let signedInAs = authStore.getToken()
+authStore.subscribe(() => {
+  const next = authStore.getToken()
+  if (next && next !== signedInAs) {
+    void db.meta
+      .where('key')
+      .startsWith('records_cursor:')
+      .delete()
+      .finally(() => {
+        resetHouseholdPullThrottle()
+        void pullMyHouseholds()
+        void defaultSyncCoordinator.syncNow()
+      })
+  }
+  signedInAs = next
 })
