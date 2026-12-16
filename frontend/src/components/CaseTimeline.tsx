@@ -6,6 +6,8 @@ import { useLiveRecords } from '../data/useLiveRecords'
 import { useI18n } from '../i18n/useI18n'
 import { recordsService } from '../records/recordsService'
 import { useTick } from '../useTick'
+import { stepStyle } from '../cases/stepStyle'
+import { Icon } from './Icon'
 import { SimulatedBadge } from './SimulatedBadge'
 
 const CLOSED = new Set(['resolved', 'closed'])
@@ -98,14 +100,17 @@ export function CaseTimeline({
       {shown ? (
         <ol className="timeline">
           {shown.events.map((e, i) => (
-            <li key={i}>
+            <li key={i} className={`tl-step tl-step--${stepStyle(e.kind).tone}${i === shown.events.length - 1 ? ' tl-step--now' : ''}`}>
+              <span className="tl-dot"><Icon name={stepStyle(e.kind).icon} size={20} /></span>
+              <div className="tl-body">
               <span className="mono muted">{when(e.at)}</span>
-              <span>
+              <strong>
                 {t(`tl.event.${e.kind}` as never, { vet: e.vet_name ?? t('tl.aVet'), by: e.by ?? t('prof.someone') })}
                 {e.verified === false ? ` ${t('tl.unverified')}` : ''}
+              </strong>
                 {e.text ? <q className="tl-note">{e.text}</q> : null}
-              </span>
               <SimulatedBadge show={e.simulated} />
+              </div>
             </li>
           ))}
         </ol>
